@@ -538,6 +538,16 @@
         .kj-anatomi { display:flex; align-items:center; justify-content:center; border-left:1px solid #ddd; padding:10px; }
         .kj-anatomi img { max-width:100%; height:auto; }
 
+        /* Penanda lingkaran pada gambar anatomi */
+        .kj-anatomi { flex-direction:column; gap:8px; }
+        .kj-anatomi-wrap { position:relative; display:inline-block; max-width:100%; line-height:0; cursor:crosshair; }
+        .kj-anatomi-wrap img { display:block; user-select:none; -webkit-user-drag:none; }
+        .kj-penanda { position:absolute; width:24px; height:24px; border:2.5px solid #c8102e; border-radius:50%; background:rgba(200,16,46,.12); transform:translate(-50%,-50%); cursor:pointer; }
+        .kj-penanda:hover { background:rgba(200,16,46,.3); }
+        .kj-penanda-hapus { padding:4px 10px; border:1px solid #ccc; border-radius:6px; background:#fff; font:inherit; font-size:10px; cursor:pointer; }
+        .kj-penanda-hapus:hover { background:#f3f3f3; }
+        .kj-penanda-hapus[hidden] { display:none; }
+
 
         /* ----- Status Neurologis ----- */
         .kj-neuro-baris { display:grid; grid-template-columns:170px 1fr; gap:8px; align-items:center; margin-bottom:8px; }
@@ -1189,7 +1199,10 @@
                     </table>
 
                     <div class="kj-anatomi">
-                        <img src="{{ asset('images/anatomi-tubuh.png') }}" alt="Gambar anatomi tubuh (tampak depan dan belakang)">
+                        <div class="kj-anatomi-wrap" id="kjAnatomiWrap" title="Klik pada gambar untuk menandai bagian tubuh">
+                            <img src="{{ asset('images/anatomi-tubuh.png') }}" alt="Gambar anatomi tubuh (tampak depan dan belakang)" draggable="false">
+                        </div>
+                        <button type="button" class="kj-penanda-hapus" id="kjHapusPenanda" onclick="kjHapusSemuaPenanda()" hidden>Hapus semua penanda</button>
                     </div>
                 </div>
             </div>
@@ -3367,6 +3380,48 @@
         }
     });
 
+    // ===== Penanda lingkaran pada gambar anatomi =====
+    // Posisi disimpan dalam persen terhadap gambar, jadi tetap tepat saat ukuran layar berubah.
+    const kjPenanda = [];
+
+    function kjRenderPenanda() {
+        const wadah = document.getElementById('kjAnatomiWrap');
+        if (!wadah) return;
+
+        wadah.querySelectorAll('.kj-penanda').forEach(el => el.remove());
+
+        kjPenanda.forEach(function (p, i) {
+            const el = document.createElement('span');
+            el.className = 'kj-penanda';
+            el.style.left = p.x + '%';
+            el.style.top = p.y + '%';
+            el.title = 'Klik untuk menghapus penanda';
+            el.addEventListener('click', function (e) {
+                e.stopPropagation();
+                kjPenanda.splice(i, 1);
+                kjRenderPenanda();
+            });
+            wadah.appendChild(el);
+        });
+
+        const tombol = document.getElementById('kjHapusPenanda');
+        if (tombol) tombol.hidden = kjPenanda.length === 0;
+    }
+
+    function kjHapusSemuaPenanda() {
+        kjPenanda.length = 0;
+        kjRenderPenanda();
+    }
+
+    document.getElementById('kjAnatomiWrap')?.addEventListener('click', function (e) {
+        const r = this.getBoundingClientRect();
+        kjPenanda.push({
+            x: +(((e.clientX - r.left) / r.width) * 100).toFixed(2),
+            y: +(((e.clientY - r.top) / r.height) * 100).toFixed(2)
+        });
+        kjRenderPenanda();
+    });
+
     function kumpulkanDataKajian() {
         const data = {};
 
@@ -3377,6 +3432,9 @@
 
         // Kode ICD dan keterangan klinis yang dicentang, dikelompokkan per wilayah tulang belakang
         data.tulang_belakang = kjDataDiagnosis();
+
+        // Penanda lingkaran pada gambar anatomi: [{x, y}, ...] dalam persen
+        data.penanda_anatomi = kjPenanda.slice();
 
         // Radio: ambil yang tercentang saja
         document.querySelectorAll('#tab-kajian input[type=radio]:checked').forEach(function (r) {
