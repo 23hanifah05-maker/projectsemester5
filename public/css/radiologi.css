@@ -1,0 +1,25 @@
+/* =====================================================
+   RADIOLOGI - tambahan khusus halaman Radiologi
+   Letakkan di: public/css/radiologi.css
+   Gaya dasar (panel, filter, tabel) sudah dari pendaftaran.css
+===================================================== */
+
+/* Beberapa tombol aksi berjajar */
+.table-pendaftaran .aksi-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+}
+
+/* Tombol aksi berisi ikon Font Awesome */
+.table-pendaftaran .btn-aksi i {
+    font-size: 11px;
+    color: #fff;
+    pointer-events: none;
+}
+
+/* Kolom alamat dan nama rata kiri */
+.table-pendaftaran td:nth-child(3) {
+    text-align: left;
+}
