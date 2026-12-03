@@ -21,12 +21,12 @@
         // Hapus blok ini bila data asli dari database sudah dikirim controller.
         if (!isset($pasien) || count($pasien) === 0) {
             $pasien = collect([
-                ['no_rm' => 'T123456', 'nama_pasien' => 'TOHIR MAULANA',    'nik' => '3521124508900001', 'tgl_lahir' => '1997-09-11', 'jenis_kelamin' => 'Laki-Laki', 'alamat' => 'Jl. Diponegoro',     'status' => 'Diperiksa'],
-                ['no_rm' => 'F123456', 'nama_pasien' => 'FIKRAL ARDI',      'nik' => '3521011205980002', 'tgl_lahir' => '1999-10-12', 'jenis_kelamin' => 'Laki-Laki', 'alamat' => 'Paron Gelung',      'status' => 'Selesai'],
-                ['no_rm' => 'M123456', 'nama_pasien' => 'MUHAMMAD IBNU',    'nik' => '3521242410000003', 'tgl_lahir' => '2000-03-02', 'jenis_kelamin' => 'Laki-Laki', 'alamat' => 'Jl. Letjen Soetoyo', 'status' => 'Selesai'],
-                ['no_rm' => 'T123457', 'nama_pasien' => 'TATIK AYU KUMALA', 'nik' => '521070701870004',  'tgl_lahir' => '1999-02-12', 'jenis_kelamin' => 'Perempuan',  'alamat' => 'Jl. Ahmad yani',    'status' => 'Selesai'],
-                ['no_rm' => 'A123456', 'nama_pasien' => 'ANGGI PUJI',       'nik' => '3521191908950005', 'tgl_lahir' => '2008-10-11', 'jenis_kelamin' => 'Perempuan',  'alamat' => 'Jl. Trunojoyo',     'status' => 'Selesai'],
-                ['no_rm' => 'S123456', 'nama_pasien' => 'SUTEMI',           'nik' => '521003238923456',  'tgl_lahir' => '2011-11-11', 'jenis_kelamin' => 'Perempuan',  'alamat' => 'Tawun',             'status' => 'Selesai'],
+                ['no_rm' => 'T123456', 'nama_pasien' => 'TOHIR MAULANA',    'nik' => '3521124508900001', 'tgl_lahir' => '1997-09-11', 'jenis_kelamin' => 'Laki-Laki', 'alamat' => 'Jl. Diponegoro',     'tgl_kunjungan' => '2026-12-04'],
+                ['no_rm' => 'F123456', 'nama_pasien' => 'FIKRAL ARDI',      'nik' => '3521011205980002', 'tgl_lahir' => '1999-10-12', 'jenis_kelamin' => 'Laki-Laki', 'alamat' => 'Paron Gelung',      'tgl_kunjungan' => '2026-12-04'],
+                ['no_rm' => 'M123456', 'nama_pasien' => 'MUHAMMAD IBNU',    'nik' => '3521242410000003', 'tgl_lahir' => '2000-03-02', 'jenis_kelamin' => 'Laki-Laki', 'alamat' => 'Jl. Letjen Soetoyo', 'tgl_kunjungan' => '2026-12-03'],
+                ['no_rm' => 'T123457', 'nama_pasien' => 'TATIK AYU KUMALA', 'nik' => '521070701870004',  'tgl_lahir' => '1999-02-12', 'jenis_kelamin' => 'Perempuan',  'alamat' => 'Jl. Ahmad yani',    'tgl_kunjungan' => '2026-12-03'],
+                ['no_rm' => 'A123456', 'nama_pasien' => 'ANGGI PUJI',       'nik' => '3521191908950005', 'tgl_lahir' => '2008-10-11', 'jenis_kelamin' => 'Perempuan',  'alamat' => 'Jl. Trunojoyo',     'tgl_kunjungan' => '2026-12-02'],
+                ['no_rm' => 'S123456', 'nama_pasien' => 'SUTEMI',           'nik' => '521003238923456',  'tgl_lahir' => '2011-11-11', 'jenis_kelamin' => 'Perempuan',  'alamat' => 'Tawun',             'tgl_kunjungan' => '2026-12-02'],
             ])->map(function ($p, $i) {
                 $lahir = \Carbon\Carbon::parse($p['tgl_lahir']);
                 $diff  = $lahir->diff(now());
@@ -56,6 +56,8 @@
         }
     @endphp
 
+    {{-- ===== TAMPILAN 1: DAFTAR PASIEN ===== --}}
+    <div id="viewDaftar">
     <div class="panel">
 
         <div class="panel-head">
@@ -86,12 +88,14 @@
                     <th>Tgl. Lahir</th>
                     <th>Jenis Kelamin</th>
                     <th>Alamat</th>
-                    <th>Status</th>
+                    <th>Tgl. Kunjungan</th>
+                    <th>Pembayaran</th>
                     <th>Aksi</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($pasien as $index => $item)
+                    {{-- Klik baris => Data Pasien + Form Radiologi --}}
                     <tr class="row-pasien" data-pasien='@json($item)'>
                         <td>{{ $index + 1 }}</td>
                         <td>{{ $item->no_rm }}</td>
@@ -100,27 +104,16 @@
                         <td>{{ \Carbon\Carbon::parse($item->tgl_lahir)->format('d-m-Y') }}</td>
                         <td>{{ $item->jenis_kelamin ?? '-' }}</td>
                         <td>{{ $item->alamat }}</td>
-                        <td>{{ $item->status ?? '-' }}</td>
+                        <td>{{ !empty($item->tgl_kunjungan) ? \Carbon\Carbon::parse($item->tgl_kunjungan)->format('d-m-Y') : '-' }}</td>
+                        <td>{{ $item->pembayaran ?? '-' }}</td>
                         <td class="aksi-cell">
                             <div class="aksi-wrap">
-                                {{-- Detail --}}
-                                <button type="button" class="btn-aksi" title="Lihat Detail" onclick="bukaDetail(this)">
+                                {{-- Hanya ikon mata => modal Data Pasien (detail) --}}
+                                <button type="button" class="btn-aksi" title="Lihat Detail" onclick="bukaDetailPasien(this, event)">
                                     <svg viewBox="0 0 24 24" aria-hidden="true">
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
                                         <circle cx="12" cy="12" r="3"/>
                                     </svg>
-                                </button>
-                                {{-- Tambah pemeriksaan --}}
-                                <button type="button" class="btn-aksi" title="Tambah Pemeriksaan">
-                                    <i class="fa-solid fa-plus"></i>
-                                </button>
-                                {{-- Edit --}}
-                                <button type="button" class="btn-aksi" title="Edit">
-                                    <i class="fa-solid fa-pen"></i>
-                                </button>
-                                {{-- Hapus --}}
-                                <button type="button" class="btn-aksi" title="Hapus">
-                                    <i class="fa-solid fa-trash"></i>
                                 </button>
                             </div>
                         </td>
@@ -129,7 +122,7 @@
                     @for ($i = 0; $i < 6; $i++)
                         <tr>
                             <td>{{ $i + 1 }}</td>
-                            <td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+                            <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
                             <td class="aksi-cell"></td>
                         </tr>
                     @endfor
@@ -138,47 +131,55 @@
         </table>
 
     </div>
+    </div>
 
-    {{-- MODAL DETAIL PASIEN --}}
-    <div class="modal-overlay" id="pasienModal">
-        <div class="modal-box">
-            <div class="modal-header">
+    {{-- ===== TAMPILAN 2: DATA PASIEN + FORM RADIOLOGI (file terpisah) ===== --}}
+    @include('radiologi.riwayat-kunjungan')
+
+    {{-- MODAL DATA PASIEN (muncul saat ikon mata diklik) --}}
+    <div class="dp-overlay" id="pasienModal">
+        <div class="dp-box">
+            <div class="dp-header">
                 <h3>Data Pasien</h3>
-                <button type="button" class="modal-close" onclick="closePasienModal()">&times;</button>
+                <button type="button" class="dp-close" onclick="closePasienModal()">&times;</button>
             </div>
 
-            <div class="modal-section-title">Identitas Pasien</div>
-            <div class="modal-grid">
-                <div class="modal-row"><span class="modal-label">No. Rekam Medis</span><span>:</span><span id="m-no-rm"></span></div>
-                <div class="modal-row"><span class="modal-label">No. HP</span><span>:</span><span id="m-hp"></span></div>
-                <div class="modal-row"><span class="modal-label">Nama Lengkap</span><span>:</span><span id="m-nama"></span></div>
-                <div class="modal-row"><span class="modal-label">Suku</span><span>:</span><span id="m-suku"></span></div>
-                <div class="modal-row"><span class="modal-label">NIK</span><span>:</span><span id="m-nik"></span></div>
-                <div class="modal-row"><span class="modal-label">Bangsa</span><span>:</span><span id="m-bangsa"></span></div>
-                <div class="modal-row"><span class="modal-label">Tempat/Tgl Lahir</span><span>:</span><span id="m-ttl"></span></div>
-                <div class="modal-row"><span class="modal-label">Bahasa</span><span>:</span><span id="m-bahasa"></span></div>
-                <div class="modal-row"><span class="modal-label">Umur</span><span>:</span><span id="m-umur"></span></div>
-                <div class="modal-row"><span class="modal-label">Alamat</span><span>:</span><span id="m-alamat"></span></div>
-                <div class="modal-row"><span class="modal-label">Jenis Kelamin</span><span>:</span><span id="m-jk"></span></div>
-                <div class="modal-row"><span class="modal-label">Kelurahan</span><span>:</span><span id="m-kelurahan"></span></div>
-                <div class="modal-row"><span class="modal-label">Agama</span><span>:</span><span id="m-agama"></span></div>
-                <div class="modal-row"><span class="modal-label">Kecamatan</span><span>:</span><span id="m-kecamatan"></span></div>
-                <div class="modal-row"><span class="modal-label">Pendidikan</span><span>:</span><span id="m-pendidikan"></span></div>
-                <div class="modal-row"><span class="modal-label">Kota/Kabupaten</span><span>:</span><span id="m-kabupaten"></span></div>
-                <div class="modal-row"><span class="modal-label">Pekerjaan</span><span>:</span><span id="m-pekerjaan"></span></div>
-                <div class="modal-row"><span class="modal-label">Provinsi</span><span>:</span><span id="m-provinsi"></span></div>
-                <div class="modal-row"></div>
-                <div class="modal-row"><span class="modal-label">Kode Pos</span><span>:</span><span id="m-kodepos"></span></div>
-                <div class="modal-row"></div>
-                <div class="modal-row"><span class="modal-label">Pembayaran</span><span>:</span><span id="m-pembayaran"></span></div>
+            <div class="dp-section">
+                <div class="dp-section-title">Identitas Pasien</div>
+                <div class="dp-grid">
+                <div class="dp-row"><span class="dp-label">No. Rekam Medis</span><span>:</span><span id="m-no-rm"></span></div>
+                <div class="dp-row"><span class="dp-label">No. HP</span><span>:</span><span id="m-hp"></span></div>
+                <div class="dp-row"><span class="dp-label">Nama Lengkap</span><span>:</span><span id="m-nama"></span></div>
+                <div class="dp-row"><span class="dp-label">Suku</span><span>:</span><span id="m-suku"></span></div>
+                <div class="dp-row"><span class="dp-label">NIK</span><span>:</span><span id="m-nik"></span></div>
+                <div class="dp-row"><span class="dp-label">Bangsa</span><span>:</span><span id="m-bangsa"></span></div>
+                <div class="dp-row"><span class="dp-label">Tempat/Tgl Lahir</span><span>:</span><span id="m-ttl"></span></div>
+                <div class="dp-row"><span class="dp-label">Bahasa</span><span>:</span><span id="m-bahasa"></span></div>
+                <div class="dp-row"><span class="dp-label">Umur</span><span>:</span><span id="m-umur"></span></div>
+                <div class="dp-row"><span class="dp-label">Alamat</span><span>:</span><span id="m-alamat"></span></div>
+                <div class="dp-row"><span class="dp-label">Jenis Kelamin</span><span>:</span><span id="m-jk"></span></div>
+                <div class="dp-row"><span class="dp-label">Kelurahan</span><span>:</span><span id="m-kelurahan"></span></div>
+                <div class="dp-row"><span class="dp-label">Agama</span><span>:</span><span id="m-agama"></span></div>
+                <div class="dp-row"><span class="dp-label">Kecamatan</span><span>:</span><span id="m-kecamatan"></span></div>
+                <div class="dp-row"><span class="dp-label">Pendidikan</span><span>:</span><span id="m-pendidikan"></span></div>
+                <div class="dp-row"><span class="dp-label">Kota/Kabupaten</span><span>:</span><span id="m-kabupaten"></span></div>
+                <div class="dp-row"><span class="dp-label">Pekerjaan</span><span>:</span><span id="m-pekerjaan"></span></div>
+                <div class="dp-row"><span class="dp-label">Provinsi</span><span>:</span><span id="m-provinsi"></span></div>
+                <div class="dp-row"></div>
+                <div class="dp-row"><span class="dp-label">Kode Pos</span><span>:</span><span id="m-kodepos"></span></div>
+                <div class="dp-row"></div>
+                <div class="dp-row"><span class="dp-label">Pembayaran</span><span>:</span><span id="m-pembayaran"></span></div>
+            </div>
             </div>
 
-            <div class="modal-section-title">Penanggung Jawab</div>
-            <div class="modal-grid">
-                <div class="modal-row"><span class="modal-label">Nama</span><span>:</span><span id="m-pj-nama"></span></div>
-                <div class="modal-row"><span class="modal-label">Hubungan</span><span>:</span><span id="m-pj-hubungan"></span></div>
-                <div class="modal-row"><span class="modal-label">Jenis Kelamin</span><span>:</span><span id="m-pj-jk"></span></div>
-                <div class="modal-row"><span class="modal-label">No. HP</span><span>:</span><span id="m-pj-hp"></span></div>
+            <div class="dp-section">
+                <div class="dp-section-title">Penanggung Jawab</div>
+                <div class="dp-grid">
+                <div class="dp-row"><span class="dp-label">Nama</span><span>:</span><span id="m-pj-nama"></span></div>
+                <div class="dp-row"><span class="dp-label">Hubungan</span><span>:</span><span id="m-pj-hubungan"></span></div>
+                <div class="dp-row"><span class="dp-label">Jenis Kelamin</span><span>:</span><span id="m-pj-jk"></span></div>
+                <div class="dp-row"><span class="dp-label">No. HP</span><span>:</span><span id="m-pj-hp"></span></div>
+            </div>
             </div>
         </div>
     </div>
@@ -191,6 +192,7 @@
 (function () {
     const dari = document.getElementById('tanggalDariRadiologi');
     const sampai = document.getElementById('tanggalSampaiRadiologi');
+    if (!dari || !sampai) return;
 
     function aturBatasTanggal() {
         if (dari.value) {
@@ -205,16 +207,25 @@
     dari.addEventListener('change', aturBatasTanggal);
 })();
 
-// ---------- Modal detail pasien ----------
+// ---------- Helper format ----------
 function formatTanggal(tanggal) {
     if (!tanggal) return '-';
     return tanggal; // tampil apa adanya (YYYY-MM-DD) sesuai desain
 }
 
+// "29 Th 2 Bl 23 Hr" => "29"
+function formatUmur(umur) {
+    if (umur === null || umur === undefined || umur === '') return '-';
+    const tahun = parseInt(umur, 10);
+    return isNaN(tahun) ? umur : String(tahun);
+}
+
+// ---------- Modal Data Pasien (klik ikon mata) ----------
 function isiDetail(data) {
     const set = (id, nilai) => {
-        document.getElementById(id).textContent =
-            (nilai === null || nilai === undefined || nilai === '') ? '-' : nilai;
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = (nilai === null || nilai === undefined || nilai === '') ? '-' : nilai;
     };
 
     set('m-no-rm', data.no_rm);
@@ -243,12 +254,11 @@ function isiDetail(data) {
     set('m-pj-hp', data.pj_no_hp);
 }
 
-function bukaDetail(button) {
-    const row = button.closest('.row-pasien');
-    if (!row) return;
+function bukaDataPasien(row) {
     try {
         isiDetail(JSON.parse(row.getAttribute('data-pasien')));
     } catch (error) {
+        console.error('Data pasien tidak valid:', error);
         return;
     }
     document.getElementById('pasienModal').classList.add('show');
@@ -257,6 +267,77 @@ function bukaDetail(button) {
 function closePasienModal() {
     document.getElementById('pasienModal').classList.remove('show');
 }
+
+function bukaDetailPasien(button, event) {
+    if (event) event.stopPropagation();
+    const row = button.closest('.row-pasien');
+    if (row) bukaDataPasien(row);
+}
+
+// ---------- Klik baris => Data Pasien + Form Radiologi ----------
+function isiDataPasienForm(data) {
+    const val = (v) => (v === null || v === undefined || v === '') ? '-' : v;
+    const set = (id, nilai) => {
+        const el = document.getElementById(id);
+        if (el) el.value = nilai;
+    };
+
+    set('r-no-rm', val(data.no_rm));
+    set('r-nama',  val(data.nama_pasien));
+    set('r-jk',    val(data.jenis_kelamin));
+    // Contoh tampilan desain: NGAWI/1997-09-11
+    set('r-ttl',   val(data.tempat_lahir) + '/' + val(data.tgl_lahir));
+    set('r-umur',  formatUmur(data.umur));
+    set('r-hp',    val(data.no_hp));
+}
+
+function tampilkanDaftar() {
+    document.getElementById('viewRiwayat').style.display = 'none';
+    document.getElementById('viewDaftar').style.display = '';
+}
+
+function bukaRiwayat(row) {
+    let data;
+    try {
+        data = JSON.parse(row.getAttribute('data-pasien'));
+    } catch (error) {
+        console.error('Data pasien tidak valid:', error);
+        return;
+    }
+    isiDataPasienForm(data);
+    if (typeof window.rfReset === 'function') window.rfReset(); // form kosong, mulai dari langkah 1
+
+    document.getElementById('viewDaftar').style.display = 'none';
+    document.getElementById('viewRiwayat').style.display = '';
+    window.scrollTo(0, 0);
+    // Supaya tombol Back browser juga kembali ke daftar
+    history.pushState({ riwayat: true }, '', '#riwayat');
+}
+
+// Tombol panah kiri
+function kembaliKeDaftar() {
+    if (history.state && history.state.riwayat) {
+        history.back(); // memicu popstate => tampilkanDaftar()
+    } else {
+        tampilkanDaftar();
+    }
+}
+
+window.addEventListener('popstate', tampilkanDaftar);
+
+// Bila halaman di-refresh saat di #riwayat, kembali ke daftar
+if (location.hash === '#riwayat') {
+    history.replaceState(null, '', location.pathname + location.search);
+}
+
+document.getElementById('rfBtnKembali')?.addEventListener('click', kembaliKeDaftar);
+
+document.querySelectorAll('.row-pasien').forEach(function (row) {
+    row.addEventListener('click', function (event) {
+        if (event.target.closest('.aksi-cell')) return;
+        bukaRiwayat(row);
+    });
+});
 
 document.getElementById('pasienModal')?.addEventListener('click', function (event) {
     if (event.target === this) closePasienModal();
