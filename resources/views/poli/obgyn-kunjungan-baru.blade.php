@@ -127,7 +127,7 @@
             color: #777;
         }
 
-        /* Tab terkunci: Informed Consent bila tidak ada tindakan KB IUD,
+        /* Tab terkunci: Informed Consent bila Tindakan Medis tidak berisi tindakan IUD,
            Resume Medis sebelum General Consent, dan semua tab selain Assessment untuk PMIK */
         .ob-tab-terkunci {
             opacity: .5;
@@ -2070,9 +2070,9 @@
         // PMIK hanya boleh berada di tab Assessment (tab lain tampil tetapi tidak bisa diklik)
         if (HANYA_ASSESMEN && tab !== 'assessment') return;
 
-        // Tab Informed Consent terkunci bila tidak ada tindakan KB IUD
+        // Tab Informed Consent terkunci bila Tindakan Medis tidak berisi tindakan IUD
         if (tab === 'informed' && !tabInformedTerbuka()) {
-            alert('Informed Consent hanya tersedia untuk tindakan KB IUD (kode 69.7). Pilih tindakan tersebut terlebih dahulu.');
+            alert('Informed Consent hanya tersedia untuk tindakan KB IUD. Isi kolom Tindakan Medis dengan tindakan IUD (mis. "Pemasangan IUD") terlebih dahulu.');
             return;
         }
 
@@ -2102,11 +2102,14 @@
         if (panel) panel.classList.add('active');
     }
 
-    // Tab Informed Consent terbuka hanya bila ada tindakan KB IUD (69.7)
+    // Tab Informed Consent terbuka bila kolom "Tindakan Medis" (bagian P di SOAP)
+    // berisi tindakan IUD. Kata kunci: iud, akdr (alat kontrasepsi dalam rahim), spiral.
+    // Untuk menambah tindakan KB lain, tambahkan katanya di POLA_TINDAKAN_IUD.
+    const POLA_TINDAKAN_IUD = /\b(iud|akdr|spiral)\b/i;
+
     function tabInformedTerbuka() {
-        return diagnosaTerpilih.tindakan.some(
-            t => String(t.kode ?? '').startsWith('69.7')
-        );
+        const teks = document.getElementById('sf-plan-0')?.value ?? '';
+        return POLA_TINDAKAN_IUD.test(teks);
     }
 
     function cekTabInformed() {
@@ -2114,11 +2117,11 @@
         const tab = document.getElementById('ob-tab-btn-informed');
 
         if (tab) {
-            // PMIK: tab selalu samar. Role lain: samar bila tidak ada tindakan IUD.
+            // PMIK: tab selalu samar. Role lain: samar bila Tindakan Medis tidak berisi IUD.
             tab.classList.toggle('ob-tab-terkunci', HANYA_ASSESMEN || !buka);
             tab.title = HANYA_ASSESMEN
                 ? 'Tidak dapat diakses oleh PMIK'
-                : (buka ? '' : 'Hanya tersedia untuk tindakan KB IUD (69.7)');
+                : (buka ? '' : 'Hanya tersedia bila Tindakan Medis berisi tindakan IUD');
         }
 
         // Jika tindakan IUD dihapus saat tab sedang terbuka, kembali ke Assessment
@@ -2198,6 +2201,9 @@
     });
 
     isiSoapDariTersimpan();
+
+    // Tab Informed Consent ikut berubah setiap kali "Tindakan Medis" diketik
+    document.getElementById('sf-plan-0')?.addEventListener('input', cekTabInformed);
 
     // ===========================================================
     // RESUME MEDIS (tampilan dulu, belum tersambung database)
@@ -3587,9 +3593,6 @@
             baris.appendChild(aksi);
             list.appendChild(baris);
         });
-
-        // Kunci atau buka tab Informed Consent sesuai daftar tindakan
-        if (jenis === 'tindakan') cekTabInformed();
     }
 
     function hapusDiagnosa(jenis, id) {
@@ -3616,6 +3619,10 @@
     renderDiagnosa('tindakan');
     updateCentang('penyakit');
     updateCentang('tindakan');
+
+    // Kunci / buka tab Informed Consent sesuai isi "Tindakan Medis" saat halaman dibuka
+    // (untuk data yang sudah tersimpan sebelumnya).
+    cekTabInformed();
 
     /* ===========================================================
        CEGAH KELUAR HALAMAN SEBELUM ASESMEN DISIMPAN
