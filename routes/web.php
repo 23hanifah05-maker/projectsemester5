@@ -11,6 +11,7 @@ use App\Http\Controllers\AuditTrailController;
 use App\Http\Controllers\TtvController;
 use App\Http\Controllers\AssesmenController;
 use App\Http\Controllers\ClinicalPathwayController;
+use App\Http\Controllers\ResumeMedisSementaraController;
 
 /*
 |--------------------------------------------------------------------------
@@ -231,6 +232,18 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
 
         Route::post('/poli/syaraf/general-consent/simpan', [PoliController::class, 'simpanGeneralConsent'])
             ->name('poli.syaraf.general-consent.simpan');
+    });
+
+
+    // ------------------------------------------------------------------
+    // Resume Medis Jantung & Jiwa (SEMENTARA ke session, belum database):
+    // dokter, pmik (+ admin). Perawat hanya LIHAT.
+    // ------------------------------------------------------------------
+    Route::middleware('role:dokter,pmik')->group(function () {
+
+        Route::post('/poli/{poli}/resume-medis-sementara', [ResumeMedisSementaraController::class, 'store'])
+            ->whereIn('poli', ['jantung', 'jiwa'])
+            ->name('poli.resume-sementara.store');
     });
 
 

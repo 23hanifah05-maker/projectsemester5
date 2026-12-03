@@ -15,7 +15,11 @@
         // ===== DATA DUMMY =====
         // Dipakai bila controller belum mengirim $pasien dan $riwayat.
         // Hapus blok ini bila data asli dari database sudah dikirim controller.
+        $pakaiDummy = false;
+
         if (!isset($pasien) || !isset($riwayat)) {
+            $pakaiDummy = true;
+
             $dummy = [
                 '000031' => ['nama_pasien'=>'Hendra Wijaya','jk'=>'Laki-laki','tempat_lahir'=>'Ngawi','tgl_lahir'=>'1970-04-15','no_hp'=>'081234560001',
                     'riwayat'=>[['2026-11-27','jantung'],['2026-11-20','saraf'],['2026-11-06','jantung'],['2026-10-09','jantung']]],
@@ -150,6 +154,11 @@
                                 ? $poliItem->slug
                                 : strtolower(trim(preg_replace('/^poli\s+/i', '', $namaPoli)));
                             if ($slugPoli === 'syaraf') $slugPoli = 'saraf';
+
+                            // SEMENTARA (data dummy): semua kunjungan dibuka di halaman
+                            // assesmen Poli Jantung, karena id dummy tidak ada di database
+                            // Poli Saraf / Obgyn. Hapus 2 baris ini bila sudah pakai database.
+                            if ($pakaiDummy) $slugPoli = 'jantung';
 
                             $namaRoute = $routeDetail[$slugPoli] ?? null;
                             $urlDetail = ($namaRoute && \Illuminate\Support\Facades\Route::has($namaRoute))

@@ -646,7 +646,7 @@
         $hanyaAssesmen = ($role === 'pmik');
 
         // Kotak kode SNOMED CT (hanya ada di Resume Medis)
-        $bolehSnomed = in_array($role, ['admin', 'pmik']);
+        $bolehSnomed = false; // tampilan SNOMED CT disembunyikan (semula: in_array($role, ['admin', 'pmik']))
 
         $soapReadonly = fn ($n) => in_array($n, ['subjective', 'objective'])
             ? ($bolehSubjOb ? '' : 'readonly')
