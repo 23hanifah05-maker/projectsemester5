@@ -1570,7 +1570,7 @@
         {{-- TAB RESUME MEDIS (tampilan mengikuti Poli Syaraf) --}}
     @php
         // Kotak kode SNOMED CT hanya untuk admin dan pmik.
-        $bolehSnomed = in_array(auth()->user()->role ?? null, ['admin', 'pmik']);
+        $bolehSnomed = false; // tampilan SNOMED CT disembunyikan (semula: in_array(auth()->user()->role ?? null, ['admin', 'pmik']))
 
         $snomed = fn ($kunci) => !$bolehSnomed ? '' : (
             '<div class="rm-snomed" data-kunci="' . $kunci . '">' .
