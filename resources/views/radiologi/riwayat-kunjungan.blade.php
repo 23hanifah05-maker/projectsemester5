@@ -1,374 +1,596 @@
-@extends('layouts.app')
+{{-- =====================================================
+     TAMPILAN 2: DATA PASIEN + FORM RADIOLOGI (stepper 2 langkah)
+     Letakkan di: resources/views/radiologi/riwayat-kunjungan.blade.php
 
-@section('title', 'Radiologi - Klinik Utama Merah Putih')
-@section('header-icon')
-    <i class="fa-solid fa-radiation"></i>
-@endsection
-@section('header-title', 'Radiologi')
+     PENTING: file ini TIDAK boleh berisi @extends atau @include.
+     Dipanggil dari radiologi/index.blade.php.
+     Style tambahan sudah ada di dalam file ini (blok <style> di bawah),
+     jadi radiologi.css tidak perlu diubah.
+===================================================== --}}
+<style>
+    /* ----- Data Pasien ----- */
+    #viewRiwayat .rf-field label { flex: 0 0 140px; }
+    #viewRiwayat .rf-field input { background: #fff; }
 
-@section('extra-css')
-    {{-- Pakai CSS yang sama dengan halaman lain --}}
-    <link rel="stylesheet" href="{{ asset('css/pendaftaran.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/pendaftaran-modal.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/radiologi.css') }}?v={{ @filemtime(public_path('css/radiologi.css')) }}">
-@endsection
+    /* ----- Validasi ----- */
+    #viewRiwayat .rf-error-box { outline: 1px solid #e00000; outline-offset: 4px; border-radius: 4px; }
+    #viewRiwayat .rf-msg-error { margin: 6px 0 0; font-size: 11px; color: #e00000; }
 
-@section('content')
+    /* ----- Daftar file (thumbnail) ----- */
+    #viewRiwayat .rf-drop.ada-file { text-align: left; cursor: default; padding: 20px 22px; }
+    #viewRiwayat .rf-drop.ada-file:hover { border-color: #bbb; background: transparent; }
+    #viewRiwayat .rf-thumbs { display: flex; flex-wrap: wrap; gap: 18px; }
+    #viewRiwayat .rf-thumb { position: relative; width: 106px; }
+    #viewRiwayat .rf-thumb-img {
+        display: flex; align-items: center; justify-content: center;
+        width: 106px; height: 103px; overflow: hidden;
+        background: #f1f1f1; border: 1px solid #ddd; border-radius: 2px;
+    }
+    #viewRiwayat .rf-thumb-img img { width: 100%; height: 100%; object-fit: cover; }
+    #viewRiwayat .rf-thumb-img i { font-size: 38px; color: #b81d24; }
+    #viewRiwayat .rf-thumb-nama {
+        display: block; margin-top: 6px; overflow: hidden;
+        font-size: 13px; color: #3d6db5; text-decoration: none;
+        white-space: nowrap; text-overflow: ellipsis;
+    }
+    #viewRiwayat .rf-thumb-nama:hover { text-decoration: underline; }
+    #viewRiwayat .rf-thumb-hapus {
+        position: absolute; top: 3px; right: 3px; width: 20px; height: 20px;
+        border: 0; border-radius: 50%; background: rgba(0, 0, 0, .6);
+        color: #fff; font-size: 14px; line-height: 1; cursor: pointer;
+    }
+    #viewRiwayat .rf-thumb-hapus:hover { background: #e00000; }
 
-    @php
-        // ===== DATA DUMMY =====
-        // Dipakai hanya bila controller belum mengirim data pasien.
-        // Hapus blok ini bila data asli dari database sudah dikirim controller.
-        if (!isset($pasien) || count($pasien) === 0) {
-            $pasien = collect([
-                ['no_rm' => 'T123456', 'nama_pasien' => 'TOHIR MAULANA',    'nik' => '3521124508900001', 'tgl_lahir' => '1997-09-11', 'jenis_kelamin' => 'Laki-Laki', 'alamat' => 'Jl. Diponegoro',     'tgl_kunjungan' => '2026-12-04'],
-                ['no_rm' => 'F123456', 'nama_pasien' => 'FIKRAL ARDI',      'nik' => '3521011205980002', 'tgl_lahir' => '1999-10-12', 'jenis_kelamin' => 'Laki-Laki', 'alamat' => 'Paron Gelung',      'tgl_kunjungan' => '2026-12-04'],
-                ['no_rm' => 'M123456', 'nama_pasien' => 'MUHAMMAD IBNU',    'nik' => '3521242410000003', 'tgl_lahir' => '2000-03-02', 'jenis_kelamin' => 'Laki-Laki', 'alamat' => 'Jl. Letjen Soetoyo', 'tgl_kunjungan' => '2026-12-03'],
-                ['no_rm' => 'T123457', 'nama_pasien' => 'TATIK AYU KUMALA', 'nik' => '521070701870004',  'tgl_lahir' => '1999-02-12', 'jenis_kelamin' => 'Perempuan',  'alamat' => 'Jl. Ahmad yani',    'tgl_kunjungan' => '2026-12-03'],
-                ['no_rm' => 'A123456', 'nama_pasien' => 'ANGGI PUJI',       'nik' => '3521191908950005', 'tgl_lahir' => '2008-10-11', 'jenis_kelamin' => 'Perempuan',  'alamat' => 'Jl. Trunojoyo',     'tgl_kunjungan' => '2026-12-02'],
-                ['no_rm' => 'S123456', 'nama_pasien' => 'SUTEMI',           'nik' => '521003238923456',  'tgl_lahir' => '2011-11-11', 'jenis_kelamin' => 'Perempuan',  'alamat' => 'Tawun',             'tgl_kunjungan' => '2026-12-02'],
-            ])->map(function ($p, $i) {
-                $lahir = \Carbon\Carbon::parse($p['tgl_lahir']);
-                $diff  = $lahir->diff(now());
+    /* ----- Modal Unggah ----- */
+    .rf-um-box {
+        width: 100%; max-width: 814px; overflow: hidden;
+        background: #fff; border-radius: 12px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, .25);
+    }
+    .rf-um-body { padding: 26px 40px 28px; min-height: 360px; display: flex; flex-direction: column; }
+    .rf-um-body label.rf-um-label { display: block; margin-bottom: 8px; font-size: 18px; color: #111; }
+    .rf-um-pilih { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+    .rf-um-pill {
+        padding: 8px 46px; border: 0; border-radius: 999px;
+        background: #d9d4d4; color: #111; font-family: inherit; font-size: 18px; cursor: pointer;
+    }
+    .rf-um-pill:hover { background: #cbc5c5; }
+    .rf-um-namafile { font-size: 13px; color: #555; word-break: break-all; }
+    .rf-um-body input[type="text"] {
+        width: 100%; height: 50px; padding: 0 14px; box-sizing: border-box;
+        border: 1px solid #ccc; border-radius: 6px; font-family: inherit; font-size: 15px; outline: none;
+    }
+    .rf-um-body input[type="text"]:focus { border-color: #e00000; }
+    .rf-um-aksi { margin-top: auto; text-align: center; padding-top: 24px; }
+    .rf-um-upload {
+        padding: 9px 14px; border: 0; border-radius: 4px; background: #e00000;
+        color: #fff; font-family: inherit; font-size: 18px; font-weight: 500; cursor: pointer;
+    }
+    .rf-um-upload:hover { background: #b81d24; }
 
-                return (object) array_merge([
-                    'tempat_lahir' => 'NGAWI',
-                    'umur'         => $diff->y . ' Th ' . $diff->m . ' Bl ' . $diff->d . ' Hr',
-                    'agama'        => 'ISLAM',
-                    'pendidikan'   => 'S1',
-                    'pekerjaan'    => 'SWASTA',
-                    'no_hp'        => '08812673' . str_pad($i + 1, 4, '0', STR_PAD_LEFT),
-                    'suku'         => 'JAWA',
-                    'bangsa'       => 'INDONESIA',
-                    'bahasa'       => 'INDONESIA',
-                    'kelurahan'    => 'NGAWI',
-                    'kecamatan'    => 'NGAWI',
-                    'kabupaten'    => 'NGAWI',
-                    'provinsi'     => 'JAWA TIMUR',
-                    'kode_pos'     => '63211',
-                    'pembayaran'   => 'BPJS',
-                    'pj_nama'      => 'LUVITA DEWI',
-                    'pj_hubungan'  => 'ISTRI',
-                    'pj_jenis_kelamin' => 'PEREMPUAN',
-                    'pj_no_hp'     => '0810930226321',
-                ], $p);
-            });
-        }
-    @endphp
+    /* ----- Toast & tombol nonaktif ----- */
+    .rf-toast {
+        position: fixed; left: 50%; bottom: 28px; z-index: 10000;
+        transform: translateX(-50%); padding: 10px 20px; border-radius: 6px;
+        background: #222; color: #fff; font-size: 13px; box-shadow: 0 4px 16px rgba(0, 0, 0, .3);
+    }
+    .rf-toast.sukses { background: #1f8a3b; }
+    .rf-toast.gagal { background: #b81d24; }
+    #viewRiwayat .rf-btn:disabled { opacity: .6; cursor: not-allowed; }
 
-    {{-- ===== TAMPILAN 1: DAFTAR PASIEN ===== --}}
-    <div id="viewDaftar">
-    <div class="panel">
+    @@media (max-width: 768px) {
+        .rf-um-body { padding: 20px; }
+    }
+</style>
 
-        <div class="panel-head">
-            <a href="#" class="master-data-title">Daftar Pasien</a>
-        </div>
+<div id="viewRiwayat" style="display:none">
 
-        <form method="GET" action="{{ route('radiologi.index') }}" class="filter-row">
-            <div class="filter-item">
-                <label>Periode</label>
-                <input type="date" name="dari" id="tanggalDariRadiologi" value="{{ request('dari') }}">
-                <span>s.d</span>
-                <input type="date" name="sampai" id="tanggalSampaiRadiologi" value="{{ request('sampai') }}">
-            </div>
+    <button type="button" class="rp-back" id="rfBtnKembali" title="Kembali ke daftar pasien">
+        <i class="fa-solid fa-arrow-left"></i>
+    </button>
 
-            <div class="filter-item filter-keyword">
-                <label for="inputKeyword">Keyword</label>
-                <input type="text" id="inputKeyword" name="keyword" value="{{ request('keyword') }}" placeholder="Cari nama, NIK, atau No. RM">
-            </div>
-        </form>
-
-        <table class="table-pendaftaran">
-            <thead>
-                <tr>
-                    <th>No</th>
-                    <th>No. RM</th>
-                    <th>Nama Pasien</th>
-                    <th>NIK</th>
-                    <th>Tgl. Lahir</th>
-                    <th>Jenis Kelamin</th>
-                    <th>Alamat</th>
-                    <th>Tgl. Kunjungan</th>
-                    <th>Pembayaran</th>
-                    <th>Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($pasien as $index => $item)
-                    {{-- Klik baris => Data Pasien + Form Radiologi --}}
-                    <tr class="row-pasien" data-pasien='@json($item)'>
-                        <td>{{ $index + 1 }}</td>
-                        <td>{{ $item->no_rm }}</td>
-                        <td>{{ $item->nama_pasien }}</td>
-                        <td>{{ $item->nik }}</td>
-                        <td>{{ \Carbon\Carbon::parse($item->tgl_lahir)->format('d-m-Y') }}</td>
-                        <td>{{ $item->jenis_kelamin ?? '-' }}</td>
-                        <td>{{ $item->alamat }}</td>
-                        <td>{{ !empty($item->tgl_kunjungan) ? \Carbon\Carbon::parse($item->tgl_kunjungan)->format('d-m-Y') : '-' }}</td>
-                        <td>{{ $item->pembayaran ?? '-' }}</td>
-                        <td class="aksi-cell">
-                            <div class="aksi-wrap">
-                                {{-- Hanya ikon mata => modal Data Pasien (detail) --}}
-                                <button type="button" class="btn-aksi" title="Lihat Detail" onclick="bukaDetailPasien(this, event)">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                                        <circle cx="12" cy="12" r="3"/>
-                                    </svg>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                @empty
-                    @for ($i = 0; $i < 6; $i++)
-                        <tr>
-                            <td>{{ $i + 1 }}</td>
-                            <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
-                            <td class="aksi-cell"></td>
-                        </tr>
-                    @endfor
-                @endforelse
-            </tbody>
-        </table>
-
-    </div>
-    </div>
-
-    {{-- ===== TAMPILAN 2: DATA PASIEN + FORM RADIOLOGI (file terpisah) ===== --}}
-    @include('radiologi.riwayat-kunjungan')
-
-    {{-- MODAL DATA PASIEN (muncul saat ikon mata diklik) --}}
-    <div class="dp-overlay" id="pasienModal">
-        <div class="dp-box">
-            <div class="dp-header">
-                <h3>Data Pasien</h3>
-                <button type="button" class="dp-close" onclick="closePasienModal()">&times;</button>
-            </div>
-
-            <div class="dp-section">
-                <div class="dp-section-title">Identitas Pasien</div>
-                <div class="dp-grid">
-                <div class="dp-row"><span class="dp-label">No. Rekam Medis</span><span>:</span><span id="m-no-rm"></span></div>
-                <div class="dp-row"><span class="dp-label">No. HP</span><span>:</span><span id="m-hp"></span></div>
-                <div class="dp-row"><span class="dp-label">Nama Lengkap</span><span>:</span><span id="m-nama"></span></div>
-                <div class="dp-row"><span class="dp-label">Suku</span><span>:</span><span id="m-suku"></span></div>
-                <div class="dp-row"><span class="dp-label">NIK</span><span>:</span><span id="m-nik"></span></div>
-                <div class="dp-row"><span class="dp-label">Bangsa</span><span>:</span><span id="m-bangsa"></span></div>
-                <div class="dp-row"><span class="dp-label">Tempat/Tgl Lahir</span><span>:</span><span id="m-ttl"></span></div>
-                <div class="dp-row"><span class="dp-label">Bahasa</span><span>:</span><span id="m-bahasa"></span></div>
-                <div class="dp-row"><span class="dp-label">Umur</span><span>:</span><span id="m-umur"></span></div>
-                <div class="dp-row"><span class="dp-label">Alamat</span><span>:</span><span id="m-alamat"></span></div>
-                <div class="dp-row"><span class="dp-label">Jenis Kelamin</span><span>:</span><span id="m-jk"></span></div>
-                <div class="dp-row"><span class="dp-label">Kelurahan</span><span>:</span><span id="m-kelurahan"></span></div>
-                <div class="dp-row"><span class="dp-label">Agama</span><span>:</span><span id="m-agama"></span></div>
-                <div class="dp-row"><span class="dp-label">Kecamatan</span><span>:</span><span id="m-kecamatan"></span></div>
-                <div class="dp-row"><span class="dp-label">Pendidikan</span><span>:</span><span id="m-pendidikan"></span></div>
-                <div class="dp-row"><span class="dp-label">Kota/Kabupaten</span><span>:</span><span id="m-kabupaten"></span></div>
-                <div class="dp-row"><span class="dp-label">Pekerjaan</span><span>:</span><span id="m-pekerjaan"></span></div>
-                <div class="dp-row"><span class="dp-label">Provinsi</span><span>:</span><span id="m-provinsi"></span></div>
-                <div class="dp-row"></div>
-                <div class="dp-row"><span class="dp-label">Kode Pos</span><span>:</span><span id="m-kodepos"></span></div>
-                <div class="dp-row"></div>
-                <div class="dp-row"><span class="dp-label">Pembayaran</span><span>:</span><span id="m-pembayaran"></span></div>
-            </div>
-            </div>
-
-            <div class="dp-section">
-                <div class="dp-section-title">Penanggung Jawab</div>
-                <div class="dp-grid">
-                <div class="dp-row"><span class="dp-label">Nama</span><span>:</span><span id="m-pj-nama"></span></div>
-                <div class="dp-row"><span class="dp-label">Hubungan</span><span>:</span><span id="m-pj-hubungan"></span></div>
-                <div class="dp-row"><span class="dp-label">Jenis Kelamin</span><span>:</span><span id="m-pj-jk"></span></div>
-                <div class="dp-row"><span class="dp-label">No. HP</span><span>:</span><span id="m-pj-hp"></span></div>
-            </div>
-            </div>
+    {{-- ---------- Data Pasien ---------- --}}
+    <div class="rf-box">
+        <div class="rf-box-title">Data Pasien</div>
+        <div class="rf-pasien">
+            <div class="rf-field"><label for="r-no-rm">No RM</label><input type="text" id="r-no-rm" readonly></div>
+            <div class="rf-field"><label for="r-ttl">Tempat, Tgl Lahir</label><input type="text" id="r-ttl" readonly></div>
+            <div class="rf-field"><label for="r-nama">Nama</label><input type="text" id="r-nama" readonly></div>
+            <div class="rf-field"><label for="r-umur">Umur</label><input type="text" id="r-umur" readonly></div>
+            <div class="rf-field"><label for="r-jk">Jenis Kelamin</label><input type="text" id="r-jk" readonly></div>
+            <div class="rf-field"><label for="r-hp">No Hp</label><input type="text" id="r-hp" readonly></div>
         </div>
     </div>
 
-@endsection
+    {{-- ---------- Form Radiologi ---------- --}}
+    <div class="rf-box">
+        <div class="rf-box-title">Form Radiologi</div>
 
-@section('extra-js')
+        <div class="rf-stepper" id="rfStepper" data-step="1">
+            <button type="button" class="rf-step" data-goto="1">
+                <span class="rf-step-num">1</span>
+                <span class="rf-step-text">Permintaan Pemeriksaan</span>
+            </button>
+            <div class="rf-step-line"></div>
+            <button type="button" class="rf-step" data-goto="2">
+                <span class="rf-step-num">2</span>
+                <span class="rf-step-text">Hasil Pemeriksaan</span>
+            </button>
+        </div>
+
+        {{-- ===== LANGKAH 1: PERMINTAAN PEMERIKSAAN ===== --}}
+        <div class="rf-inner" id="rfStep1">
+
+            <div class="rf-group-title">Ceklist Periksa Radiologi<span class="rf-req">*</span></div>
+            <div id="rfGrupCeklist">
+                <div class="rf-checks">
+                    <label class="rf-check"><input type="checkbox" name="ceklist" value="Foto Thoraks"> Foto Thoraks</label>
+                    <label class="rf-check"><input type="checkbox" name="ceklist" value="MRI"> MRI</label>
+                    <label class="rf-check"><input type="checkbox" name="ceklist" value="USG Abdomen"> USG Abdomen</label>
+                    <label class="rf-check"><input type="checkbox" name="ceklist" value="Rontgen"> Rontgen</label>
+                    <label class="rf-check"><input type="checkbox" name="ceklist" value="CT Scan"> CT Scan</label>
+                    <label class="rf-check rf-check-lainnya">
+                        <input type="checkbox" id="rfLainnyaCek"> Lainnya
+                        <input type="text" id="rfLainnyaTeks" placeholder="(tuliskan)" disabled>
+                    </label>
+                </div>
+            </div>
+
+            <div class="rf-group-title">Jenis Pemeriksaan<span class="rf-req">*</span></div>
+            <div id="rfGrupJenis">
+                <div class="rf-checks">
+                    <label class="rf-check"><input type="checkbox" name="jenis" value="Cranium"> Cranium</label>
+                    <label class="rf-check"><input type="checkbox" name="jenis" value="Ekstremitas atas"> Ekstremitas atas</label>
+                    <label class="rf-check"><input type="checkbox" name="jenis" value="Gigi geligi"> Gigi geligi</label>
+                    <label class="rf-check"><input type="checkbox" name="jenis" value="Ekstremitas bawah"> Ekstremitas bawah</label>
+                    <label class="rf-check"><input type="checkbox" name="jenis" value="Vertebra"> Vertebra</label>
+                    <label class="rf-check"><input type="checkbox" name="jenis" value="Kontras saluran cerna"> Kontras saluran cerna</label>
+                    <label class="rf-check"><input type="checkbox" name="jenis" value="Badan"> Badan</label>
+                    <label class="rf-check"><input type="checkbox" name="jenis" value="Kontras saluran kencing"> Kontras saluran kencing</label>
+                </div>
+            </div>
+
+            <div class="rf-cols">
+                <div>
+                    <div class="rf-item">
+                        <label for="rfNomor">Nomor Permintaan</label>
+                        <input type="text" id="rfNomor" autocomplete="off">
+                    </div>
+                    <div class="rf-item">
+                        <label for="rfTanggal">Waktu Permintaan</label>
+                        <div class="rf-pair">
+                            <input type="date" id="rfTanggal">
+                            <input type="time" id="rfJam">
+                        </div>
+                    </div>
+                    <div class="rf-item">
+                        <label for="rfDokter">Dokter Pengirim</label>
+                        <input type="text" id="rfDokter" autocomplete="off">
+                    </div>
+                </div>
+
+                <div>
+                    <div class="rf-item">
+                        <label>Prioritas Pemeriksaan</label>
+                        <div class="rf-radios">
+                            <label class="rf-radio"><input type="radio" name="rfPrioritas" value="Cito"> Cito</label>
+                            <label class="rf-radio"><input type="radio" name="rfPrioritas" value="Non-Cito"> Non-Cito</label>
+                        </div>
+                    </div>
+                    <div class="rf-item">
+                        <label for="rfDiagnosis">Diagnosis Masuk</label>
+                        {{-- Daftar contoh; ganti dengan data diagnosis (ICD-10) dari database --}}
+                        <input type="text" id="rfDiagnosis" list="rfDaftarDiagnosis" placeholder="Cari diagnosis..." autocomplete="off">
+                        <datalist id="rfDaftarDiagnosis">
+                            <option value="Pneumonia">
+                            <option value="Tuberkulosis paru">
+                            <option value="Fraktur">
+                            <option value="Cedera kepala">
+                            <option value="Batu ginjal">
+                            <option value="Nyeri perut">
+                            <option value="Efusi pleura">
+                        </datalist>
+                    </div>
+                    <div class="rf-item">
+                        <label>Status Alergi</label>
+                        <div class="rf-radios">
+                            <label class="rf-check"><input type="checkbox" name="rfAlergi" value="Ya"> Ya</label>
+                            <label class="rf-check"><input type="checkbox" name="rfAlergi" value="Tidak"> Tidak</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rf-actions">
+                <button type="button" class="rf-btn rf-btn-primary" id="rfBtnLanjut">
+                    Lanjut <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+
+        {{-- ===== LANGKAH 2: HASIL PEMERIKSAAN ===== --}}
+        <div class="rf-inner" id="rfStep2" style="display:none">
+
+            <div class="rf-group-title">Scan Hasil</div>
+            <div class="rf-upload">
+                <div class="rf-upload-bar">
+                    <div class="rf-upload-tools">
+                        <button type="button" class="rf-tool" id="rfToolTambah" title="Unggah file"><i class="fa-solid fa-circle-plus"></i></button>
+                        <button type="button" class="rf-tool" id="rfToolFolder" title="Pilih beberapa file sekaligus"><i class="fa-solid fa-folder-plus"></i></button>
+                    </div>
+                    <div class="rf-upload-info">Maximum file size: 10 MB, maximum number of files: 20</div>
+                </div>
+
+                <div class="rf-drop" id="rfDrop">
+                    <div id="rfDropKosong">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <p>Klik untuk mengunggah gambar</p>
+                    </div>
+                    <div class="rf-thumbs" id="rfThumbs"></div>
+                </div>
+                <input type="file" id="rfFileBanyak" accept="image/*,.pdf" multiple hidden>
+            </div>
+
+            <div class="rf-group-title" style="margin-top:18px">Interpretasi Radiologi</div>
+            <textarea class="rf-textarea" id="rfInterpretasi" placeholder="Masukkan hasil pemeriksaan radiologi di sini"></textarea>
+
+            <div class="rf-actions rf-actions-between">
+                <button type="button" class="rf-btn rf-btn-ghost" id="rfBtnSebelumnya">Sebelumnya</button>
+                <button type="button" class="rf-btn rf-btn-primary" id="rfBtnSimpan">Simpan</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- ===== MODAL UNGGAH ===== --}}
+<div class="dp-overlay" id="rfUnggahModal">
+    <div class="rf-um-box">
+        <div class="dp-header">
+            <h3>Unggah</h3>
+            <button type="button" class="dp-close" id="rfUmTutup">&times;</button>
+        </div>
+        <div class="rf-um-body">
+            <label class="rf-um-label">Attachment</label>
+            <div class="rf-um-pilih">
+                <button type="button" class="rf-um-pill" id="rfUmPilih">Pilih File</button>
+                <span class="rf-um-namafile" id="rfUmNamaFile"></span>
+                <input type="file" id="rfUmFile" accept="image/*,.pdf" hidden>
+            </div>
+
+            <label class="rf-um-label" for="rfUmSimpanSebagai">Save as</label>
+            <input type="text" id="rfUmSimpanSebagai" autocomplete="off">
+
+            <div class="rf-um-aksi">
+                <button type="button" class="rf-um-upload" id="rfUmUpload">Upload this file</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
-// Batas tanggal: "sampai" tidak boleh lebih kecil dari "dari"
 (function () {
-    const dari = document.getElementById('tanggalDariRadiologi');
-    const sampai = document.getElementById('tanggalSampaiRadiologi');
-    if (!dari || !sampai) return;
+    const $ = (id) => document.getElementById(id);
 
-    function aturBatasTanggal() {
-        if (dari.value) {
-            sampai.min = dari.value;
-            if (sampai.value && sampai.value < dari.value) sampai.value = dari.value;
-        } else {
-            sampai.removeAttribute('min');
+    const MAKS_UKURAN = 10 * 1024 * 1024; // 10 MB
+    const MAKS_FILE = 20;
+    // Terisi bila route 'radiologi.store' sudah dibuat; bila belum => mode demo (tanpa kirim ke server)
+    const URL_SIMPAN = @json(\Illuminate\Support\Facades\Route::has('radiologi.store') ? route('radiologi.store') : null);
+    const CSRF = @json(csrf_token());
+
+    const stepper = $('rfStepper');
+    const step1 = $('rfStep1');
+    const step2 = $('rfStep2');
+    const lainnyaCek = $('rfLainnyaCek');
+    const lainnyaTeks = $('rfLainnyaTeks');
+    const drop = $('rfDrop');
+    const thumbs = $('rfThumbs');
+    const dropKosong = $('rfDropKosong');
+    const modal = $('rfUnggahModal');
+
+    let berkas = []; // { file, nama, url, gambar }
+
+    // ---------- Util ----------
+    function toast(pesan, jenis) {
+        const el = document.createElement('div');
+        el.className = 'rf-toast ' + (jenis || '');
+        el.textContent = pesan;
+        document.body.appendChild(el);
+        setTimeout(function () { el.remove(); }, 3200);
+    }
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function tandaiError(elId, aktif) {
+        $(elId).classList.toggle('rf-error-box', aktif);
+    }
+
+    function nilaiDicentang(name) {
+        return Array.from(step1.querySelectorAll('input[name="' + name + '"]:checked')).map(function (el) { return el.value; });
+    }
+
+    // ---------- Stepper ----------
+    function keLangkah(n) {
+        stepper.dataset.step = String(n);
+        step1.style.display = n === 1 ? '' : 'none';
+        step2.style.display = n === 2 ? '' : 'none';
+    }
+
+    // ---------- Validasi langkah 1 ----------
+    function validasiLangkah1() {
+        const lainnyaAda = lainnyaCek.checked && lainnyaTeks.value.trim() !== '';
+        const okCeklist = nilaiDicentang('ceklist').length > 0 || lainnyaAda;
+        const okJenis = nilaiDicentang('jenis').length > 0;
+
+        tandaiError('rfGrupCeklist', !okCeklist);
+        tandaiError('rfGrupJenis', !okJenis);
+
+        if (lainnyaCek.checked && !lainnyaAda && nilaiDicentang('ceklist').length === 0) {
+            toast('Tuliskan pemeriksaan pada kolom "Lainnya".', 'gagal');
+            lainnyaTeks.focus();
+            return false;
         }
+        if (!okCeklist || !okJenis) {
+            toast('Lengkapi Ceklist Periksa Radiologi dan Jenis Pemeriksaan.', 'gagal');
+            return false;
+        }
+        return true;
     }
 
-    aturBatasTanggal();
-    dari.addEventListener('change', aturBatasTanggal);
+    // ---------- Daftar file ----------
+    function gambarFile() {
+        thumbs.innerHTML = '';
+        berkas.forEach(function (b, i) {
+            const item = document.createElement('div');
+            item.className = 'rf-thumb';
+
+            const kotak = document.createElement('div');
+            kotak.className = 'rf-thumb-img';
+            if (b.gambar) {
+                const img = document.createElement('img');
+                img.src = b.url;
+                img.alt = b.nama;
+                kotak.appendChild(img);
+            } else {
+                kotak.innerHTML = '<i class="fa-solid fa-file-pdf"></i>';
+            }
+
+            const nama = document.createElement('a');
+            nama.className = 'rf-thumb-nama';
+            nama.href = b.url;
+            nama.target = '_blank';
+            nama.rel = 'noopener';
+            nama.title = b.nama;
+            nama.textContent = b.nama;
+
+            const hapus = document.createElement('button');
+            hapus.type = 'button';
+            hapus.className = 'rf-thumb-hapus';
+            hapus.title = 'Hapus';
+            hapus.innerHTML = '&times;';
+            hapus.addEventListener('click', function (e) {
+                e.stopPropagation();
+                URL.revokeObjectURL(b.url);
+                berkas.splice(i, 1);
+                gambarFile();
+            });
+
+            item.appendChild(kotak);
+            item.appendChild(nama);
+            item.appendChild(hapus);
+            thumbs.appendChild(item);
+        });
+
+        const ada = berkas.length > 0;
+        drop.classList.toggle('ada-file', ada);
+        dropKosong.style.display = ada ? 'none' : '';
+    }
+
+    function kosongkanFile() {
+        berkas.forEach(function (b) { URL.revokeObjectURL(b.url); });
+        berkas = [];
+        gambarFile();
+    }
+
+    // Mengembalikan true bila file berhasil ditambahkan
+    function tambahFile(file, namaTampil) {
+        const gambar = file.type.indexOf('image/') === 0;
+        const pdf = file.type === 'application/pdf';
+        if (!gambar && !pdf) {
+            toast('"' + file.name + '" bukan gambar/PDF.', 'gagal');
+            return false;
+        }
+        if (file.size > MAKS_UKURAN) {
+            toast('"' + file.name + '" melebihi 10 MB.', 'gagal');
+            return false;
+        }
+        if (berkas.length >= MAKS_FILE) {
+            toast('Maksimal ' + MAKS_FILE + ' file.', 'gagal');
+            return false;
+        }
+        berkas.push({
+            file: file,
+            nama: (namaTampil && namaTampil.trim()) ? namaTampil.trim() : file.name,
+            url: URL.createObjectURL(file),
+            gambar: gambar
+        });
+        gambarFile();
+        return true;
+    }
+
+    // ---------- Modal Unggah ----------
+    function bukaModal() {
+        $('rfUmFile').value = '';
+        $('rfUmNamaFile').textContent = '';
+        $('rfUmSimpanSebagai').value = '';
+        modal.classList.add('show');
+    }
+    function tutupModal() { modal.classList.remove('show'); }
+
+    $('rfUmPilih').addEventListener('click', function () { $('rfUmFile').click(); });
+
+    $('rfUmFile').addEventListener('change', function () {
+        const f = this.files[0];
+        $('rfUmNamaFile').textContent = f ? f.name : '';
+        if (f && !$('rfUmSimpanSebagai').value) {
+            $('rfUmSimpanSebagai').value = f.name.replace(/\.[^.]+$/, '');
+        }
+    });
+
+    $('rfUmUpload').addEventListener('click', function () {
+        const f = $('rfUmFile').files[0];
+        if (!f) { toast('Pilih file terlebih dahulu.', 'gagal'); return; }
+        if (tambahFile(f, $('rfUmSimpanSebagai').value)) tutupModal();
+    });
+
+    $('rfUmTutup').addEventListener('click', tutupModal);
+    modal.addEventListener('click', function (e) { if (e.target === modal) tutupModal(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutupModal(); });
+
+    // ---------- Tombol & dropzone ----------
+    $('rfToolTambah').addEventListener('click', bukaModal);
+    $('rfToolFolder').addEventListener('click', function () { $('rfFileBanyak').click(); });
+
+    $('rfFileBanyak').addEventListener('change', function () {
+        Array.from(this.files).forEach(function (f) { tambahFile(f); });
+        this.value = '';
+    });
+
+    drop.addEventListener('click', function () {
+        if (berkas.length === 0) bukaModal();
+    });
+
+    ['dragenter', 'dragover'].forEach(function (ev) {
+        drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('drag'); });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+        drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('drag'); });
+    });
+    drop.addEventListener('drop', function (e) {
+        Array.from(e.dataTransfer.files).forEach(function (f) { tambahFile(f); });
+    });
+
+    // ---------- Isian langkah 1 ----------
+    lainnyaCek.addEventListener('change', function () {
+        lainnyaTeks.disabled = !lainnyaCek.checked;
+        if (lainnyaCek.checked) lainnyaTeks.focus(); else lainnyaTeks.value = '';
+    });
+
+    // Status Alergi: hanya boleh satu pilihan (Ya / Tidak)
+    step1.querySelectorAll('input[name="rfAlergi"]').forEach(function (cb) {
+        cb.addEventListener('change', function () {
+            if (cb.checked) {
+                step1.querySelectorAll('input[name="rfAlergi"]').forEach(function (lain) {
+                    if (lain !== cb) lain.checked = false;
+                });
+            }
+        });
+    });
+
+    // Hilangkan tanda error begitu pengguna memilih
+    step1.querySelectorAll('input[name="ceklist"], #rfLainnyaCek').forEach(function (el) {
+        el.addEventListener('change', function () { tandaiError('rfGrupCeklist', false); });
+    });
+    step1.querySelectorAll('input[name="jenis"]').forEach(function (el) {
+        el.addEventListener('change', function () { tandaiError('rfGrupJenis', false); });
+    });
+
+    // ---------- Navigasi ----------
+    stepper.querySelectorAll('[data-goto]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const tujuan = parseInt(btn.dataset.goto, 10);
+            if (tujuan === 2 && !validasiLangkah1()) return;
+            keLangkah(tujuan);
+        });
+    });
+    $('rfBtnLanjut').addEventListener('click', function () {
+        if (validasiLangkah1()) keLangkah(2);
+    });
+    $('rfBtnSebelumnya').addEventListener('click', function () { keLangkah(1); });
+
+    // ---------- Reset (dipanggil index.blade.php saat baris pasien diklik) ----------
+    window.rfReset = function () {
+        keLangkah(1);
+        kosongkanFile();
+        tutupModal();
+
+        step1.querySelectorAll('input[type="checkbox"], input[type="radio"]').forEach(function (el) { el.checked = false; });
+        lainnyaTeks.disabled = true;
+        lainnyaTeks.value = '';
+        tandaiError('rfGrupCeklist', false);
+        tandaiError('rfGrupJenis', false);
+
+        const sekarang = new Date();
+        $('rfNomor').value = '';
+        $('rfTanggal').value = sekarang.getFullYear() + '-' + pad(sekarang.getMonth() + 1) + '-' + pad(sekarang.getDate());
+        $('rfJam').value = pad(sekarang.getHours()) + ':' + pad(sekarang.getMinutes());
+        $('rfDokter').value = '';
+        $('rfDiagnosis').value = '';
+        $('rfInterpretasi').value = '';
+        $('rfBtnSimpan').disabled = false;
+    };
+
+    // ---------- Simpan ----------
+    $('rfBtnSimpan').addEventListener('click', async function () {
+        if (!validasiLangkah1()) { keLangkah(1); return; }
+
+        if (berkas.length === 0 && $('rfInterpretasi').value.trim() === '') {
+            toast('Unggah scan hasil atau isi interpretasi radiologi.', 'gagal');
+            return;
+        }
+
+        const ceklist = nilaiDicentang('ceklist');
+        if (lainnyaCek.checked && lainnyaTeks.value.trim() !== '') {
+            ceklist.push('Lainnya: ' + lainnyaTeks.value.trim());
+        }
+
+        const fd = new FormData();
+        fd.append('no_rm', $('r-no-rm').value);
+        ceklist.forEach(function (v) { fd.append('ceklist[]', v); });
+        nilaiDicentang('jenis').forEach(function (v) { fd.append('jenis[]', v); });
+        fd.append('nomor_permintaan', $('rfNomor').value.trim());
+        fd.append('tanggal', $('rfTanggal').value);
+        fd.append('jam', $('rfJam').value);
+        fd.append('dokter_pengirim', $('rfDokter').value.trim());
+        fd.append('diagnosis_masuk', $('rfDiagnosis').value.trim());
+        const prioritas = step1.querySelector('input[name="rfPrioritas"]:checked');
+        fd.append('prioritas', prioritas ? prioritas.value : '');
+        const alergi = step1.querySelector('input[name="rfAlergi"]:checked');
+        fd.append('status_alergi', alergi ? alergi.value : '');
+        fd.append('interpretasi', $('rfInterpretasi').value.trim());
+        berkas.forEach(function (b) {
+            fd.append('scan[]', b.file);
+            fd.append('nama[]', b.nama);
+        });
+
+        // Mode demo: route simpan belum dibuat
+        if (!URL_SIMPAN) {
+            console.log('Data radiologi (demo):', Object.fromEntries(
+                Array.from(fd.entries()).map(function (p) { return [p[0], p[1] instanceof File ? p[1].name : p[1]]; })
+            ));
+            toast('Tersimpan (mode demo, route radiologi.store belum dibuat).', 'sukses');
+            $('rfBtnKembali').click();
+            return;
+        }
+
+        this.disabled = true;
+        try {
+            const res = await fetch(URL_SIMPAN, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' },
+                body: fd
+            });
+            const json = await res.json().catch(function () { return {}; });
+
+            if (!res.ok) {
+                const pesan = json.errors ? Object.values(json.errors)[0][0] : (json.message || 'Gagal menyimpan.');
+                throw new Error(pesan);
+            }
+            toast(json.message || 'Data radiologi tersimpan.', 'sukses');
+            $('rfBtnKembali').click();
+        } catch (err) {
+            toast(err.message || 'Gagal menyimpan.', 'gagal');
+            this.disabled = false;
+        }
+    });
 })();
-
-// ---------- Helper format ----------
-function formatTanggal(tanggal) {
-    if (!tanggal) return '-';
-    return tanggal; // tampil apa adanya (YYYY-MM-DD) sesuai desain
-}
-
-// "29 Th 2 Bl 23 Hr" => "29"
-function formatUmur(umur) {
-    if (umur === null || umur === undefined || umur === '') return '-';
-    const tahun = parseInt(umur, 10);
-    return isNaN(tahun) ? umur : String(tahun);
-}
-
-// ---------- Modal Data Pasien (klik ikon mata) ----------
-function isiDetail(data) {
-    const set = (id, nilai) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.textContent = (nilai === null || nilai === undefined || nilai === '') ? '-' : nilai;
-    };
-
-    set('m-no-rm', data.no_rm);
-    set('m-hp', data.no_hp);
-    set('m-nama', data.nama_pasien);
-    set('m-suku', data.suku);
-    set('m-nik', data.nik);
-    set('m-bangsa', data.bangsa);
-    set('m-ttl', (data.tempat_lahir ?? '-') + '/ ' + formatTanggal(data.tgl_lahir));
-    set('m-bahasa', data.bahasa);
-    set('m-umur', data.umur);
-    set('m-alamat', data.alamat);
-    set('m-jk', data.jenis_kelamin);
-    set('m-kelurahan', data.kelurahan);
-    set('m-agama', data.agama);
-    set('m-kecamatan', data.kecamatan);
-    set('m-pendidikan', data.pendidikan);
-    set('m-kabupaten', data.kabupaten);
-    set('m-pekerjaan', data.pekerjaan);
-    set('m-provinsi', data.provinsi);
-    set('m-kodepos', data.kode_pos);
-    set('m-pembayaran', data.pembayaran);
-    set('m-pj-nama', data.pj_nama);
-    set('m-pj-hubungan', data.pj_hubungan);
-    set('m-pj-jk', data.pj_jenis_kelamin);
-    set('m-pj-hp', data.pj_no_hp);
-}
-
-function bukaDataPasien(row) {
-    try {
-        isiDetail(JSON.parse(row.getAttribute('data-pasien')));
-    } catch (error) {
-        console.error('Data pasien tidak valid:', error);
-        return;
-    }
-    document.getElementById('pasienModal').classList.add('show');
-}
-
-function closePasienModal() {
-    document.getElementById('pasienModal').classList.remove('show');
-}
-
-function bukaDetailPasien(button, event) {
-    if (event) event.stopPropagation();
-    const row = button.closest('.row-pasien');
-    if (row) bukaDataPasien(row);
-}
-
-// ---------- Klik baris => Data Pasien + Form Radiologi ----------
-function isiDataPasienForm(data) {
-    const val = (v) => (v === null || v === undefined || v === '') ? '-' : v;
-    const set = (id, nilai) => {
-        const el = document.getElementById(id);
-        if (el) el.value = nilai;
-    };
-
-    set('r-no-rm', val(data.no_rm));
-    set('r-nama',  val(data.nama_pasien));
-    set('r-jk',    val(data.jenis_kelamin));
-    // Contoh tampilan desain: NGAWI/1997-09-11
-    set('r-ttl',   val(data.tempat_lahir) + '/' + val(data.tgl_lahir));
-    set('r-umur',  formatUmur(data.umur));
-    set('r-hp',    val(data.no_hp));
-}
-
-function tampilkanDaftar() {
-    document.getElementById('viewRiwayat').style.display = 'none';
-    document.getElementById('viewDaftar').style.display = '';
-}
-
-function bukaRiwayat(row) {
-    let data;
-    try {
-        data = JSON.parse(row.getAttribute('data-pasien'));
-    } catch (error) {
-        console.error('Data pasien tidak valid:', error);
-        return;
-    }
-    isiDataPasienForm(data);
-    if (typeof window.rfReset === 'function') window.rfReset(); // form kosong, mulai dari langkah 1
-
-    document.getElementById('viewDaftar').style.display = 'none';
-    document.getElementById('viewRiwayat').style.display = '';
-    window.scrollTo(0, 0);
-    // Supaya tombol Back browser juga kembali ke daftar
-    history.pushState({ riwayat: true }, '', '#riwayat');
-}
-
-// Tombol panah kiri
-function kembaliKeDaftar() {
-    if (history.state && history.state.riwayat) {
-        history.back(); // memicu popstate => tampilkanDaftar()
-    } else {
-        tampilkanDaftar();
-    }
-}
-
-window.addEventListener('popstate', tampilkanDaftar);
-
-// Bila halaman di-refresh saat di #riwayat, kembali ke daftar
-if (location.hash === '#riwayat') {
-    history.replaceState(null, '', location.pathname + location.search);
-}
-
-document.getElementById('rfBtnKembali')?.addEventListener('click', kembaliKeDaftar);
-
-// ---------- Sisakan hanya 1 tombol panah kembali (#rfBtnKembali) ----------
-// Tombol "Kembali" di Step 2 (ikon fa-arrow-left-long) tidak ikut terhapus.
-function hapusTombolKembaliDobel() {
-    document.querySelectorAll('.rp-back, button:has(> .fa-arrow-left), a:has(> .fa-arrow-left)').forEach(function (el) {
-        if (el.id !== 'rfBtnKembali') el.remove();
-    });
-}
-hapusTombolKembaliDobel();
-// Jaga-jaga bila tombol dobel dibuat belakangan oleh script lain
-document.addEventListener('DOMContentLoaded', hapusTombolKembaliDobel);
-window.addEventListener('load', hapusTombolKembaliDobel);
-
-document.querySelectorAll('.row-pasien').forEach(function (row) {
-    row.addEventListener('click', function (event) {
-        if (event.target.closest('.aksi-cell')) return;
-        bukaRiwayat(row);
-    });
-});
-
-document.getElementById('pasienModal')?.addEventListener('click', function (event) {
-    if (event.target === this) closePasienModal();
-});
-
-document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') closePasienModal();
-});
-
-// Pencarian keyword di sisi klien
-document.getElementById('inputKeyword')?.addEventListener('input', function () {
-    const keyword = this.value.trim().toLowerCase();
-    document.querySelectorAll('.row-pasien').forEach(function (row) {
-        const data = JSON.parse(row.getAttribute('data-pasien'));
-        const gabungan = ((data.nama_pasien || '') + ' ' + (data.nik || '') + ' ' + (data.no_rm || '')).toLowerCase();
-        row.style.display = gabungan.includes(keyword) ? '' : 'none';
-    });
-});
-
-document.querySelector('.filter-row')?.addEventListener('submit', e => e.preventDefault());
 </script>
-@endsection
