@@ -7,14 +7,14 @@
 @section('header-title', 'Poli Jiwa')
 
 @section('extra-css')
-    {{-- Pakai CSS yang sama dengan Poli Obgyn --}}
     <link rel="stylesheet" href="{{ asset('css/pendaftaran.css') }}">
     <link rel="stylesheet" href="{{ asset('css/pendaftaran-modal.css') }}">
+    {{-- Layout tabel sama seperti Obgyn/Saraf --}}
+    <link rel="stylesheet" href="{{ asset('css/obgyn.css') }}?v={{ @filemtime(public_path('css/obgyn.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/poli-jiwa.css') }}?v={{ @filemtime(public_path('css/poli-jiwa.css')) }}">
 
     <style>
-        /* STATUS PASIEN: 2 BULATAN
-           Kuning = selesai koding, Hijau = selesai pelayanan, Abu-abu = belum */
+        /* STATUS PASIEN: Kuning = selesai koding, Hijau = selesai pelayanan, Abu-abu = belum */
         .status-dots {
             display: inline-flex;
             align-items: center;
@@ -49,29 +49,13 @@
 @section('content')
 
     @php
-        // ===== DATA DUMMY =====
-        // Dipakai hanya bila controller belum mengirim data pasien.
-        // Hapus blok ini bila data asli dari database sudah dikirim controller.
-        if (!isset($pasien) || count($pasien) === 0) {
-            $pasien = collect([
-                ['no_rm' => 'E000041', 'nama_pasien' => 'Sri Wahyuni',    'nik' => '3501075803850001', 'tgl_lahir' => '1985-03-18', 'jenis_kelamin' => 'Perempuan', 'alamat' => 'Jl. Melati No. 5',      'pembayaran' => 'BPJS',            'status_periksa' => 'selesai', 'status_koding' => true],
-                ['no_rm' => 'E000042', 'nama_pasien' => 'Agus Setiawan',  'nik' => '3504200908920002', 'tgl_lahir' => '1992-08-09', 'jenis_kelamin' => 'Laki-laki', 'alamat' => 'Jl. Diponegoro No. 21', 'pembayaran' => 'umum',            'status_periksa' => 'selesai', 'status_koding' => false],
-                ['no_rm' => 'E000043', 'nama_pasien' => 'Dewi Anggraini', 'nik' => '3509106701980003', 'tgl_lahir' => '1998-01-27', 'jenis_kelamin' => 'Perempuan', 'alamat' => 'Jl. Mawar No. 12',       'pembayaran' => 'BPJS',            'status_periksa' => 'periksa', 'status_koding' => true],
-                ['no_rm' => 'E000044', 'nama_pasien' => 'Rudi Hermawan',  'nik' => '3512173010790004', 'tgl_lahir' => '1979-10-30', 'jenis_kelamin' => 'Laki-laki', 'alamat' => 'Jl. Sudirman No. 8',     'pembayaran' => 'asuransi swasta', 'status_periksa' => 'periksa', 'status_koding' => false],
-                ['no_rm' => 'E000045', 'nama_pasien' => 'Nur Aini',       'nik' => '3518215405010005', 'tgl_lahir' => '2001-05-14', 'jenis_kelamin' => 'Perempuan', 'alamat' => 'Jl. Kenanga No. 3',      'pembayaran' => 'BPJS',            'status_periksa' => 'periksa', 'status_koding' => false],
-                ['no_rm' => 'E000046', 'nama_pasien' => 'Fajar Nugroho',  'nik' => '3523180212880006', 'tgl_lahir' => '1988-12-02', 'jenis_kelamin' => 'Laki-laki', 'alamat' => 'Jl. Pahlawan No. 17',    'pembayaran' => 'umum',            'status_periksa' => 'periksa', 'status_koding' => false],
-            ])->map(fn ($p, $i) => (object) array_merge([
-                'tempat_lahir' => 'Ngawi', 'agama' => 'Islam', 'pendidikan' => 'SMA', 'pekerjaan' => 'Swasta',
-                'no_hp' => '08134567' . str_pad($i + 1, 4, '0', STR_PAD_LEFT),
-                'suku' => 'Jawa', 'bangsa' => 'Indonesia', 'bahasa' => 'Indonesia',
-                'kelurahan' => 'Ngawi', 'kecamatan' => 'Ngawi', 'kabupaten' => 'Ngawi',
-                'provinsi' => 'Jawa Timur', 'kode_pos' => '63211',
-                'poli' => 'Poli Jiwa', 'dokter' => 'dr. Rina Kartika, Sp.KJ',
-                'tgl_registrasi' => '2026-11-27',
-                'umur' => \Carbon\Carbon::parse($p['tgl_lahir'])->age . ' Tahun',
-                'pj_nama' => 'Andi Pratama', 'pj_hubungan' => 'Keluarga', 'pj_jenis_kelamin' => 'Laki-laki',
-                'pj_no_hp' => '08523451289',
-            ], $p));
+        // ---------- PERIODE (bawaan: hari ini) ----------
+        $hariIni = now()->toDateString();
+        $dari    = request('dari') ?: $hariIni;
+        $sampai  = request('sampai') ?: $dari;
+
+        if ($sampai < $dari) {
+            [$dari, $sampai] = [$sampai, $dari];
         }
     @endphp
 
@@ -81,12 +65,13 @@
             <a href="#" class="master-data-title">Daftar Pasien</a>
         </div>
 
-        <form method="GET" action="{{ route('poli.jiwa') }}" class="filter-row">
+        {{-- Filter dikirim ke server (GET): data diambil dari database oleh controller --}}
+        <form method="GET" action="{{ route('poli.jiwa') }}" class="filter-row" id="formFilterJiwa">
             <div class="filter-item">
                 <label>Periode</label>
-                <input type="date" name="dari" id="tanggalDariJiwa" value="{{ request('dari') }}">
+                <input type="date" name="dari" id="tanggalDariJiwa" value="{{ $dari }}">
                 <span>s.d</span>
-                <input type="date" name="sampai" id="tanggalSampaiJiwa" value="{{ request('sampai') }}">
+                <input type="date" name="sampai" id="tanggalSampaiJiwa" value="{{ $sampai }}" min="{{ $dari }}">
             </div>
 
             <div class="filter-item filter-keyword">
@@ -97,22 +82,26 @@
 
         <script>
             (function () {
+                const form = document.getElementById('formFilterJiwa');
                 const dari = document.getElementById('tanggalDariJiwa');
                 const sampai = document.getElementById('tanggalSampaiJiwa');
 
-                function aturBatasTanggal() {
-                    if (dari.value) {
-                        sampai.min = dari.value;
-                        if (sampai.value && sampai.value < dari.value) {
-                            sampai.value = dari.value;
-                        }
-                    } else {
-                        sampai.removeAttribute('min');
+                dari.addEventListener('change', function () {
+                    if (!dari.value) return;
+                    sampai.min = dari.value;
+                    if (!sampai.value || sampai.value < dari.value) {
+                        sampai.value = dari.value;
                     }
-                }
+                    form.submit();
+                });
 
-                aturBatasTanggal();
-                dari.addEventListener('change', aturBatasTanggal);
+                sampai.addEventListener('change', function () {
+                    if (!sampai.value) return;
+                    if (dari.value && sampai.value < dari.value) {
+                        dari.value = sampai.value;
+                    }
+                    form.submit();
+                });
             })();
         </script>
 
@@ -143,7 +132,7 @@
                         {{-- NIK disamarkan: 4 digit awal tampil, sisanya X --}}
                         <td>{{ \App\Helpers\Mask::nik($item->nik, 4, 'X') }}</td>
                         <td>{{ \Carbon\Carbon::parse($item->tgl_lahir)->format('d-m-Y') }}</td>
-                        <td>{{ $item->jenis_kelamin ?? '-' }}</td>
+                        <td>{{ $item->jenis_kelamin_label ?? $item->jenis_kelamin ?? '-' }}</td>
                         <td>{{ $item->alamat }}</td>
                         <td>{{ !empty($item->tgl_registrasi) ? \Carbon\Carbon::parse($item->tgl_registrasi)->format('d-m-Y') : '-' }}</td>
                         <td>{{ $item->pembayaran }}</td>
@@ -194,7 +183,7 @@
 
     </div>
 
-    {{-- MODAL DETAIL PASIEN (sama dengan Poli Obgyn) --}}
+    {{-- MODAL DETAIL PASIEN --}}
     <div class="modal-overlay" id="pasienModal">
         <div class="modal-box">
             <div class="modal-header">
@@ -242,7 +231,6 @@
 
 @section('extra-js')
 <script>
-// Nilai dianggap "aktif" bila true / 1 / '1' / 'selesai'
 function statusAktif(nilai) {
     return nilai === true || nilai === 1 || nilai === '1' || nilai === 'selesai';
 }
@@ -383,10 +371,9 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 
-// Saat dibuka lewat tombol Back, status tetap diperbarui
 window.addEventListener('pageshow', terapkanStatusPeriksa);
 
-// Pencarian keyword di sisi klien
+// Keyword: menyaring baris yang tampil secara langsung (Enter = cari di server)
 document.getElementById('inputKeyword')?.addEventListener('input', function () {
     const keyword = this.value.trim().toLowerCase();
     document.querySelectorAll('.row-pasien').forEach(function (row) {
@@ -396,6 +383,7 @@ document.getElementById('inputKeyword')?.addEventListener('input', function () {
     });
 });
 
-document.querySelector('.filter-row')?.addEventListener('submit', e => e.preventDefault());
+// CATATAN: listener submit dengan preventDefault() sudah dihapus,
+// itu yang membuat filter Periode tidak pernah memuat ulang data.
 </script>
 @endsection

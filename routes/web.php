@@ -132,7 +132,7 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
         Route::get('/poli/obgyn/kunjungan-baru/{no_rm}', [PoliController::class, 'kunjunganObgyn'])
             ->name('poli.obgyn.kunjungan-baru');
 
-        // Poli Jantung (SEMENTARA memakai data dummy, tanpa database)
+        // Poli Jantung (DATABASE)
         Route::get('/poli/jantung', [PoliController::class, 'jantung'])
             ->name('poli.jantung');
 
@@ -146,7 +146,7 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
         Route::get('/poli/jantung/kunjungan/{no_rm}/{id_pendaftaran}', [PoliController::class, 'kunjunganJantung'])
             ->name('poli.jantung.kunjungan.detail');
 
-        // Poli Jiwa (SEMENTARA memakai data dummy, tanpa database)
+        // Poli Jiwa (DATABASE)
         Route::get('/poli/jiwa', [PoliController::class, 'jiwa'])
             ->name('poli.jiwa');
 
@@ -173,6 +173,12 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
 
         Route::patch('/poli/obgyn/status-periksa/{id}', [PoliController::class, 'updateStatusPeriksaObgyn'])
             ->name('poli.obgyn.status-periksa');
+
+        Route::patch('/poli/jantung/status-periksa/{id}', [PoliController::class, 'updateStatusPeriksaJantung'])
+            ->name('poli.jantung.status-periksa');
+
+        Route::patch('/poli/jiwa/status-periksa/{id}', [PoliController::class, 'updateStatusPeriksaJiwa'])
+            ->name('poli.jiwa.status-periksa');
     });
 
 
@@ -186,6 +192,12 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
 
         Route::post('/poli/obgyn/ttv', [TtvController::class, 'store'])
             ->name('poli.obgyn.ttv.store');
+
+        Route::post('/poli/jantung/ttv', [TtvController::class, 'store'])
+            ->name('poli.jantung.ttv.store');
+
+        Route::post('/poli/jiwa/ttv', [TtvController::class, 'store'])
+            ->name('poli.jiwa.ttv.store');
     });
 
 
@@ -211,12 +223,11 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
         Route::post('/poli/obgyn/assesmen', [AssesmenController::class, 'store'])
             ->name('poli.obgyn.assesmen.store');
 
-        // Jantung & Jiwa: SEMENTARA ke PoliController (dummy, belum ke database).
-        // Setelah tabel siap, ganti ke [AssesmenController::class, 'store'].
-        Route::post('/poli/jantung/assesmen', [PoliController::class, 'simpanAssesmenKunjungan'])
+        // Jantung & Jiwa: sekarang ke database lewat AssesmenController (sama seperti Syaraf/Obgyn)
+        Route::post('/poli/jantung/assesmen', [AssesmenController::class, 'store'])
             ->name('poli.jantung.assesmen.store');
 
-        Route::post('/poli/jiwa/assesmen', [PoliController::class, 'simpanAssesmenKunjungan'])
+        Route::post('/poli/jiwa/assesmen', [AssesmenController::class, 'store'])
             ->name('poli.jiwa.assesmen.store');
     });
 
@@ -258,7 +269,7 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
         Route::post('/poli/obgyn/rujukan', [PoliController::class, 'kirimRujukanObgyn'])
             ->name('poli.obgyn.rujukan');
 
-        // Rujukan Jantung & Jiwa (SEMENTARA dummy)
+        // Rujukan Jantung & Jiwa (DATABASE)
         Route::post('/poli/jantung/rujukan', [PoliController::class, 'kirimRujukanKunjungan'])
             ->name('poli.jantung.rujukan');
 

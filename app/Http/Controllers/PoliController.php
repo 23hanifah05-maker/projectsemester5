@@ -39,7 +39,7 @@ class PoliController extends Controller
     }
 
     /**
-     * BARU: membaca periode (dari, sampai) dan keyword dari request.
+     * Membaca periode (dari, sampai) dan keyword dari request.
      *
      * - Bawaan: hari ini.
      * - Bila hanya "dari" diisi, "sampai" ikut sama (satu hari).
@@ -75,13 +75,8 @@ class PoliController extends Controller
     }
 
     /**
-     * DIUBAH: satu baris per pasien PER HARI KUNJUNGAN.
-     *
-     * Sebelumnya satu baris per pasien saja dan status "menunggu" hanya berlaku
-     * untuk kunjungan hari ini, sehingga data periode lama selalu tampil
-     * seolah-olah sudah selesai. Sekarang status memakai status asli kunjungan.
-     *
-     * Untuk daftar hari ini hasilnya sama seperti sebelumnya.
+     * Satu baris per pasien PER HARI KUNJUNGAN.
+     * Status memakai status asli kunjungan.
      */
     private function satuBarisPerPasien($pendaftaran)
     {
@@ -144,7 +139,7 @@ class PoliController extends Controller
             ->values();
     }
 
-    // BARU: halaman /poli diarahkan ke poli milik dokter yang login,
+    // Halaman /poli diarahkan ke poli milik dokter yang login,
     // role lain diarahkan ke Poli Syaraf
     public function index()
     {
@@ -166,9 +161,8 @@ class PoliController extends Controller
     {
         $poli = Poli::where('slug', 'saraf')->firstOrFail();
 
-        // DIUBAH: daftar pasien mengikuti periode (dari - sampai) yang dipilih.
-        // Bawaan tetap hari ini. Tanpa perlu klik tombol lain: view mengirim
-        // ulang filter otomatis begitu tanggal dipilih.
+        // Daftar pasien mengikuti periode (dari - sampai) yang dipilih.
+        // Bawaan tetap hari ini.
         [$dari, $sampai, $keyword] = $this->ambilPeriode($request);
 
         $query = Pendaftaran::with(['pasien', 'poli'])
@@ -192,27 +186,25 @@ class PoliController extends Controller
             ->map(function ($item) {
                 $p = $item->pasien;
 
+                // Periksa apakah diagnosis atau tindakan ICD sudah tersimpan
+                $assesmen = Assesmen::where(
+                    'id_pendaftaran',
+                    $item->id_pendaftaran
+                )->first();
 
-// Periksa apakah diagnosis atau tindakan ICD sudah tersimpan
-$assesmen = Assesmen::where(
-    'id_pendaftaran',
-    $item->id_pendaftaran
-)->first();
+                $sudahKoding = false;
 
-$sudahKoding = false;
+                if ($assesmen) {
+                    $adaDiagnosis = DB::table('detail_diagnosis')
+                        ->where('id_assesmen', $assesmen->id_assesmen)
+                        ->exists();
 
-if ($assesmen) {
-    $adaDiagnosis = DB::table('detail_diagnosis')
-        ->where('id_assesmen', $assesmen->id_assesmen)
-        ->exists();
+                    $adaTindakan = DB::table('detail_tindakan')
+                        ->where('id_assesmen', $assesmen->id_assesmen)
+                        ->exists();
 
-    $adaTindakan = DB::table('detail_tindakan')
-        ->where('id_assesmen', $assesmen->id_assesmen)
-        ->exists();
-
-    $sudahKoding = $adaDiagnosis || $adaTindakan;
-}
-
+                    $sudahKoding = $adaDiagnosis || $adaTindakan;
+                }
 
                 $petaAgama = [
                     1 => 'Islam',
@@ -272,15 +264,15 @@ if ($assesmen) {
                     'poli' => $item->poli->nama_poli ?? 'Poli Saraf',
                     'dokter' => $item->dpjp ?? '',
                     'pj_nama' => $p->pj_nama,
-'pj_hubungan' => $p->pj_hubungan,
-'pj_jenis_kelamin' => $this->formatJenisKelamin($p->pj_jenis_kelamin),
-'pj_no_hp' => $p->pj_no_hp,
+                    'pj_hubungan' => $p->pj_hubungan,
+                    'pj_jenis_kelamin' => $this->formatJenisKelamin($p->pj_jenis_kelamin),
+                    'pj_no_hp' => $p->pj_no_hp,
 
-// Status koding ICD
-'status_koding' => $sudahKoding,
+                    // Status koding ICD
+                    'status_koding' => $sudahKoding,
 
-// Status penyelesaian SOAP
-'status_periksa' => $item->status_periksa,
+                    // Status penyelesaian SOAP
+                    'status_periksa' => $item->status_periksa,
                 ];
             })
             ->values();
@@ -405,9 +397,8 @@ if ($assesmen) {
     {
         $poli = Poli::where('slug', 'obgyn')->firstOrFail();
 
-        // DIUBAH: daftar pasien mengikuti periode (dari - sampai) yang dipilih.
-        // Bawaan tetap hari ini. Tanpa perlu klik tombol lain: view mengirim
-        // ulang filter otomatis begitu tanggal dipilih.
+        // Daftar pasien mengikuti periode (dari - sampai) yang dipilih.
+        // Bawaan tetap hari ini.
         [$dari, $sampai, $keyword] = $this->ambilPeriode($request);
 
         $query = Pendaftaran::with(['pasien', 'poli'])
@@ -526,20 +517,25 @@ if ($assesmen) {
         ));
     }
 
-    // ===================== POLI JANTUNG =====================
+    // =====================================================================
+    // POLI JANTUNG & POLI JIWA  (DATABASE, sama seperti Poli Obgyn / Saraf)
+    // =====================================================================
 
-    public function jantung(Request $request)
+    /**
+     * Daftar pasien per poli dari database, mengikuti periode (dari - sampai)
+     * dan keyword. Bawaan: hari ini.
+     */
+    private function daftarPasienPoli(Request $request, string $slug, string $view, string $namaDefault)
     {
-        $poli = Poli::where('slug', 'jantung')->firstOrFail();
+        $poli = Poli::where('slug', $slug)->firstOrFail();
 
-        // Daftar pasien Poli hanya menampilkan kunjungan HARI INI.
+        [$dari, $sampai, $keyword] = $this->ambilPeriode($request);
+
         $query = Pendaftaran::with(['pasien', 'poli'])
             ->where('id_poli', $poli->id_poli)
-            ->whereDate('tgl_registrasi', today());
+            ->whereBetween('tgl_registrasi', [$dari, $sampai]);
 
-        if ($request->filled('keyword')) {
-            $keyword = trim($request->input('keyword'));
-
+        if ($keyword !== '') {
             $query->whereHas('pasien', function ($q) use ($keyword) {
                 $q->where('nama_pasien', 'like', "%{$keyword}%")
                     ->orWhere('nik', 'like', "%{$keyword}%")
@@ -568,8 +564,18 @@ if ($assesmen) {
         ];
 
         $pasien = $this->satuBarisPerPasien($pendaftaran)
-            ->map(function ($item) use ($petaAgama, $petaPendidikan, $petaPekerjaan) {
+            ->map(function ($item) use ($petaAgama, $petaPendidikan, $petaPekerjaan, $namaDefault) {
                 $p = $item->pasien;
+
+                // Status koding: ada diagnosis / tindakan ICD yang tersimpan?
+                $sudahKoding = false;
+                $assesmen = Assesmen::where('id_pendaftaran', $item->id_pendaftaran)->first();
+
+                if ($assesmen) {
+                    $sudahKoding =
+                        DB::table('detail_diagnosis')->where('id_assesmen', $assesmen->id_assesmen)->exists()
+                        || DB::table('detail_tindakan')->where('id_assesmen', $assesmen->id_assesmen)->exists();
+                }
 
                 return (object) [
                     'id_pendaftaran' => $item->id_pendaftaran,
@@ -596,99 +602,286 @@ if ($assesmen) {
                     'provinsi' => $p->provinsi,
                     'kode_pos' => $p->kode_pos,
                     'pembayaran' => $item->jenis_pembayaran,
-                    'poli' => $item->poli->nama_poli ?? 'Poli Jantung',
+                    'poli' => $item->poli->nama_poli ?? $namaDefault,
                     'dokter' => $item->dpjp ?? '',
                     'pj_nama' => $p->pj_nama,
                     'pj_hubungan' => $p->pj_hubungan,
                     'pj_jenis_kelamin' => $this->formatJenisKelamin($p->pj_jenis_kelamin),
                     'pj_no_hp' => $p->pj_no_hp,
+                    'status_koding' => $sudahKoding,
                     'status_periksa' => $item->status_periksa,
                 ];
             })
             ->values();
 
-        return view('poli.jantung', compact('poli', 'pasien'));
+        return view($view, compact('poli', 'pasien'));
     }
 
-    // SEMENTARA memakai data dummy dari blade jantung-riwayat.blade.php,
-    // jadi tidak ada query ke database. $pasien dan $riwayat sengaja tidak dikirim
-    // supaya blade memakai blok dummy-nya (dicari lewat $no_rm).
+    /**
+     * Riwayat kunjungan satu pasien (klik baris di daftar pasien).
+     * Variabel sama seperti riwayatObgyn().
+     */
+    private function riwayatPoli(string $slug, string $view, $no_rm)
+    {
+        $poli = Poli::where('slug', $slug)->firstOrFail();
+        $pasien = Pasien::where('no_rm', $no_rm)->firstOrFail();
+
+        $riwayat = Pendaftaran::with('poli')
+            ->where('no_rm', $no_rm)
+            ->orderByDesc('tgl_registrasi')
+            ->orderByDesc('id_pendaftaran')
+            ->get();
+
+        $jenisKelamin = $this->formatJenisKelamin($pasien->jenis_kelamin);
+        $umur = $pasien->tgl_lahir ? Carbon::parse($pasien->tgl_lahir)->age . ' tahun' : '-';
+
+        return view($view, compact('poli', 'pasien', 'riwayat', 'no_rm', 'jenisKelamin', 'umur'));
+    }
+
+    /**
+     * Halaman kunjungan (assesmen) satu pasien dari database.
+     * Variabel mengikuti Poli Saraf & Obgyn. Daftar ICD dikirim sebagai objek
+     * yang bisa dibaca $d->kode maupun $d['kode'].
+     */
+    private function kunjunganPoli(string $slug, string $view, $no_rm, $id_pendaftaran = null)
+    {
+        $poli = Poli::where('slug', $slug)->firstOrFail();
+        $pasien = Pasien::where('no_rm', $no_rm)->firstOrFail();
+
+        $query = Pendaftaran::where('no_rm', $no_rm)->where('id_poli', $poli->id_poli);
+
+        if ($id_pendaftaran !== null) {
+            $query->where('id_pendaftaran', $id_pendaftaran);
+        }
+
+        $pendaftaran = $query
+            ->orderByDesc('tgl_registrasi')
+            ->orderByDesc('id_pendaftaran')
+            ->firstOrFail();
+
+        $id_pendaftaran = $pendaftaran->id_pendaftaran;
+
+        $ttv = Ttv::where('id_pendaftaran', $id_pendaftaran)->first();
+        $assesmen = Assesmen::where('id_pendaftaran', $id_pendaftaran)->first();
+
+        $diagnosisTersimpan = collect();
+        $tindakanTersimpan = collect();
+
+        if ($assesmen) {
+            $diagnosisTersimpan = DB::table('detail_diagnosis')
+                ->join('kode_diagnosis', 'detail_diagnosis.id_kode10', '=', 'kode_diagnosis.id_icd10')
+                ->where('detail_diagnosis.id_assesmen', $assesmen->id_assesmen)
+                ->select([
+                    'kode_diagnosis.id_icd10 as id',
+                    'kode_diagnosis.icd_10 as kode',
+                    'kode_diagnosis.diagnosa as nama',
+                ])
+                ->get()
+                ->map(fn ($d) => new \ArrayObject(
+                    ['id' => $d->id, 'kode' => $d->kode, 'nama' => $d->nama],
+                    \ArrayObject::ARRAY_AS_PROPS
+                ))
+                ->values();
+
+            $tindakanTersimpan = DB::table('detail_tindakan')
+                ->join('kode_tindakan', 'detail_tindakan.id_kode9', '=', 'kode_tindakan.id_icd9')
+                ->where('detail_tindakan.id_assesmen', $assesmen->id_assesmen)
+                ->select([
+                    'kode_tindakan.id_icd9 as id',
+                    'kode_tindakan.icd_9 as kode',
+                    'kode_tindakan.tindakan as nama',
+                ])
+                ->get()
+                ->map(fn ($d) => new \ArrayObject(
+                    ['id' => $d->id, 'kode' => $d->kode, 'nama' => $d->nama],
+                    \ArrayObject::ARRAY_AS_PROPS
+                ))
+                ->values();
+        }
+
+        $generalConsent = DB::table('general_consent')
+            ->where('id_pendaftaran', $id_pendaftaran)
+            ->first();
+        $generalConsent = $this->siapkanGeneralConsentUntukTampilan($generalConsent);
+
+        $jenisKelamin = $this->formatJenisKelamin($pasien->jenis_kelamin);
+        $pjJenisKelamin = $this->formatJenisKelamin($pasien->pj_jenis_kelamin);
+        $umur = $pasien->tgl_lahir ? Carbon::parse($pasien->tgl_lahir)->age . ' Tahun' : '-';
+
+        // Hanya untuk tampilan (tidak disimpan ke database)
+        $pasien->umur = $umur;
+        $pasien->nama = $pasien->nama_pasien;
+        $pasien->jenis_kelamin = $jenisKelamin;
+        $pasien->pj_jenis_kelamin = $pjJenisKelamin;
+
+        return view($view, [
+            'poli' => $poli,
+            'no_rm' => $pasien->no_rm,
+            'pasien' => $pasien,
+            'semuaPasien' => collect([$pasien]),
+            'pendaftaran' => $pendaftaran,
+            'id_pendaftaran' => $id_pendaftaran,
+            'ttv' => $ttv,
+            'assesmen' => $assesmen,
+            'diagnosisTersimpan' => $diagnosisTersimpan,
+            'tindakanTersimpan' => $tindakanTersimpan,
+            'generalConsent' => $generalConsent,
+            'radiologi' => null,
+            'informedConsent' => null,
+            'bolehInformed' => false,
+            'jenisKelamin' => $jenisKelamin,
+            'pjJenisKelamin' => $pjJenisKelamin,
+            'umur' => $umur,
+        ]);
+    }
+
+    /** Menandai kunjungan poli ini selesai diperiksa (sama seperti Obgyn). */
+    private function ubahStatusPeriksaPoli(Request $request, string $slug, string $namaPoli, $id)
+    {
+        $status = $request->input('status_periksa', 'selesai');
+
+        if (!in_array($status, ['periksa', 'selesai'], true)) {
+            return response()->json(['success' => false, 'message' => 'Status tidak valid.'], 422);
+        }
+
+        $poli = Poli::where('slug', $slug)->firstOrFail();
+        $pendaftaran = Pendaftaran::where('id_pendaftaran', $id)
+            ->where('id_poli', $poli->id_poli)
+            ->firstOrFail();
+
+        $statusLama = $pendaftaran->status_periksa ?? 'periksa';
+        $pendaftaran->status_periksa = $status;
+        $pendaftaran->save();
+
+        Audit::catat(
+            "Mengubah status pemeriksaan: '{$statusLama}' menjadi '{$status}'",
+            $namaPoli,
+            $pendaftaran->no_rm
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Status pemeriksaan berhasil diperbarui.',
+            'status_periksa' => $pendaftaran->status_periksa,
+        ]);
+    }
+
+    // ---------- Poli Jantung ----------
+
+    public function jantung(Request $request)
+    {
+        return $this->daftarPasienPoli($request, 'jantung', 'poli.jantung', 'Poli Jantung');
+    }
+
     public function riwayatJantung($no_rm)
     {
-        return view('poli.jantung-riwayat', compact('no_rm'));
+        return $this->riwayatPoli('jantung', 'poli.jantung-riwayat', $no_rm);
     }
 
-    // SEMENTARA memakai data dummy dari blade jantung-kunjungan-baru.blade.php
-    // (sama seperti riwayatJantung), jadi tidak ada query ke database.
-    // Dipakai untuk /poli/jantung/kunjungan/{no_rm} dan
-    // /poli/jantung/kunjungan/{no_rm}/{id_pendaftaran}.
-    // Untuk kembali ke database, ambil Pendaftaran + Pasien + Ttv + Assesmen
-    // seperti tampilkanKunjunganSaraf() lalu kirim sebagai $pasien dst.
-    // (catatan: blade membaca $pasien->nama, jadi petakan nama_pasien => nama).
     public function kunjunganJantung($no_rm, $id_pendaftaran = null)
     {
-        return view('poli.jantung-kunjungan-baru', compact('no_rm', 'id_pendaftaran'));
+        return $this->kunjunganPoli('jantung', 'poli.jantung-kunjungan-baru', $no_rm, $id_pendaftaran);
     }
 
-    // ===================== POLI JIWA =====================
-
-    public function jiwa()
+    public function updateStatusPeriksaJantung(Request $request, $id)
     {
-        $poli = Poli::where('slug', 'jiwa')->firstOrFail();
-        return view('poli.jiwa', compact('poli'));
+        return $this->ubahStatusPeriksaPoli($request, 'jantung', 'Poli Jantung', $id);
     }
 
-    // SEMENTARA memakai data dummy dari blade jiwa-riwayat.blade.php,
-    // jadi tidak ada query ke database (sama seperti riwayatJantung).
+    // ---------- Poli Jiwa ----------
+
+    public function jiwa(Request $request)
+    {
+        return $this->daftarPasienPoli($request, 'jiwa', 'poli.jiwa', 'Poli Jiwa');
+    }
+
     public function riwayatJiwa($no_rm)
     {
-        return view('poli.jiwa-riwayat', compact('no_rm'));
+        return $this->riwayatPoli('jiwa', 'poli.jiwa-riwayat', $no_rm);
     }
 
-    // BARU: SEMENTARA memakai data dummy dari blade jiwa-kunjungan-baru.blade.php.
-    // Dipakai untuk /poli/jiwa/kunjungan/{no_rm} dan
-    // /poli/jiwa/kunjungan/{no_rm}/{id_pendaftaran}.
     public function kunjunganJiwa($no_rm, $id_pendaftaran = null)
     {
-        return view('poli.jiwa-kunjungan-baru', compact('no_rm', 'id_pendaftaran'));
+        return $this->kunjunganPoli('jiwa', 'poli.jiwa-kunjungan-baru', $no_rm, $id_pendaftaran);
     }
 
-    // BARU: simpan assesmen Jantung & Jiwa - SEMENTARA DUMMY, belum ke database.
-    // Field dibatasi per role sesuai hak akses; sisanya dibuang.
-    public function simpanAssesmenKunjungan(Request $request)
+    public function updateStatusPeriksaJiwa(Request $request, $id)
     {
-        $role = strtolower(auth()->user()->role ?? 'admin');
-
-        $boleh = [
-            'admin'   => ['ttv_', 's_', 'o_', 'a_', 'p_', 'icd_'],
-            'dokter'  => ['s_', 'o_', 'a_', 'p_'],
-            'perawat' => ['ttv_', 's_', 'o_'],
-            'pmik'    => ['icd_'],
-        ][$role] ?? [];
-
-        $data = collect($request->except(['_token', 'no_rm', 'id_pendaftaran']))
-            ->filter(function ($nilai, $nama) use ($boleh) {
-                foreach ($boleh as $awalan) {
-                    if (str_starts_with($nama, $awalan)) {
-                        return true;
-                    }
-                }
-                return false;
-            })
-            ->all();
-
-        // TODO (setelah database siap): simpan $data bersama no_rm & id_pendaftaran.
-
-        return back()->with('sukses', 'Assesmen berhasil disimpan.');
+        return $this->ubahStatusPeriksaPoli($request, 'jiwa', 'Poli Jiwa', $id);
     }
 
-    // BARU: kirim rujukan dari halaman kunjungan Jantung & Jiwa - SEMENTARA DUMMY.
+    /**
+     * Rujukan dari halaman kunjungan Jantung & Jiwa (database).
+     * Poli asal diambil dari alamat: /poli/jantung/rujukan atau /poli/jiwa/rujukan.
+     */
     public function kirimRujukanKunjungan(Request $request)
     {
-        // TODO (setelah database siap): daftarkan pasien ke poli tujuan
-        // seperti kirimRujukan() di Poli Syaraf.
-        return back()->with('sukses', 'Rujukan berhasil dikirim.');
+        $slugAsal = $request->segment(2); // jantung | jiwa
+
+        if (!in_array($slugAsal, ['jantung', 'jiwa'], true)) {
+            return response()->json(['success' => false, 'message' => 'Poli asal tidak dikenal.'], 422);
+        }
+
+        $validated = $request->validate([
+            'no_rm' => 'required|string|exists:pasien,no_rm',
+            'tujuan' => 'required|string|in:saraf,obgyn,jantung,jiwa,radiologi',
+        ]);
+
+        if ($validated['tujuan'] === $slugAsal) {
+            return response()->json(['success' => false, 'message' => 'Poli tujuan tidak boleh sama dengan poli asal.'], 422);
+        }
+
+        $noRm = $validated['no_rm'];
+        $poliAsal = Poli::where('slug', $slugAsal)->firstOrFail();
+        $pendaftaranAsal = Pendaftaran::where('no_rm', $noRm)
+            ->where('id_poli', $poliAsal->id_poli)
+            ->orderByDesc('id_pendaftaran')
+            ->firstOrFail();
+        $poliTujuan = Poli::where('slug', $validated['tujuan'])->firstOrFail();
+
+        $sudahTerdaftar = Pendaftaran::where('no_rm', $noRm)
+            ->where('id_poli', $poliTujuan->id_poli)
+            ->whereDate('tgl_registrasi', today())
+            ->exists();
+
+        if ($sudahTerdaftar) {
+            return response()->json(['success' => false, 'message' => 'Pasien sudah terdaftar di poli tujuan hari ini.'], 422);
+        }
+
+        DB::transaction(function () use ($pendaftaranAsal, $poliTujuan) {
+            Pendaftaran::create([
+                'tgl_registrasi' => now(),
+                'no_rm' => $pendaftaranAsal->no_rm,
+                'id_poli' => $poliTujuan->id_poli,
+                'dpjp' => $poliTujuan->nama_dokter ?? '',
+                'jenis_pembayaran' => $pendaftaranAsal->jenis_pembayaran,
+                'status_periksa' => 'periksa',
+            ]);
+        });
+
+        Audit::catat(
+            'Merujuk pasien dari ' . $poliAsal->nama_poli . ' ke ' . $poliTujuan->nama_poli,
+            $poliAsal->nama_poli,
+            $noRm
+        );
+
+        $redirect = match ($poliTujuan->slug) {
+            'saraf' => route('poli.syaraf'),
+            'obgyn' => route('poli.obgyn'),
+            'jantung' => route('poli.jantung'),
+            'jiwa' => route('poli.jiwa'),
+            'radiologi' => route('radiologi.index'),
+            default => route('poli.' . $slugAsal),
+        };
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pasien berhasil didaftarkan ke ' . $poliTujuan->nama_poli . '.',
+            'redirect' => $redirect,
+        ]);
     }
+
+    // =====================================================================
 
     public function updateStatusPeriksa(Request $request, $id)
     {
