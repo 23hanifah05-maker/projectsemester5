@@ -247,6 +247,8 @@
 window.RADIOLOGI_URL_SIMPAN = @json(\Illuminate\Support\Facades\Route::has('radiologi.store') ? route('radiologi.store') : null);
 window.RADIOLOGI_CSRF = @json(csrf_token());
 window.RADIOLOGI_HARI_INI = @json(now('Asia/Jakarta')->toDateString());
+// Diisi saat baris riwayat diklik: kunjungan radiologi yang sedang diisi
+window.RADIOLOGI_ID_PENDAFTARAN = null;
 </script>
 <script>
 (function () {
@@ -373,6 +375,9 @@ window.RADIOLOGI_HARI_INI = @json(now('Asia/Jakarta')->toDateString());
         hasil: document.getElementById('viewHasil')
     };
 
+    // Pasien yang sedang dibuka di Riwayat Kunjungan: { row, data }
+    let pasienAktif = null;
+
     function tampilkan(nama) {
         Object.keys(views).forEach(function (k) {
             if (views[k]) views[k].style.display = k === nama ? '' : 'none';
@@ -450,13 +455,35 @@ window.RADIOLOGI_HARI_INI = @json(now('Asia/Jakarta')->toDateString());
 
     function bukaDariRiwayat(r) {
         if (perluForm(r)) {
+            // Kunjungan radiologi yang sedang diisi (dikirim ke server saat Simpan)
+            window.RADIOLOGI_ID_PENDAFTARAN = r.id_pendaftaran || null;
+
             if (typeof window.rfReset === 'function') window.rfReset();
+            // Ceklist, dokter pengirim, dan nomor permintaan dari rujukan
+            if (typeof window.rfIsi === 'function') window.rfIsi(r);
             buka('form');
         } else {
             window.hsRender(r);
             buka('hasil');
         }
     }
+
+    // Dipanggil form setelah hasil berhasil tersimpan:
+    // riwayat diperbarui, lalu Hasil Radiologi langsung tampil (walau masih di hari yang sama).
+    window.rkSetelahSimpan = function (baris) {
+        if (pasienAktif) {
+            const d = pasienAktif.data;
+            d.riwayat = (d.riwayat || []).map(function (r) {
+                return String(r.id_pendaftaran) === String(baris.id_pendaftaran) ? baris : r;
+            });
+            pasienAktif.row.setAttribute('data-pasien', JSON.stringify(d));
+            isiRiwayat(d.riwayat);
+        }
+
+        window.hsRender(baris);
+        tampilkan('hasil');
+        history.replaceState({ tampil: 'hasil' }, '', '#hasil');
+    };
 
     function kembali(asal, tujuan) {
         if (history.state && asal.indexOf(history.state.tampil) !== -1) {
@@ -496,6 +523,7 @@ window.RADIOLOGI_HARI_INI = @json(now('Asia/Jakarta')->toDateString());
             if (event.target.closest('.aksi-cell')) return;
             const data = bacaPasien(row);
             if (!data) return;
+            pasienAktif = { row: row, data: data };
             isiDataPasien(data);
             buka('riwayat');
         });

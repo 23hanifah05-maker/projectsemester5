@@ -388,6 +388,8 @@ class PoliController extends Controller
             'diagnosisTersimpan' => $diagnosisTersimpan,
             'tindakanTersimpan' => $tindakanTersimpan,
             'generalConsent' => $generalConsent,
+            // Hasil radiologi dari rujukan poli ini (tab Radiologi)
+            'radiologi' => $this->radiologiKunjungan($pendaftaran),
             'jenisKelamin' => $jenisKelamin,
             'pjJenisKelamin' => $pjJenisKelamin,
         ]);
@@ -498,7 +500,8 @@ class PoliController extends Controller
             Pendaftaran::where('id_poli', $poli->id_poli)->select('no_rm')->distinct()
         )->get();
 
-        $radiologi = null;
+        // Hasil radiologi dari rujukan poli ini (tab Radiologi)
+        $radiologi = $this->radiologiKunjungan($pendaftaran);
         $informedConsent = InformedConsent::where('id_kunjungan', $id_pendaftaran)->first();
         $bolehInformed = $tindakanTersimpan->contains(fn ($t) => str_starts_with($t->kode, '69.7'));
 
@@ -738,42 +741,56 @@ class PoliController extends Controller
     /**
      * Hasil radiologi untuk satu kunjungan poli (dari tabel `radiologi`).
      *
-     * Rujukan ke radiologi membuat pendaftaran baru di poli Radiologi, jadi yang
-     * dicari: data radiologi pasien ini yang didaftarkan sejak kunjungan ini dan
-     * sebelum kunjungan berikutnya di poli yang sama.
+     * Dipakai tab Radiologi di keempat poli (Saraf, Obgyn, Jantung, Jiwa).
+     *
+     * Rujukan ke radiologi membuat pendaftaran baru di poli Radiologi. Asal rujukan
+     * sebuah kunjungan radiologi = kunjungan poli lain (bukan radiologi) pada HARI YANG SAMA,
+     * yang paling akhir sebelum/saat pendaftaran radiologi itu (aturan yang sama dengan
+     * halaman Radiologi). Jadi hasil hanya muncul di poli yang benar-benar merujuk,
+     * dan tidak tertukar bila pasien dirujuk dari dua poli di hari yang sama.
      *
      * Format sama dengan yang dibaca tab Radiologi:
      * ['pemeriksaan' => [...], 'lainnya' => '', 'file_scan' => data URL|null, 'hasil' => '']
      */
     private function radiologiKunjungan(Pendaftaran $pendaftaran): ?array
     {
-        $poliRadiologi = Poli::where('slug', 'radiologi')->value('id_poli');
-        if (!$poliRadiologi) {
+        $idPoliRadiologi = Poli::where('slug', 'radiologi')->value('id_poli');
+        if (!$idPoliRadiologi) {
             return null;
         }
 
-        $mulai = Carbon::parse($pendaftaran->tgl_registrasi)->startOfDay();
+        // Kunjungan radiologi pasien ini sejak hari kunjungan poli (terbaru lebih dulu)
+        $kandidat = Pendaftaran::where('no_rm', $pendaftaran->no_rm)
+            ->where('id_poli', $idPoliRadiologi)
+            ->where('tgl_registrasi', '>=', Carbon::parse($pendaftaran->tgl_registrasi)->startOfDay())
+            ->orderByDesc('tgl_registrasi')
+            ->orderByDesc('id_pendaftaran')
+            ->get();
 
-        $kunjunganBerikutnya = Pendaftaran::where('no_rm', $pendaftaran->no_rm)
-            ->where('id_poli', $pendaftaran->id_poli)
-            ->where('id_pendaftaran', '>', $pendaftaran->id_pendaftaran)
-            ->orderBy('id_pendaftaran')
-            ->value('tgl_registrasi');
+        $kunjunganRadiologi = null;
 
-        $query = DB::table('radiologi')
-            ->join('pendaftaran', 'pendaftaran.id_pendaftaran', '=', 'radiologi.id_pendaftaran (f)')
-            ->where('pendaftaran.no_rm', $pendaftaran->no_rm)
-            ->where('pendaftaran.id_poli', $poliRadiologi)
-            ->where('pendaftaran.tgl_registrasi', '>=', $mulai);
+        foreach ($kandidat as $k) {
+            $idAsal = Pendaftaran::where('no_rm', $k->no_rm)
+                ->where('id_poli', '!=', $idPoliRadiologi)
+                ->whereDate('tgl_registrasi', Carbon::parse($k->tgl_registrasi)->toDateString())
+                ->where('tgl_registrasi', '<=', $k->tgl_registrasi)
+                ->orderByDesc('tgl_registrasi')
+                ->orderByDesc('id_pendaftaran')
+                ->value('id_pendaftaran');
 
-        if ($kunjunganBerikutnya) {
-            $query->where('pendaftaran.tgl_registrasi', '<', Carbon::parse($kunjunganBerikutnya)->startOfDay());
+            if ((int) $idAsal === (int) $pendaftaran->id_pendaftaran) {
+                $kunjunganRadiologi = $k;
+                break;
+            }
         }
 
-        $baris = $query
-            ->orderByDesc('pendaftaran.tgl_registrasi')
-            ->orderByDesc('radiologi.id_radiologi')
-            ->select('radiologi.*')
+        if (!$kunjunganRadiologi) {
+            return null;
+        }
+
+        $baris = DB::table('radiologi')
+            ->where('id_pendaftaran (f)', $kunjunganRadiologi->id_pendaftaran)
+            ->orderByDesc('id_radiologi')
             ->first();
 
         if (!$baris) {
@@ -785,7 +802,8 @@ class PoliController extends Controller
             ->map(fn ($v) => trim($v))
             ->filter();
 
-        // File scan (blob) -> data URL supaya bisa ditampilkan / diunduh di halaman
+        // File scan (blob) -> data URL supaya bisa ditampilkan / diunduh di halaman.
+        // Berisi file scan PERTAMA; semua file scan ada di tabel radiologi_scan.
         $fileScan = null;
         if (!empty($baris->file_scan)) {
             $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($baris->file_scan) ?: 'application/octet-stream';

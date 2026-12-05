@@ -12,7 +12,6 @@ use App\Http\Controllers\TtvController;
 use App\Http\Controllers\AssesmenController;
 use App\Http\Controllers\ClinicalPathwayController;
 use App\Http\Controllers\ResumeMedisSementaraController;
-use App\Http\Controllers\WilayahController;
 
 /*
 |--------------------------------------------------------------------------
@@ -29,9 +28,9 @@ use App\Http\Controllers\WilayahController;
 |             Hanya LIHAT: riwayat kunjungan, SOAP, resume.
 | radiologi : dashboard dan halaman radiologi.
 |
-| General Consent (halaman Poli Obgyn, Saraf, Jantung, dan Jiwa): dokter,
-| perawat, pmik (+ admin) boleh mengisi dan menyimpan. Resume Medis baru
-| terbuka setelah General Consent kunjungan tersebut tersimpan.
+| General Consent (halaman Poli Obgyn dan Poli Saraf): dokter, perawat,
+| pmik (+ admin) boleh mengisi dan menyimpan. Resume Medis baru terbuka
+| setelah General Consent kunjungan tersebut tersimpan.
 */
 
 
@@ -58,7 +57,7 @@ Route::post('/logout', [LoginController::class, 'logout'])
 // HARUS LOGIN
 // ======================================================================
 
-// BatasiPoliDokter: dokter hanya bisa membuka poli miliknya
+// DIUBAH: ditambah BatasiPoliDokter agar dokter hanya bisa membuka poli miliknya
 Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group(function () {
 
     // ------------------------------------------------------------------
@@ -90,16 +89,6 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
             Route::delete('/{id}', [PendaftaranController::class, 'destroy'])->name('destroy');
             Route::get('/{id}/tambah', [PendaftaranController::class, 'tambah'])->name('tambah');
         });
-
-
-    // ------------------------------------------------------------------
-    // Data Wilayah (dropdown alamat di form Pendaftaran): pmik (+ admin)
-    // ------------------------------------------------------------------
-    Route::middleware('role:pmik')->group(function () {
-
-        Route::get('/wilayah', [WilayahController::class, 'index'])
-            ->name('wilayah.index');
-    });
 
 
     // ------------------------------------------------------------------
@@ -234,7 +223,7 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
         Route::post('/poli/obgyn/assesmen', [AssesmenController::class, 'store'])
             ->name('poli.obgyn.assesmen.store');
 
-        // Jantung & Jiwa: ke database lewat AssesmenController (sama seperti Syaraf/Obgyn)
+        // Jantung & Jiwa: sekarang ke database lewat AssesmenController (sama seperti Syaraf/Obgyn)
         Route::post('/poli/jantung/assesmen', [AssesmenController::class, 'store'])
             ->name('poli.jantung.assesmen.store');
 
@@ -244,7 +233,7 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
 
 
     // ------------------------------------------------------------------
-    // General Consent (simpan dari halaman Poli Obgyn, Saraf, Jantung, Jiwa):
+    // General Consent (simpan dari halaman Poli Obgyn dan Poli Saraf):
     // dokter, perawat, pmik (+ admin)
     // ------------------------------------------------------------------
     Route::middleware('role:dokter,perawat,pmik')->group(function () {
@@ -254,13 +243,6 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
 
         Route::post('/poli/syaraf/general-consent/simpan', [PoliController::class, 'simpanGeneralConsent'])
             ->name('poli.syaraf.general-consent.simpan');
-
-        // BARU: General Consent Poli Jantung & Poli Jiwa
-        Route::post('/poli/jantung/general-consent/simpan', [PoliController::class, 'simpanGeneralConsent'])
-            ->name('poli.jantung.general-consent.simpan');
-
-        Route::post('/poli/jiwa/general-consent/simpan', [PoliController::class, 'simpanGeneralConsent'])
-            ->name('poli.jiwa.general-consent.simpan');
     });
 
 
@@ -315,11 +297,14 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
     // Radiologi: radiologi (+ admin)
     // ------------------------------------------------------------------
     Route::middleware('role:radiologi')->group(function () {
+    Route::get('/radiologi', [RadiologiController::class, 'index'])->name('radiologi.index');
+    Route::post('/radiologi', [RadiologiController::class, 'store'])->name('radiologi.store');
+});
 
-        Route::get('/radiologi', [RadiologiController::class, 'index'])
-            ->name('radiologi.index');
-    });
-
+// Scan boleh dilihat radiologi (+ admin) dan staf poli
+Route::middleware('role:radiologi,dokter,perawat,pmik')->group(function () {
+    Route::get('/radiologi/scan/{id}', [RadiologiController::class, 'scan'])->name('radiologi.scan');
+});
 
     // ------------------------------------------------------------------
     // Audit Trail: admin saja

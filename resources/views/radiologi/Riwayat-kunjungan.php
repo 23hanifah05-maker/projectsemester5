@@ -590,6 +590,29 @@
         $('rfBtnSimpan').disabled = false;
     };
 
+    // ---------- Isi otomatis dari rujukan (dipanggil index setelah rfReset) ----------
+    // Ceklist, dokter pengirim, dan nomor permintaan diambil dari data rujukan.
+    window.rfIsi = function (r) {
+        if (!r) return;
+
+        const pilihan = Array.from(step1.querySelectorAll('input[name="ceklist"]'));
+        const lainnya = [];
+
+        (r.ceklist || []).forEach(function (v) {
+            const cb = pilihan.find(function (c) { return c.value === v; });
+            if (cb) cb.checked = true; else lainnya.push(v);
+        });
+
+        if (lainnya.length) {
+            lainnyaCek.checked = true;
+            lainnyaTeks.disabled = false;
+            lainnyaTeks.value = lainnya.join(', ');
+        }
+
+        if (r.dokter_pengirim && r.dokter_pengirim !== '-') $('rfDokter').value = r.dokter_pengirim;
+        if (r.nomor_permintaan) $('rfNomor').value = r.nomor_permintaan;
+    };
+
     // ---------- Simpan ----------
     $('rfBtnSimpan').addEventListener('click', async function () {
         if (!validasiLangkah1()) { keLangkah(1); return; }
@@ -615,6 +638,7 @@
 
         const fd = new FormData();
         fd.append('no_rm', $('r-no-rm').value);
+        fd.append('id_pendaftaran', window.RADIOLOGI_ID_PENDAFTARAN || '');
         ceklist.forEach(function (v) { fd.append('ceklist[]', v); });
         nilaiDicentang('jenis').forEach(function (v) { fd.append('jenis[]', v); });
         fd.append('nomor_permintaan', $('rfNomor').value.trim());
@@ -654,11 +678,24 @@
             const json = await res.json().catch(function () { return {}; });
 
             if (!res.ok) {
-                const pesan = json.errors ? Object.values(json.errors)[0][0] : (json.message || 'Gagal menyimpan.');
+                let pesan = json.errors ? Object.values(json.errors)[0][0] : json.message;
+                if (!pesan) {
+                    pesan = res.status === 413 ? 'File terlalu besar untuk server.'
+                          : res.status === 419 ? 'Sesi habis, muat ulang halaman.'
+                          : res.status === 403 ? 'Anda tidak punya hak akses.'
+                          : 'Gagal menyimpan (kode ' + res.status + ').';
+                }
                 throw new Error(pesan);
             }
-            toast(json.message || 'Data radiologi tersimpan.', 'sukses');
-            $('rfBtnKembali').click();
+
+            toast(json.message || 'Hasil radiologi tersimpan.', 'sukses');
+
+            // Hasil langsung ditampilkan (walaupun masih di hari yang sama)
+            if (json.baris && typeof window.rkSetelahSimpan === 'function') {
+                window.rkSetelahSimpan(json.baris);
+            } else {
+                $('rfBtnKembali').click();
+            }
         } catch (err) {
             toast(err.message || 'Gagal menyimpan.', 'gagal');
             this.disabled = false;
