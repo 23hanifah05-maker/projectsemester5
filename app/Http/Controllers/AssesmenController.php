@@ -372,10 +372,14 @@ class AssesmenController extends Controller
 
             /*
              * AUDIT TRAIL
+             * DIUBAH: nama modul mengikuti route (Obgyn, Jantung, Jiwa, Syaraf).
              */
-            $modul = $request->routeIs('poli.obgyn.assesmen.store')
-                ? 'Poli Obgyn'
-                : 'Poli Syaraf';
+            $modul = match (true) {
+                $request->routeIs('poli.obgyn.assesmen.store')   => 'Poli Obgyn',
+                $request->routeIs('poli.jantung.assesmen.store') => 'Poli Jantung',
+                $request->routeIs('poli.jiwa.assesmen.store')    => 'Poli Jiwa',
+                default                                          => 'Poli Syaraf',
+            };
 
             $noRm = Pendaftaran::where(
                 'id_pendaftaran',

@@ -15,22 +15,23 @@
 @section('content')
 
     @php
-        // ===== DATA DUMMY (dipakai bila controller belum mengirim $pasien) =====
-        if (!isset($pasien) || count($pasien) === 0) {
-            $pasien = collect([
-                ['no_rm' => 'T123456', 'nama_pasien' => 'Tohir Maulana',    'nik' => '3521124508900001', 'tgl_lahir' => '1997-09-11', 'jenis_kelamin' => 'Laki-laki', 'alamat' => 'Jl. Diponegoro',     'tgl_kunjungan' => '2026-12-04'],
-                ['no_rm' => 'F123456', 'nama_pasien' => 'Fikral Ardi',      'nik' => '3521011205980002', 'tgl_lahir' => '1999-10-12', 'jenis_kelamin' => 'Laki-laki', 'alamat' => 'Paron Gelung',      'tgl_kunjungan' => '2026-12-04'],
-                ['no_rm' => 'M123456', 'nama_pasien' => 'Muhammad Ibnu',    'nik' => '3521242410000003', 'tgl_lahir' => '2000-03-02', 'jenis_kelamin' => 'Laki-laki', 'alamat' => 'Jl. Letjen Soetoyo', 'tgl_kunjungan' => '2026-12-03'],
-                ['no_rm' => 'T123457', 'nama_pasien' => 'Tatik Ayu Kumala', 'nik' => '521070701870004',  'tgl_lahir' => '1999-02-12', 'jenis_kelamin' => 'Perempuan', 'alamat' => 'Jl. Ahmad yani',    'tgl_kunjungan' => '2026-12-03'],
-                ['no_rm' => 'A123456', 'nama_pasien' => 'Anggi Puji',       'nik' => '3521191908950005', 'tgl_lahir' => '2008-10-11', 'jenis_kelamin' => 'Perempuan', 'alamat' => 'Jl. Trunojoyo',     'tgl_kunjungan' => '2026-12-02'],
-                ['no_rm' => 'S123456', 'nama_pasien' => 'Sutemi',           'nik' => '521003238923456',  'tgl_lahir' => '2011-11-11', 'jenis_kelamin' => 'Perempuan', 'alamat' => 'Tawun',             'tgl_kunjungan' => '2026-12-02'],
-            ])->map(function ($p, $i) {
-                $diff = \Carbon\Carbon::parse($p['tgl_lahir'])->diff(now());
+        // Tanggal "hari ini" selalu memakai WIB
+        $hariIni = now('Asia/Jakarta')->toDateString();
 
-                // ----- Riwayat kunjungan radiologi (contoh) -----
-                // asal: Mandiri / Poli Jantung / Poli Jiwa / Poli Syaraf / Poli Obgyn
-                // Ada 'hasil'  => kunjungan selesai    => klik membuka Hasil Radiologi
-                // 'menunggu'   => pelayanan hari ini   => klik membuka Form Radiologi
+        // ===== DATA DUMMY (dipakai bila controller belum mengirim $pasien) =====
+        if (!isset($pasien)) {
+            $mundur = fn ($hari) => now('Asia/Jakarta')->subDays($hari)->toDateString();
+
+            $pasien = collect([
+                ['no_rm' => 'T123456', 'nama_pasien' => 'Tohir Maulana',    'nik' => '3521124508900001', 'tgl_lahir' => '1997-09-11', 'jenis_kelamin' => 'Laki-laki', 'alamat' => 'Jl. Diponegoro',     'tgl_kunjungan' => $mundur(0), 'asal' => 'Poli Jantung'],
+                ['no_rm' => 'F123456', 'nama_pasien' => 'Fikral Ardi',      'nik' => '3521011205980002', 'tgl_lahir' => '1999-10-12', 'jenis_kelamin' => 'Laki-laki', 'alamat' => 'Paron Gelung',       'tgl_kunjungan' => $mundur(0), 'asal' => 'Poli Syaraf'],
+                ['no_rm' => 'M123456', 'nama_pasien' => 'Muhammad Ibnu',    'nik' => '3521242410000003', 'tgl_lahir' => '2000-03-02', 'jenis_kelamin' => 'Laki-laki', 'alamat' => 'Jl. Letjen Soetoyo', 'tgl_kunjungan' => $mundur(0), 'asal' => 'Poli Jiwa'],
+                ['no_rm' => 'T123457', 'nama_pasien' => 'Tatik Ayu Kumala', 'nik' => '521070701870004',  'tgl_lahir' => '1999-02-12', 'jenis_kelamin' => 'Perempuan', 'alamat' => 'Jl. Ahmad yani',     'tgl_kunjungan' => $mundur(1), 'asal' => 'Poli Obgyn'],
+                ['no_rm' => 'A123456', 'nama_pasien' => 'Anggi Puji',       'nik' => '3521191908950005', 'tgl_lahir' => '2008-10-11', 'jenis_kelamin' => 'Perempuan', 'alamat' => 'Jl. Trunojoyo',      'tgl_kunjungan' => $mundur(1), 'asal' => 'Poli Syaraf'],
+                ['no_rm' => 'S123456', 'nama_pasien' => 'Sutemi',           'nik' => '521003238923456',  'tgl_lahir' => '2011-11-11', 'jenis_kelamin' => 'Perempuan', 'alamat' => 'Tawun',              'tgl_kunjungan' => $mundur(2), 'asal' => 'Poli Jantung'],
+            ])->map(function ($p, $i) use ($hariIni) {
+                $diff = \Carbon\Carbon::parse($p['tgl_lahir'])->diff(now('Asia/Jakarta'));
+
                 $dokterAsal = [
                     'Mandiri'      => '-',
                     'Poli Jantung' => 'dr. Bagus Fitriadi, Sp.JP',
@@ -55,28 +56,28 @@
                     ];
                 };
 
+                // Kunjungan terbaru: hari ini => menunggu (form), sebelumnya => sudah ada hasil
+                $terbaru = $p['tgl_kunjungan'] === $hariIni
+                    ? ['tgl' => $p['tgl_kunjungan'], 'asal' => $p['asal']]
+                    : ['tgl' => $p['tgl_kunjungan'], 'asal' => $p['asal'], 'hasil' => $buatHasil($p['tgl_kunjungan'], $p['asal'], $i + 1, ['Rontgen'], ['Ekstremitas atas'], 'Fraktur', 'Tampak diskontinuitas korteks os radius distal. Kesan: fraktur radius distal.')];
+
                 $contoh = [
-                    ['2026-11-20', 'Mandiri',      ['Foto Thoraks'], ['Badan'],    'Batuk kronis', 'Cor dan pulmo dalam batas normal. Tidak tampak infiltrat maupun efusi pleura.'],
-                    ['2026-11-08', 'Poli Syaraf',  ['CT Scan'],      ['Cranium'],  'Cedera kepala', 'Tidak tampak perdarahan intrakranial. Struktur midline di tengah.'],
-                    ['2026-10-19', 'Poli Obgyn',   ['USG Abdomen'],  ['Badan'],    'Nyeri perut', 'Uterus antefleksi dengan ukuran normal. Tidak tampak massa.'],
-                    ['2026-09-05', 'Poli Jiwa',    ['MRI'],          ['Cranium'],  'Sakit kepala', 'Parenkim otak dalam batas normal.'],
-                    ['2026-08-03', 'Poli Jantung', ['Foto Thoraks'], ['Badan'],    'Nyeri dada', 'Kardiomegali ringan. Paru tidak tampak infiltrat.'],
+                    [14, 'Mandiri',      ['Foto Thoraks'], ['Badan'],   'Batuk kronis',  'Cor dan pulmo dalam batas normal. Tidak tampak infiltrat maupun efusi pleura.'],
+                    [26, 'Poli Syaraf',  ['CT Scan'],      ['Cranium'], 'Cedera kepala', 'Tidak tampak perdarahan intrakranial. Struktur midline di tengah.'],
+                    [46, 'Poli Obgyn',   ['USG Abdomen'],  ['Badan'],   'Nyeri perut',   'Uterus antefleksi dengan ukuran normal. Tidak tampak massa.'],
+                    [90, 'Poli Jiwa',    ['MRI'],          ['Cranium'], 'Sakit kepala',  'Parenkim otak dalam batas normal.'],
+                    [123, 'Poli Jantung', ['Foto Thoraks'], ['Badan'],  'Nyeri dada',    'Kardiomegali ringan. Paru tidak tampak infiltrat.'],
                 ];
 
-                $riwayat = [];
+                $riwayat = [$terbaru];
                 foreach ($contoh as $k => $c) {
-                    $riwayat[] = [
-                        'tgl'   => $c[0],
-                        'asal'  => $c[1],
-                        'hasil' => $buatHasil($c[0], $c[1], $k + 1, $c[2], $c[3], $c[4], $c[5]),
-                    ];
+                    if ($c[1] === 'Poli Obgyn' && $p['jenis_kelamin'] !== 'Perempuan') continue;
+
+                    $tgl = \Carbon\Carbon::parse($p['tgl_kunjungan'])->subDays($c[0])->toDateString();
+                    $riwayat[] = ['tgl' => $tgl, 'asal' => $c[1], 'hasil' => $buatHasil($tgl, $c[1], $k + 1, $c[2], $c[3], $c[4], $c[5])];
                 }
 
-                // Baris paling atas (selang-seling per pasien agar kedua contoh terlihat)
-                array_unshift($riwayat, ($i % 2 === 0)
-                    ? ['tgl' => now()->toDateString(), 'asal' => 'Poli Jantung', 'menunggu' => true]
-                    : ['tgl' => '2026-12-04', 'asal' => 'Poli Syaraf', 'hasil' => $buatHasil('2026-12-04', 'Poli Syaraf', 9, ['Rontgen'], ['Ekstremitas atas'], 'Fraktur', 'Tampak diskontinuitas korteks os radius distal. Kesan: fraktur radius distal.')]
-                );
+                unset($p['asal']);
 
                 return (object) array_merge([
                     'tempat_lahir'     => 'Ngawi',
@@ -104,6 +105,10 @@
                 ], $p);
             });
         }
+
+        // Filter periode: default hari ini
+        $dari   = request('dari') ?: (request('sampai') ? '' : $hariIni);
+        $sampai = request('sampai') ?: (request('dari') ? '' : $hariIni);
     @endphp
 
     {{-- ===== TAMPILAN 1: DAFTAR PASIEN ===== --}}
@@ -117,9 +122,9 @@
         <form method="GET" action="{{ route('radiologi.index') }}" class="filter-row">
             <div class="filter-item">
                 <label>Periode</label>
-                <input type="date" name="dari" id="tanggalDariRadiologi" value="{{ request('dari') }}">
+                <input type="date" name="dari" id="tanggalDariRadiologi" value="{{ $dari }}">
                 <span>s.d</span>
-                <input type="date" name="sampai" id="tanggalSampaiRadiologi" value="{{ request('sampai') }}">
+                <input type="date" name="sampai" id="tanggalSampaiRadiologi" value="{{ $sampai }}">
             </div>
 
             <div class="filter-item filter-keyword">
@@ -145,10 +150,11 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse ($pasien as $index => $item)
-                        <tr class="row-pasien"
+                    @foreach ($pasien as $item)
+                        {{-- Baris disembunyikan dulu; JavaScript menampilkan yang sesuai filter --}}
+                        <tr class="row-pasien" style="display:none"
                             data-pasien="{{ json_encode($item, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) }}">
-                            <td>{{ $index + 1 }}</td>
+                            <td class="td-no"></td>
                             <td>{{ $item->no_rm }}</td>
                             <td>{{ $item->nama_pasien }}</td>
                             {{-- NIK disamarkan: 4 digit awal tampil, sisanya X (sama seperti Pendaftaran) --}}
@@ -169,11 +175,10 @@
                                 </div>
                             </td>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="10" class="td-kosong">Data pasien tidak ditemukan.</td>
-                        </tr>
-                    @endforelse
+                    @endforeach
+                    <tr id="rowKosong" style="display:none">
+                        <td colspan="10" class="td-kosong" id="teksKosong"></td>
+                    </tr>
                 </tbody>
             </table>
         </div>
@@ -181,10 +186,13 @@
     </div>
     </div>
 
-    {{-- ===== TAMPILAN 2: FORM RADIOLOGI (file terpisah, tanpa @extends/@include di dalamnya) ===== --}}
+    {{-- ===== TAMPILAN 2: RIWAYAT KUNJUNGAN + FORM RADIOLOGI ===== --}}
     @include('radiologi.riwayat-kunjungan')
 
-    {{-- ===== MODAL DATA PASIEN (ikon mata) - memakai class yang sama dengan Pendaftaran ===== --}}
+    {{-- ===== TAMPILAN 3: HASIL RADIOLOGI (baca-saja) ===== --}}
+    @include('radiologi.hasil')
+
+    {{-- ===== MODAL DATA PASIEN (ikon mata) ===== --}}
     <div class="modal-overlay" id="pasienModal">
         <div class="modal-box">
 
@@ -238,42 +246,23 @@
 <script>
 window.RADIOLOGI_URL_SIMPAN = @json(\Illuminate\Support\Facades\Route::has('radiologi.store') ? route('radiologi.store') : null);
 window.RADIOLOGI_CSRF = @json(csrf_token());
+window.RADIOLOGI_HARI_INI = @json(now('Asia/Jakarta')->toDateString());
 </script>
 <script>
 (function () {
-    // ---------- Batas tanggal: "sampai" tidak boleh lebih kecil dari "dari" ----------
-    const dari = document.getElementById('tanggalDariRadiologi');
-    const sampai = document.getElementById('tanggalSampaiRadiologi');
-    if (dari && sampai) {
-        const atur = function () {
-            if (dari.value) {
-                sampai.min = dari.value;
-                if (sampai.value && sampai.value < dari.value) sampai.value = dari.value;
-            } else {
-                sampai.removeAttribute('min');
-            }
-        };
-        atur();
-        dari.addEventListener('change', atur);
-    }
+    const HARI_INI = window.RADIOLOGI_HARI_INI;
 
     // ---------- Helper ----------
     const kosong = (v) => v === null || v === undefined || v === '';
     const val = (v) => kosong(v) ? '-' : v;
+    const tglSaja = (v) => String(v || '').substring(0, 10);
 
-    // "2000-03-02" => "02-03-2000" (sama seperti Pendaftaran)
+    // "2000-03-02" => "02-03-2000"
     function formatTanggal(tanggal) {
         if (kosong(tanggal)) return '-';
-        const bagian = String(tanggal).substring(0, 10).split('-');
+        const bagian = tglSaja(tanggal).split('-');
         if (bagian.length !== 3) return tanggal;
         return bagian[2] + '-' + bagian[1] + '-' + bagian[0];
-    }
-
-    // "29 Th 2 Bl 23 Hr" => "29"
-    function formatUmur(umur) {
-        if (kosong(umur)) return '-';
-        const tahun = parseInt(umur, 10);
-        return isNaN(tahun) ? umur : String(tahun);
     }
 
     function bacaPasien(row) {
@@ -285,39 +274,82 @@ window.RADIOLOGI_CSRF = @json(csrf_token());
         }
     }
 
+    // ---------- Filter daftar: periode + keyword (default hari ini) ----------
+    const dari = document.getElementById('tanggalDariRadiologi');
+    const sampai = document.getElementById('tanggalSampaiRadiologi');
+    const inputKeyword = document.getElementById('inputKeyword');
+
+    // Tanggal kunjungan pasien: tgl_kunjungan + semua tanggal di riwayat
+    function daftarTanggal(d) {
+        const riwayat = Array.isArray(d.riwayat) ? d.riwayat : [];
+        return [d.tgl_kunjungan].concat(riwayat.map(function (r) { return r.tgl; }))
+            .map(tglSaja).filter(Boolean);
+    }
+
+    function saring() {
+        let awal = dari.value;
+        let akhir = sampai.value;
+        if (!awal && !akhir) awal = akhir = HARI_INI;
+
+        const keyword = inputKeyword.value.trim().toLowerCase();
+        let nomor = 0;
+
+        document.querySelectorAll('.row-pasien').forEach(function (row) {
+            const d = bacaPasien(row) || {};
+            const cocokTanggal = daftarTanggal(d).some(function (t) {
+                return (!awal || t >= awal) && (!akhir || t <= akhir);
+            });
+            const gabungan = ((d.nama_pasien || '') + ' ' + (d.nik || '') + ' ' + (d.no_rm || '')).toLowerCase();
+            const tampil = cocokTanggal && gabungan.includes(keyword);
+
+            row.style.display = tampil ? '' : 'none';
+            if (tampil) {
+                row.querySelector('.td-no').textContent = ++nomor;
+
+                // Kolom Tgl. Kunjungan = kunjungan terbaru di dalam periode
+                const dalamPeriode = daftarTanggal(d).filter(function (t) {
+                    return (!awal || t >= awal) && (!akhir || t <= akhir);
+                }).sort();
+                row.cells[7].textContent = formatTanggal(dalamPeriode[dalamPeriode.length - 1]);
+            }
+        });
+
+        document.getElementById('rowKosong').style.display = nomor ? 'none' : '';
+        document.getElementById('teksKosong').textContent =
+            (awal === HARI_INI && akhir === HARI_INI && !keyword)
+                ? 'Belum ada pasien radiologi hari ini.'
+                : 'Data pasien tidak ditemukan pada periode ini.';
+    }
+
+    dari.addEventListener('change', function () {
+        if (dari.value && sampai.value && sampai.value < dari.value) sampai.value = dari.value;
+        saring();
+    });
+    sampai.addEventListener('change', function () {
+        if (dari.value && sampai.value && dari.value > sampai.value) dari.value = sampai.value;
+        saring();
+    });
+    inputKeyword.addEventListener('input', saring);
+    document.querySelector('.filter-row').addEventListener('submit', function (e) { e.preventDefault(); });
+    saring();
+
     // ---------- Modal Data Pasien ----------
     function isiDetail(d) {
-        const set = (id, nilai) => {
-            const el = document.getElementById(id);
-            if (el) el.textContent = val(nilai);
+        const peta = {
+            'm-no-rm': d.no_rm, 'm-hp': d.no_hp, 'm-nama': d.nama_pasien, 'm-suku': d.suku,
+            'm-nik': d.nik, 'm-bangsa': d.bangsa,
+            'm-ttl': val(d.tempat_lahir) + ' / ' + formatTanggal(d.tgl_lahir),
+            'm-bahasa': d.bahasa, 'm-umur': d.umur, 'm-alamat': d.alamat, 'm-jk': d.jenis_kelamin,
+            'm-kelurahan': d.kelurahan, 'm-agama': d.agama, 'm-kecamatan': d.kecamatan,
+            'm-pendidikan': d.pendidikan, 'm-kabupaten': d.kabupaten, 'm-pekerjaan': d.pekerjaan,
+            'm-provinsi': d.provinsi, 'm-kodepos': d.kode_pos, 'm-pembayaran': d.pembayaran,
+            'm-poli': d.poli, 'm-dokter': d.dokter, 'm-pj-nama': d.pj_nama,
+            'm-pj-hubungan': d.pj_hubungan, 'm-pj-jk': d.pj_jenis_kelamin, 'm-pj-hp': d.pj_no_hp
         };
-
-        set('m-no-rm', d.no_rm);
-        set('m-hp', d.no_hp);
-        set('m-nama', d.nama_pasien);
-        set('m-suku', d.suku);
-        set('m-nik', d.nik);
-        set('m-bangsa', d.bangsa);
-        set('m-ttl', val(d.tempat_lahir) + ' / ' + formatTanggal(d.tgl_lahir));
-        set('m-bahasa', d.bahasa);
-        set('m-umur', d.umur);
-        set('m-alamat', d.alamat);
-        set('m-jk', d.jenis_kelamin);
-        set('m-kelurahan', d.kelurahan);
-        set('m-agama', d.agama);
-        set('m-kecamatan', d.kecamatan);
-        set('m-pendidikan', d.pendidikan);
-        set('m-kabupaten', d.kabupaten);
-        set('m-pekerjaan', d.pekerjaan);
-        set('m-provinsi', d.provinsi);
-        set('m-kodepos', d.kode_pos);
-        set('m-pembayaran', d.pembayaran);
-        set('m-poli', d.poli);
-        set('m-dokter', d.dokter);
-        set('m-pj-nama', d.pj_nama);
-        set('m-pj-hubungan', d.pj_hubungan);
-        set('m-pj-jk', d.pj_jenis_kelamin);
-        set('m-pj-hp', d.pj_no_hp);
+        Object.keys(peta).forEach(function (id) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val(peta[id]);
+        });
     }
 
     window.closePasienModal = function () {
@@ -333,29 +365,37 @@ window.RADIOLOGI_CSRF = @json(csrf_token());
         document.getElementById('pasienModal').classList.add('show');
     };
 
-    // ---------- Navigasi: Daftar -> Riwayat Kunjungan -> Form Radiologi / Hasil Radiologi ----------
-    const viewDaftar = document.getElementById('viewDaftar');
-    const viewRiwayat = document.getElementById('viewRiwayat');
-    const viewForm = document.getElementById('viewForm');
-    const viewHasil = document.getElementById('viewHasil');
+    // ---------- Navigasi: Daftar -> Riwayat -> Form / Hasil ----------
+    const views = {
+        daftar: document.getElementById('viewDaftar'),
+        riwayat: document.getElementById('viewRiwayat'),
+        form: document.getElementById('viewForm'),
+        hasil: document.getElementById('viewHasil')
+    };
 
     function tampilkan(nama) {
-        if (viewDaftar) viewDaftar.style.display = nama === 'daftar' ? '' : 'none';
-        if (viewRiwayat) viewRiwayat.style.display = nama === 'riwayat' ? '' : 'none';
-        if (viewForm) viewForm.style.display = nama === 'form' ? '' : 'none';
-        if (viewHasil) viewHasil.style.display = nama === 'hasil' ? '' : 'none';
+        Object.keys(views).forEach(function (k) {
+            if (views[k]) views[k].style.display = k === nama ? '' : 'none';
+        });
         window.scrollTo(0, 0);
     }
 
-    // Isi Data Pasien di halaman Riwayat (rk-*), Form Radiologi (r-*), dan Hasil Radiologi (hs-*)
+    function buka(nama) {
+        tampilkan(nama);
+        history.pushState({ tampil: nama }, '', '#' + nama);
+    }
+
+    // Data Pasien di Riwayat (rk-*), Form (r-*), dan Hasil (hs-*)
     function isiDataPasien(d) {
         const nilai = {
-            'no-rm': val(d.no_rm),
-            'ttl':   val(d.tempat_lahir) + ', ' + formatTanggal(d.tgl_lahir),
-            'nama':  val(d.nama_pasien),
-            'umur':  val(d.umur),
-            'jk':    val(d.jenis_kelamin),
-            'hp':    val(d.no_hp)
+            'no-rm':  val(d.no_rm),
+            'ttl':    val(d.tempat_lahir) + ', ' + formatTanggal(d.tgl_lahir),
+            'tempat': val(d.tempat_lahir),
+            'tgl':    formatTanggal(d.tgl_lahir),
+            'nama':   val(d.nama_pasien),
+            'umur':   val(d.umur),
+            'jk':     val(d.jenis_kelamin),
+            'hp':     val(d.no_hp)
         };
 
         Object.keys(nilai).forEach(function (kunci) {
@@ -368,189 +408,61 @@ window.RADIOLOGI_CSRF = @json(csrf_token());
         isiRiwayat(d.riwayat);
     }
 
-    function hariIni() {
-        const n = new Date();
-        return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
-    }
-
-    // true => kunjungan hari ini yang menunggu pelayanan radiologi (belum ada hasil)
+    // Form HANYA untuk kunjungan hari ini yang belum ada hasilnya
     function perluForm(r) {
-        return !r.hasil && (r.menunggu === true || String(r.tgl || '').substring(0, 10) === hariIni());
+        return !r.hasil && tglSaja(r.tgl) === HARI_INI;
     }
 
-    // Tabel Riwayat Kunjungan (kolom: No, Tgl. Kunjungan, Asal Rujukan)
-    //  - kunjungan hari ini yang menunggu  => Form Radiologi
-    //  - kunjungan sebelumnya (sudah ada hasil) => Hasil Radiologi
     function isiRiwayat(daftar) {
         const tbody = document.getElementById('rkBody');
         if (!tbody) return;
         tbody.innerHTML = '';
 
         if (!Array.isArray(daftar) || daftar.length === 0) {
-            const tr = document.createElement('tr');
-            const td = document.createElement('td');
-            td.colSpan = 3;
-            td.className = 'rk-kosong';
-            td.textContent = 'Belum ada riwayat kunjungan.';
-            tr.appendChild(td);
-            tbody.appendChild(tr);
+            tbody.innerHTML = '<tr><td colspan="3" class="rk-kosong">Belum ada riwayat kunjungan.</td></tr>';
             return;
         }
-
-        const buatLink = function (teks) {
-            const a = document.createElement('a');
-            a.href = '#';
-            a.className = 'rk-link';
-            a.textContent = teks;
-            a.addEventListener('click', function (e) { e.preventDefault(); });
-            return a;
-        };
 
         daftar.forEach(function (r, i) {
             const tr = document.createElement('tr');
             tr.className = 'rk-row';
             tr.title = perluForm(r) ? 'Klik untuk mengisi Form Radiologi' : 'Klik untuk melihat hasil radiologi';
 
-            const tdNo = document.createElement('td');
-            tdNo.textContent = i + 1;
+            [i + 1, formatTanggal(r.tgl), val(r.asal)].forEach(function (teks, k) {
+                const td = document.createElement('td');
+                if (k === 0) {
+                    td.textContent = teks;
+                } else {
+                    const a = document.createElement('a');
+                    a.href = '#';
+                    a.className = 'rk-link';
+                    a.textContent = teks;
+                    a.addEventListener('click', function (e) { e.preventDefault(); });
+                    td.appendChild(a);
+                }
+                tr.appendChild(td);
+            });
 
-            const tdTgl = document.createElement('td');
-            tdTgl.appendChild(buatLink(formatTanggal(r.tgl)));
-
-            const tdAsal = document.createElement('td');
-            tdAsal.appendChild(buatLink(val(r.asal)));
-
-            tr.appendChild(tdNo);
-            tr.appendChild(tdTgl);
-            tr.appendChild(tdAsal);
             tr.addEventListener('click', function () { bukaDariRiwayat(r); });
             tbody.appendChild(tr);
         });
     }
 
-    // Isi halaman Hasil Radiologi (baca-saja)
-    function isiHasil(r) {
-        const h = r.hasil;
-        const kosong = document.getElementById('hsKosong');
-        const isi = document.getElementById('hsIsi');
-
-        if (!h) {
-            if (kosong) kosong.style.display = '';
-            if (isi) isi.style.display = 'none';
-            return;
-        }
-        if (kosong) kosong.style.display = 'none';
-        if (isi) isi.style.display = '';
-
-        const teks = function (id, nilai) {
-            const el = document.getElementById(id);
-            if (el) el.textContent = val(nilai);
-        };
-        const gabung = function (arr) { return Array.isArray(arr) && arr.length ? arr.join(', ') : '-'; };
-
-        teks('hsTgl', formatTanggal(r.tgl));
-        teks('hsAsal', r.asal);
-        teks('hsNomor', h.nomor_permintaan);
-        teks('hsWaktu', formatTanggal(h.tanggal || r.tgl) + (h.jam ? ' ' + h.jam : ''));
-        teks('hsDokter', h.dokter_pengirim);
-        teks('hsPrioritas', h.prioritas);
-        teks('hsDiagnosis', h.diagnosis_masuk);
-        teks('hsAlergi', h.status_alergi);
-        teks('hsCeklist', gabung(h.ceklist));
-        teks('hsJenis', gabung(h.jenis));
-        teks('hsInterpretasi', h.interpretasi);
-
-        const wadah = document.getElementById('hsScan');
-        if (wadah) {
-            wadah.innerHTML = '';
-            const scan = Array.isArray(h.scan) ? h.scan : [];
-
-            if (scan.length === 0) {
-                const p = document.createElement('div');
-                p.className = 'hs-kosong-scan';
-                p.textContent = 'Tidak ada file scan.';
-                wadah.appendChild(p);
-            }
-
-            scan.forEach(function (s) {
-                const item = document.createElement('div');
-                item.className = 'hs-thumb';
-
-                const kotak = document.createElement('div');
-                kotak.className = 'hs-thumb-img';
-                if (s.url && s.tipe !== 'pdf') {
-                    const img = document.createElement('img');
-                    img.src = s.url;
-                    img.alt = val(s.nama);
-                    kotak.appendChild(img);
-                } else {
-                    kotak.innerHTML = '<i class="fa-solid ' + (s.tipe === 'pdf' ? 'fa-file-pdf' : 'fa-image') + '"></i>';
-                }
-
-                const nama = document.createElement('a');
-                nama.className = 'hs-thumb-nama';
-                nama.textContent = val(s.nama);
-                nama.title = val(s.nama);
-                if (s.url) {
-                    nama.href = s.url;
-                    nama.target = '_blank';
-                    nama.rel = 'noopener';
-                } else {
-                    nama.href = '#';
-                    nama.addEventListener('click', function (e) { e.preventDefault(); });
-                }
-
-                item.appendChild(kotak);
-                item.appendChild(nama);
-                wadah.appendChild(item);
-            });
-        }
-    }
-
-    function bukaRiwayat(row) {
-        const data = bacaPasien(row);
-        if (!data || !viewRiwayat) return;
-
-        isiDataPasien(data);
-        tampilkan('riwayat');
-        history.pushState({ tampil: 'riwayat' }, '', '#riwayat');
-    }
-
-    function bukaForm() {
-        if (!viewForm) return;
-        if (typeof window.rfReset === 'function') window.rfReset();
-        tampilkan('form');
-        history.pushState({ tampil: 'form' }, '', '#form');
-    }
-
-    function bukaHasil(r) {
-        if (!viewHasil) return;
-        isiHasil(r);
-        tampilkan('hasil');
-        history.pushState({ tampil: 'hasil' }, '', '#hasil');
-    }
-
     function bukaDariRiwayat(r) {
         if (perluForm(r)) {
-            bukaForm();
+            if (typeof window.rfReset === 'function') window.rfReset();
+            buka('form');
         } else {
-            bukaHasil(r);
+            window.hsRender(r);
+            buka('hasil');
         }
     }
 
-    function kembaliKeDaftar() {
-        if (history.state && history.state.tampil === 'riwayat') {
+    function kembali(asal, tujuan) {
+        if (history.state && asal.indexOf(history.state.tampil) !== -1) {
             history.back();
         } else {
-            tampilkan('daftar');
-        }
-    }
-
-    function kembaliKeRiwayat() {
-        if (history.state && (history.state.tampil === 'form' || history.state.tampil === 'hasil')) {
-            history.back();
-        } else {
-            tampilkan('riwayat');
+            tampilkan(tujuan);
         }
     }
 
@@ -558,36 +470,34 @@ window.RADIOLOGI_CSRF = @json(csrf_token());
         tampilkan((event.state && event.state.tampil) || 'daftar');
     });
 
-    // Bila di-refresh saat di #riwayat / #form, kembali ke daftar
+    // Bila di-refresh saat di tampilan dalam, kembali ke daftar
     if (['#riwayat', '#form', '#hasil'].indexOf(location.hash) !== -1) {
         history.replaceState(null, '', location.pathname + location.search);
     }
 
-    document.getElementById('rkBtnKembali')?.addEventListener('click', kembaliKeDaftar);
-    document.getElementById('rfBtnKembali')?.addEventListener('click', kembaliKeRiwayat);
-    document.getElementById('hsBtnKembali')?.addEventListener('click', kembaliKeRiwayat);
+    document.getElementById('rkBtnKembali')?.addEventListener('click', function () { kembali(['riwayat'], 'daftar'); });
+    document.getElementById('rfBtnKembali')?.addEventListener('click', function () { kembali(['form'], 'riwayat'); });
+    document.getElementById('hsBtnKembali')?.addEventListener('click', function () { kembali(['hasil'], 'riwayat'); });
 
-    // Panah kembali di luar halaman riwayat / form (duplikat dari file lain) disembunyikan
+    // Hanya satu panah: panah kembali di luar Riwayat / Form / Hasil (dari file lain) disembunyikan
     (function rapikanPanah() {
-        const wadah = (viewDaftar && viewDaftar.parentElement) || document.body;
-        const kandidat = new Set();
-
-        wadah.querySelectorAll('.rp-back').forEach(function (el) { kandidat.add(el); });
-        wadah.querySelectorAll('.fa-arrow-left').forEach(function (ikon) {
-            const tombol = ikon.closest('button, a');
-            if (tombol) kandidat.add(tombol);
-        });
-
-        kandidat.forEach(function (el) {
-            const dipakai = (viewRiwayat && viewRiwayat.contains(el)) || (viewForm && viewForm.contains(el)) || (viewHasil && viewHasil.contains(el));
-            if (!dipakai) el.style.setProperty('display', 'none', 'important');
+        const wadah = views.daftar.parentElement || document.body;
+        wadah.querySelectorAll('.rp-back, .fa-arrow-left').forEach(function (el) {
+            const tombol = el.closest('.rp-back, button, a') || el;
+            const dipakai = [views.riwayat, views.form, views.hasil].some(function (v) {
+                return v && v.contains(tombol);
+            });
+            if (!dipakai) tombol.style.setProperty('display', 'none', 'important');
         });
     })();
 
     document.querySelectorAll('.row-pasien').forEach(function (row) {
         row.addEventListener('click', function (event) {
             if (event.target.closest('.aksi-cell')) return;
-            bukaRiwayat(row);
+            const data = bacaPasien(row);
+            if (!data) return;
+            isiDataPasien(data);
+            buka('riwayat');
         });
     });
 
@@ -598,18 +508,6 @@ window.RADIOLOGI_CSRF = @json(csrf_token());
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') window.closePasienModal();
     });
-
-    // ---------- Pencarian keyword (sisi klien) ----------
-    document.getElementById('inputKeyword')?.addEventListener('input', function () {
-        const keyword = this.value.trim().toLowerCase();
-        document.querySelectorAll('.row-pasien').forEach(function (row) {
-            const d = bacaPasien(row) || {};
-            const gabungan = ((d.nama_pasien || '') + ' ' + (d.nik || '') + ' ' + (d.no_rm || '')).toLowerCase();
-            row.style.display = gabungan.includes(keyword) ? '' : 'none';
-        });
-    });
-
-    document.querySelector('.filter-row')?.addEventListener('submit', function (e) { e.preventDefault(); });
 })();
 </script>
 @endsection

@@ -270,58 +270,6 @@
     </div>
 </div>
 
-<div id="viewHasil" style="display:none">
-
-    <button type="button" class="rp-back" id="hsBtnKembali" title="Kembali ke riwayat kunjungan">
-        <i class="fa-solid fa-arrow-left"></i>
-    </button>
-
-    <div class="rf-box">
-        <div class="rf-box-title">Data Pasien</div>
-        <div class="rf-pasien">
-            <div class="rf-field"><label for="hs-no-rm">No RM</label><input type="text" id="hs-no-rm" readonly></div>
-            <div class="rf-field"><label for="hs-ttl">Tempat, Tgl Lahir</label><input type="text" id="hs-ttl" readonly></div>
-            <div class="rf-field"><label for="hs-nama">Nama</label><input type="text" id="hs-nama" readonly></div>
-            <div class="rf-field"><label for="hs-umur">Umur</label><input type="text" id="hs-umur" readonly></div>
-            <div class="rf-field"><label for="hs-jk">Jenis Kelamin</label><input type="text" id="hs-jk" readonly></div>
-            <div class="rf-field"><label for="hs-hp">No Hp</label><input type="text" id="hs-hp" readonly></div>
-        </div>
-    </div>
-
-    <div class="rf-box">
-        <div class="rf-box-title">Hasil Radiologi</div>
-
-        <div class="rf-inner hs-inner">
-
-            <div class="hs-kosong" id="hsKosong" style="display:none">
-                Belum ada hasil radiologi untuk kunjungan ini.
-            </div>
-
-            <div id="hsIsi">
-                <div class="rf-group-title">Permintaan Pemeriksaan</div>
-                <div class="hs-grid">
-                    <div class="hs-row"><span class="hs-label">Tgl. Kunjungan</span><span>:</span><span id="hsTgl"></span></div>
-                    <div class="hs-row"><span class="hs-label">Asal Rujukan</span><span>:</span><span id="hsAsal"></span></div>
-                    <div class="hs-row"><span class="hs-label">Nomor Permintaan</span><span>:</span><span id="hsNomor"></span></div>
-                    <div class="hs-row"><span class="hs-label">Waktu Permintaan</span><span>:</span><span id="hsWaktu"></span></div>
-                    <div class="hs-row"><span class="hs-label">Dokter Pengirim</span><span>:</span><span id="hsDokter"></span></div>
-                    <div class="hs-row"><span class="hs-label">Prioritas</span><span>:</span><span id="hsPrioritas"></span></div>
-                    <div class="hs-row"><span class="hs-label">Diagnosis Masuk</span><span>:</span><span id="hsDiagnosis"></span></div>
-                    <div class="hs-row"><span class="hs-label">Status Alergi</span><span>:</span><span id="hsAlergi"></span></div>
-                    <div class="hs-row"><span class="hs-label">Ceklist Periksa</span><span>:</span><span id="hsCeklist"></span></div>
-                    <div class="hs-row"><span class="hs-label">Jenis Pemeriksaan</span><span>:</span><span id="hsJenis"></span></div>
-                </div>
-
-                <div class="rf-group-title" style="margin-top:18px">Scan Hasil</div>
-                <div class="hs-thumbs" id="hsScan"></div>
-
-                <div class="rf-group-title" style="margin-top:18px">Interpretasi Radiologi</div>
-                <div class="hs-interpretasi" id="hsInterpretasi"></div>
-            </div>
-        </div>
-    </div>
-</div>
-
 <div class="dp-overlay" id="rfUnggahModal">
     <div class="rf-um-box">
         <div class="dp-header">
