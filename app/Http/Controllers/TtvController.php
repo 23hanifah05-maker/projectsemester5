@@ -39,19 +39,20 @@ class TtvController extends Controller
 
         $validated = $validator->validated();
 
+        // DIUBAH: poli Jantung dan Jiwa ikut diizinkan
         $pendaftaran = Pendaftaran::where(
             'id_pendaftaran',
             $validated['id_pendaftaran']
         )
             ->whereHas('poli', function ($query) {
-                $query->whereIn('slug', ['saraf', 'obgyn']);
+                $query->whereIn('slug', ['saraf', 'obgyn', 'jantung', 'jiwa']);
             })
             ->first();
 
         if (!$pendaftaran) {
             return response()->json([
                 'success' => false,
-                'message' => 'Pendaftaran Poli Syaraf atau Obgyn tidak ditemukan.',
+                'message' => 'Pendaftaran Poli Syaraf, Obgyn, Jantung, atau Jiwa tidak ditemukan.',
                 'errors' => [
                     'id_pendaftaran' => [
                         'Pendaftaran tidak ditemukan atau bukan berasal dari poli yang diizinkan.',
@@ -70,7 +71,7 @@ class TtvController extends Controller
             ];
 
             // Tambahkan data kehamilan hanya jika dikirim oleh form.
-            // Jika form Syaraf tidak mengirimnya, nilai sebelumnya
+            // Jika form Syaraf/Jantung/Jiwa tidak mengirimnya, nilai sebelumnya
             // tidak diubah.
             if ($request->exists('hpht')) {
                 $dataTtv['hpht'] = $validated['hpht'] ?? null;
@@ -100,9 +101,13 @@ class TtvController extends Controller
                 $dataTtv
             );
 
-            $modul = $request->routeIs('poli.obgyn.ttv.store')
-                ? 'Poli Obgyn'
-                : 'Poli Syaraf';
+            // DIUBAH: nama modul audit trail mengikuti route yang dipakai
+            $modul = match (true) {
+                $request->routeIs('poli.obgyn.ttv.store')   => 'Poli Obgyn',
+                $request->routeIs('poli.jantung.ttv.store') => 'Poli Jantung',
+                $request->routeIs('poli.jiwa.ttv.store')    => 'Poli Jiwa',
+                default                                     => 'Poli Syaraf',
+            };
 
             if ($lama === null) {
                 Audit::catat('Menyimpan data TTV', $modul, $pendaftaran->no_rm);
