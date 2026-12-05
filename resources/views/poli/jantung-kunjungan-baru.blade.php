@@ -396,13 +396,19 @@
                     <div class="rd-sub">Scan Hasil</div>
                     <div class="rd-upload">
                         @if ($radFile)
-                            @if (preg_match('/\.(jpe?g|png)$/i', $radFile))
-                                <a href="{{ $radFile }}" target="_blank" rel="noopener">
-                                    <img src="{{ $radFile }}" alt="Scan hasil radiologi" class="rd-scan-img">
-                                </a>
+                            @php
+                                $radDataUrl = str_starts_with($radFile, 'data:');
+                                $radGambar  = preg_match('/^data:image\/|\.(jpe?g|png)$/i', $radFile);
+                                $radPdf     = preg_match('/^data:application\/pdf|\.pdf$/i', $radFile);
+                            @endphp
+                            @if ($radGambar)
+                                <img src="{{ $radFile }}" alt="Scan hasil radiologi" class="rd-scan-img">
+                            @elseif ($radPdf)
+                                <embed src="{{ $radFile }}" type="application/pdf" style="width:100%;height:420px;margin-bottom:10px;border-radius:6px">
                             @endif
-                            <a href="{{ $radFile }}" target="_blank" rel="noopener" class="rd-scan-link">
-                                <i class="fa-solid fa-up-right-from-square"></i> Buka scan hasil
+                            <a href="{{ $radFile }}" class="rd-scan-link"
+                               @if ($radDataUrl) download="scan-radiologi-{{ $noRm }}{{ $radPdf ? '.pdf' : '.png' }}" @else target="_blank" rel="noopener" @endif>
+                                <i class="fa-solid fa-download"></i> {{ $radDataUrl ? 'Unduh scan hasil' : 'Buka scan hasil' }}
                             </a>
                         @else
                             Belum ada scan hasil.
@@ -474,7 +480,7 @@
                         <div>
                             <div class="rj-field rj-mb">
                                 <label for="rjDiagnosa">Diagnosa</label>
-                                <input type="text" id="rjDiagnosa" autocomplete="off">
+                                <input type="text" id="rjDiagnosa" autocomplete="off" readonly>
                             </div>
                             <div class="rj-field rj-top">
                                 <label for="rjAlasan">Alasan Rujuk</label>
@@ -516,7 +522,7 @@
 
         const URL_SIMPAN_TTV      = @json($rute('poli.jantung.ttv.store'));
         const URL_SIMPAN_ASSESMEN = @json($rute('poli.jantung.assesmen.store'));
-        const URL_UPDATE_STATUS   = @json($rute('poli.jantung.status-periksa', ['id' => '__ID__']));
+        const URL_UPDATE_STATUS   = @json($rute('poli.jantung.status-periksa', ['id' => '__ID__']) ?? url('/poli/jantung/status-periksa/__ID__'));
         const URL_SETELAH_SIMPAN  = @json($rute('poli.jantung') ?? ($noRm ? $rute('poli.jantung.riwayat', $noRm) : null));
 
         const URL_KIRIM_RUJUKAN   = @json($rute('poli.jantung.rujukan'));
@@ -969,9 +975,7 @@
 
             if (!teksDx) teksDx = (document.getElementById('a_dx_utama')?.value ?? '').trim();
 
-            const rjDx = document.getElementById('rjDiagnosa');
-            rjDx.value = teksDx;
-            rjDx.readOnly = teksDx !== '';
+            document.getElementById('rjDiagnosa').value = teksDx;
 
             document.body.classList.add('mode-rujukan');
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1005,6 +1009,7 @@
             if (!NO_RM_PASIEN) return alert('Data pasien tidak ditemukan.');
             if (!URL_KIRIM_RUJUKAN) return alert('Route rujukan Poli Jantung (poli.jantung.rujukan) belum dibuat.');
             if (!tujuan) return alert('Pilih poli tujuan rujukan terlebih dahulu.');
+            if (!diagnosa) return alert('Isi diagnosis pasien terlebih dahulu (Kode ICD penyakit atau Dx utama).');
             if (!alasan) return alert('Isi alasan rujuk terlebih dahulu.');
             if (!tanggal) return alert('Pilih tanggal rujukan terlebih dahulu.');
 
@@ -1035,10 +1040,18 @@
                     radiologi_lainnya: radiologiLainnya
                 }, 'Rujukan gagal diproses.');
 
+                // Sama dengan Poli Syaraf: tetap di halaman ini, kembali ke tab Assesment
                 alert(hasil.message || 'Rujukan berhasil dikirim.');
 
-                const tujuanUrl = hasil.redirect || URL_SETELAH_SIMPAN;
-                if (tujuanUrl) window.location.href = tujuanUrl; else tutupRujukan();
+                document.getElementById('rjTujuan').value = '';
+                document.getElementById('rjAlasan').value = '';
+                document.querySelectorAll('#view-rujukan input[name="rujuk_radiologi[]"]')
+                    .forEach(cb => cb.checked = false);
+                const rjLain = document.getElementById('rjLainnya');
+                if (rjLain) rjLain.value = '';
+
+                tutupRujukan();
+                document.querySelector('.kb-tab[data-tab="assesmen"]')?.click();
 
             } catch (error) {
                 console.error('Gagal mengirim rujukan Jantung:', error);

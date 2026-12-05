@@ -27,6 +27,57 @@
             ])->map(function ($p, $i) {
                 $diff = \Carbon\Carbon::parse($p['tgl_lahir'])->diff(now());
 
+                // ----- Riwayat kunjungan radiologi (contoh) -----
+                // asal: Mandiri / Poli Jantung / Poli Jiwa / Poli Syaraf / Poli Obgyn
+                // Ada 'hasil'  => kunjungan selesai    => klik membuka Hasil Radiologi
+                // 'menunggu'   => pelayanan hari ini   => klik membuka Form Radiologi
+                $dokterAsal = [
+                    'Mandiri'      => '-',
+                    'Poli Jantung' => 'dr. Bagus Fitriadi, Sp.JP',
+                    'Poli Jiwa'    => 'dr. Devi Anggraeni P, Sp.KJ',
+                    'Poli Syaraf'  => 'dr. Ratna Wijayanti, Sp.S',
+                    'Poli Obgyn'   => 'dr. Aditya Iqbal M, Sp.OG',
+                ];
+
+                $buatHasil = function ($tgl, $asal, $urut, $ceklist, $jenis, $diagnosis, $interpretasi) use ($dokterAsal, $p) {
+                    return [
+                        'nomor_permintaan' => 'RAD-' . str_replace('-', '', $tgl) . '-' . str_pad($urut, 3, '0', STR_PAD_LEFT),
+                        'tanggal'          => $tgl,
+                        'jam'              => '09:30',
+                        'dokter_pengirim'  => $dokterAsal[$asal] ?? '-',
+                        'prioritas'        => 'Non-Cito',
+                        'diagnosis_masuk'  => $diagnosis,
+                        'status_alergi'    => 'Tidak',
+                        'ceklist'          => $ceklist,
+                        'jenis'            => $jenis,
+                        'scan'             => [['nama' => 'Hasil ' . $ceklist[0] . ' ' . $p['nama_pasien'], 'url' => null, 'tipe' => 'image']],
+                        'interpretasi'     => $interpretasi,
+                    ];
+                };
+
+                $contoh = [
+                    ['2026-11-20', 'Mandiri',      ['Foto Thoraks'], ['Badan'],    'Batuk kronis', 'Cor dan pulmo dalam batas normal. Tidak tampak infiltrat maupun efusi pleura.'],
+                    ['2026-11-08', 'Poli Syaraf',  ['CT Scan'],      ['Cranium'],  'Cedera kepala', 'Tidak tampak perdarahan intrakranial. Struktur midline di tengah.'],
+                    ['2026-10-19', 'Poli Obgyn',   ['USG Abdomen'],  ['Badan'],    'Nyeri perut', 'Uterus antefleksi dengan ukuran normal. Tidak tampak massa.'],
+                    ['2026-09-05', 'Poli Jiwa',    ['MRI'],          ['Cranium'],  'Sakit kepala', 'Parenkim otak dalam batas normal.'],
+                    ['2026-08-03', 'Poli Jantung', ['Foto Thoraks'], ['Badan'],    'Nyeri dada', 'Kardiomegali ringan. Paru tidak tampak infiltrat.'],
+                ];
+
+                $riwayat = [];
+                foreach ($contoh as $k => $c) {
+                    $riwayat[] = [
+                        'tgl'   => $c[0],
+                        'asal'  => $c[1],
+                        'hasil' => $buatHasil($c[0], $c[1], $k + 1, $c[2], $c[3], $c[4], $c[5]),
+                    ];
+                }
+
+                // Baris paling atas (selang-seling per pasien agar kedua contoh terlihat)
+                array_unshift($riwayat, ($i % 2 === 0)
+                    ? ['tgl' => now()->toDateString(), 'asal' => 'Poli Jantung', 'menunggu' => true]
+                    : ['tgl' => '2026-12-04', 'asal' => 'Poli Syaraf', 'hasil' => $buatHasil('2026-12-04', 'Poli Syaraf', 9, ['Rontgen'], ['Ekstremitas atas'], 'Fraktur', 'Tampak diskontinuitas korteks os radius distal. Kesan: fraktur radius distal.')]
+                );
+
                 return (object) array_merge([
                     'tempat_lahir'     => 'Ngawi',
                     'umur'             => $diff->y . ' tahun',
@@ -49,14 +100,7 @@
                     'pj_hubungan'      => 'Istri',
                     'pj_jenis_kelamin' => 'Perempuan',
                     'pj_no_hp'         => '0810930226321',
-                    'riwayat'          => [
-                        ['tgl' => '2026-12-04', 'poli' => 'Radiologi'],
-                        ['tgl' => '2026-11-20', 'poli' => 'Saraf'],
-                        ['tgl' => '2026-11-19', 'poli' => 'Obgyn'],
-                        ['tgl' => '2026-11-08', 'poli' => 'Jantung'],
-                        ['tgl' => '2026-11-05', 'poli' => 'Jiwa'],
-                        ['tgl' => '2026-11-03', 'poli' => 'Saraf'],
-                    ],
+                    'riwayat'          => $riwayat,
                 ], $p);
             });
         }
@@ -289,19 +333,21 @@ window.RADIOLOGI_CSRF = @json(csrf_token());
         document.getElementById('pasienModal').classList.add('show');
     };
 
-    // ---------- Navigasi 3 tampilan: Daftar -> Riwayat Kunjungan -> Form Radiologi ----------
+    // ---------- Navigasi: Daftar -> Riwayat Kunjungan -> Form Radiologi / Hasil Radiologi ----------
     const viewDaftar = document.getElementById('viewDaftar');
     const viewRiwayat = document.getElementById('viewRiwayat');
     const viewForm = document.getElementById('viewForm');
+    const viewHasil = document.getElementById('viewHasil');
 
     function tampilkan(nama) {
         if (viewDaftar) viewDaftar.style.display = nama === 'daftar' ? '' : 'none';
         if (viewRiwayat) viewRiwayat.style.display = nama === 'riwayat' ? '' : 'none';
         if (viewForm) viewForm.style.display = nama === 'form' ? '' : 'none';
+        if (viewHasil) viewHasil.style.display = nama === 'hasil' ? '' : 'none';
         window.scrollTo(0, 0);
     }
 
-    // Isi Data Pasien di halaman Riwayat (rk-*) dan di Form Radiologi (r-*)
+    // Isi Data Pasien di halaman Riwayat (rk-*), Form Radiologi (r-*), dan Hasil Radiologi (hs-*)
     function isiDataPasien(d) {
         const nilai = {
             'no-rm': val(d.no_rm),
@@ -313,7 +359,7 @@ window.RADIOLOGI_CSRF = @json(csrf_token());
         };
 
         Object.keys(nilai).forEach(function (kunci) {
-            ['rk-', 'r-'].forEach(function (awalan) {
+            ['rk-', 'r-', 'hs-'].forEach(function (awalan) {
                 const el = document.getElementById(awalan + kunci);
                 if (el) el.value = nilai[kunci];
             });
@@ -322,7 +368,19 @@ window.RADIOLOGI_CSRF = @json(csrf_token());
         isiRiwayat(d.riwayat);
     }
 
-    // Tabel Riwayat Kunjungan: setiap baris (tanggal / poli) bisa diklik => Form Radiologi
+    function hariIni() {
+        const n = new Date();
+        return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+    }
+
+    // true => kunjungan hari ini yang menunggu pelayanan radiologi (belum ada hasil)
+    function perluForm(r) {
+        return !r.hasil && (r.menunggu === true || String(r.tgl || '').substring(0, 10) === hariIni());
+    }
+
+    // Tabel Riwayat Kunjungan (kolom: No, Tgl. Kunjungan, Asal Rujukan)
+    //  - kunjungan hari ini yang menunggu  => Form Radiologi
+    //  - kunjungan sebelumnya (sudah ada hasil) => Hasil Radiologi
     function isiRiwayat(daftar) {
         const tbody = document.getElementById('rkBody');
         if (!tbody) return;
@@ -341,7 +399,7 @@ window.RADIOLOGI_CSRF = @json(csrf_token());
 
         const buatLink = function (teks) {
             const a = document.createElement('a');
-            a.href = '#form';
+            a.href = '#';
             a.className = 'rk-link';
             a.textContent = teks;
             a.addEventListener('click', function (e) { e.preventDefault(); });
@@ -351,7 +409,7 @@ window.RADIOLOGI_CSRF = @json(csrf_token());
         daftar.forEach(function (r, i) {
             const tr = document.createElement('tr');
             tr.className = 'rk-row';
-            tr.title = 'Klik untuk membuka Form Radiologi';
+            tr.title = perluForm(r) ? 'Klik untuk mengisi Form Radiologi' : 'Klik untuk melihat hasil radiologi';
 
             const tdNo = document.createElement('td');
             tdNo.textContent = i + 1;
@@ -359,15 +417,94 @@ window.RADIOLOGI_CSRF = @json(csrf_token());
             const tdTgl = document.createElement('td');
             tdTgl.appendChild(buatLink(formatTanggal(r.tgl)));
 
-            const tdPoli = document.createElement('td');
-            tdPoli.appendChild(buatLink(val(r.poli)));
+            const tdAsal = document.createElement('td');
+            tdAsal.appendChild(buatLink(val(r.asal)));
 
             tr.appendChild(tdNo);
             tr.appendChild(tdTgl);
-            tr.appendChild(tdPoli);
-            tr.addEventListener('click', function () { bukaForm(r); });
+            tr.appendChild(tdAsal);
+            tr.addEventListener('click', function () { bukaDariRiwayat(r); });
             tbody.appendChild(tr);
         });
+    }
+
+    // Isi halaman Hasil Radiologi (baca-saja)
+    function isiHasil(r) {
+        const h = r.hasil;
+        const kosong = document.getElementById('hsKosong');
+        const isi = document.getElementById('hsIsi');
+
+        if (!h) {
+            if (kosong) kosong.style.display = '';
+            if (isi) isi.style.display = 'none';
+            return;
+        }
+        if (kosong) kosong.style.display = 'none';
+        if (isi) isi.style.display = '';
+
+        const teks = function (id, nilai) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val(nilai);
+        };
+        const gabung = function (arr) { return Array.isArray(arr) && arr.length ? arr.join(', ') : '-'; };
+
+        teks('hsTgl', formatTanggal(r.tgl));
+        teks('hsAsal', r.asal);
+        teks('hsNomor', h.nomor_permintaan);
+        teks('hsWaktu', formatTanggal(h.tanggal || r.tgl) + (h.jam ? ' ' + h.jam : ''));
+        teks('hsDokter', h.dokter_pengirim);
+        teks('hsPrioritas', h.prioritas);
+        teks('hsDiagnosis', h.diagnosis_masuk);
+        teks('hsAlergi', h.status_alergi);
+        teks('hsCeklist', gabung(h.ceklist));
+        teks('hsJenis', gabung(h.jenis));
+        teks('hsInterpretasi', h.interpretasi);
+
+        const wadah = document.getElementById('hsScan');
+        if (wadah) {
+            wadah.innerHTML = '';
+            const scan = Array.isArray(h.scan) ? h.scan : [];
+
+            if (scan.length === 0) {
+                const p = document.createElement('div');
+                p.className = 'hs-kosong-scan';
+                p.textContent = 'Tidak ada file scan.';
+                wadah.appendChild(p);
+            }
+
+            scan.forEach(function (s) {
+                const item = document.createElement('div');
+                item.className = 'hs-thumb';
+
+                const kotak = document.createElement('div');
+                kotak.className = 'hs-thumb-img';
+                if (s.url && s.tipe !== 'pdf') {
+                    const img = document.createElement('img');
+                    img.src = s.url;
+                    img.alt = val(s.nama);
+                    kotak.appendChild(img);
+                } else {
+                    kotak.innerHTML = '<i class="fa-solid ' + (s.tipe === 'pdf' ? 'fa-file-pdf' : 'fa-image') + '"></i>';
+                }
+
+                const nama = document.createElement('a');
+                nama.className = 'hs-thumb-nama';
+                nama.textContent = val(s.nama);
+                nama.title = val(s.nama);
+                if (s.url) {
+                    nama.href = s.url;
+                    nama.target = '_blank';
+                    nama.rel = 'noopener';
+                } else {
+                    nama.href = '#';
+                    nama.addEventListener('click', function (e) { e.preventDefault(); });
+                }
+
+                item.appendChild(kotak);
+                item.appendChild(nama);
+                wadah.appendChild(item);
+            });
+        }
     }
 
     function bukaRiwayat(row) {
@@ -386,6 +523,21 @@ window.RADIOLOGI_CSRF = @json(csrf_token());
         history.pushState({ tampil: 'form' }, '', '#form');
     }
 
+    function bukaHasil(r) {
+        if (!viewHasil) return;
+        isiHasil(r);
+        tampilkan('hasil');
+        history.pushState({ tampil: 'hasil' }, '', '#hasil');
+    }
+
+    function bukaDariRiwayat(r) {
+        if (perluForm(r)) {
+            bukaForm();
+        } else {
+            bukaHasil(r);
+        }
+    }
+
     function kembaliKeDaftar() {
         if (history.state && history.state.tampil === 'riwayat') {
             history.back();
@@ -395,7 +547,7 @@ window.RADIOLOGI_CSRF = @json(csrf_token());
     }
 
     function kembaliKeRiwayat() {
-        if (history.state && history.state.tampil === 'form') {
+        if (history.state && (history.state.tampil === 'form' || history.state.tampil === 'hasil')) {
             history.back();
         } else {
             tampilkan('riwayat');
@@ -407,12 +559,13 @@ window.RADIOLOGI_CSRF = @json(csrf_token());
     });
 
     // Bila di-refresh saat di #riwayat / #form, kembali ke daftar
-    if (location.hash === '#riwayat' || location.hash === '#form') {
+    if (['#riwayat', '#form', '#hasil'].indexOf(location.hash) !== -1) {
         history.replaceState(null, '', location.pathname + location.search);
     }
 
     document.getElementById('rkBtnKembali')?.addEventListener('click', kembaliKeDaftar);
     document.getElementById('rfBtnKembali')?.addEventListener('click', kembaliKeRiwayat);
+    document.getElementById('hsBtnKembali')?.addEventListener('click', kembaliKeRiwayat);
 
     // Panah kembali di luar halaman riwayat / form (duplikat dari file lain) disembunyikan
     (function rapikanPanah() {
@@ -426,7 +579,7 @@ window.RADIOLOGI_CSRF = @json(csrf_token());
         });
 
         kandidat.forEach(function (el) {
-            const dipakai = (viewRiwayat && viewRiwayat.contains(el)) || (viewForm && viewForm.contains(el));
+            const dipakai = (viewRiwayat && viewRiwayat.contains(el)) || (viewForm && viewForm.contains(el)) || (viewHasil && viewHasil.contains(el));
             if (!dipakai) el.style.setProperty('display', 'none', 'important');
         });
     })();

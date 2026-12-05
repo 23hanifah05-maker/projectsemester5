@@ -804,7 +804,8 @@
 }
 
 #viewRiwayat .rp-back,
-#viewForm .rp-back {
+#viewForm .rp-back,
+#viewHasil .rp-back {
     display: inline-flex;
 }
 
@@ -825,4 +826,109 @@
 
 .rk-table tbody tr.rk-row:hover a.rk-link {
     text-decoration: underline;
+}
+
+/* =====================================================
+   HASIL RADIOLOGI (hs-)
+   Tampilan baca-saja untuk kunjungan yang sudah selesai
+===================================================== */
+.hs-inner {
+    margin-bottom: 14px;
+}
+
+.hs-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 40px;
+}
+
+.hs-row {
+    display: grid;
+    grid-template-columns: 150px 12px 1fr;
+    padding: 6px 0;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 12px;
+    color: #222;
+}
+
+.hs-label {
+    font-weight: 600;
+}
+
+.hs-thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    padding: 4px 0 6px;
+}
+
+.hs-thumb {
+    width: 106px;
+}
+
+.hs-thumb-img {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 106px;
+    height: 103px;
+    overflow: hidden;
+    background: #f1f1f1;
+    border: 1px solid #ddd;
+    border-radius: 2px;
+}
+
+.hs-thumb-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.hs-thumb-img i {
+    font-size: 38px;
+    color: #b81d24;
+}
+
+.hs-thumb-nama {
+    display: block;
+    margin-top: 6px;
+    overflow: hidden;
+    font-size: 13px;
+    color: #3d6db5;
+    text-decoration: none;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.hs-thumb-nama:hover {
+    text-decoration: underline;
+}
+
+.hs-kosong-scan {
+    font-size: 12px;
+    color: #777;
+}
+
+.hs-interpretasi {
+    min-height: 60px;
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background: #fafafa;
+    font-size: 12px;
+    color: #333;
+    white-space: pre-wrap;
+}
+
+.hs-kosong {
+    padding: 28px 12px;
+    text-align: center;
+    font-size: 12px;
+    color: #777;
+}
+
+@media (max-width: 768px) {
+    .hs-grid {
+        grid-template-columns: 1fr;
+    }
 }

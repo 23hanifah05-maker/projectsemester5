@@ -726,12 +726,116 @@ class PoliController extends Controller
             'diagnosisTersimpan' => $diagnosisTersimpan,
             'tindakanTersimpan' => $tindakanTersimpan,
             'generalConsent' => $generalConsent,
-            'radiologi' => null,
+            'radiologi' => $this->radiologiKunjungan($pendaftaran),
             'informedConsent' => null,
             'bolehInformed' => false,
             'jenisKelamin' => $jenisKelamin,
             'pjJenisKelamin' => $pjJenisKelamin,
             'umur' => $umur,
+        ]);
+    }
+
+    /**
+     * Hasil radiologi untuk satu kunjungan poli (dari tabel `radiologi`).
+     *
+     * Rujukan ke radiologi membuat pendaftaran baru di poli Radiologi, jadi yang
+     * dicari: data radiologi pasien ini yang didaftarkan sejak kunjungan ini dan
+     * sebelum kunjungan berikutnya di poli yang sama.
+     *
+     * Format sama dengan yang dibaca tab Radiologi:
+     * ['pemeriksaan' => [...], 'lainnya' => '', 'file_scan' => data URL|null, 'hasil' => '']
+     */
+    private function radiologiKunjungan(Pendaftaran $pendaftaran): ?array
+    {
+        $poliRadiologi = Poli::where('slug', 'radiologi')->value('id_poli');
+        if (!$poliRadiologi) {
+            return null;
+        }
+
+        $mulai = Carbon::parse($pendaftaran->tgl_registrasi)->startOfDay();
+
+        $kunjunganBerikutnya = Pendaftaran::where('no_rm', $pendaftaran->no_rm)
+            ->where('id_poli', $pendaftaran->id_poli)
+            ->where('id_pendaftaran', '>', $pendaftaran->id_pendaftaran)
+            ->orderBy('id_pendaftaran')
+            ->value('tgl_registrasi');
+
+        $query = DB::table('radiologi')
+            ->join('pendaftaran', 'pendaftaran.id_pendaftaran', '=', 'radiologi.id_pendaftaran (f)')
+            ->where('pendaftaran.no_rm', $pendaftaran->no_rm)
+            ->where('pendaftaran.id_poli', $poliRadiologi)
+            ->where('pendaftaran.tgl_registrasi', '>=', $mulai);
+
+        if ($kunjunganBerikutnya) {
+            $query->where('pendaftaran.tgl_registrasi', '<', Carbon::parse($kunjunganBerikutnya)->startOfDay());
+        }
+
+        $baris = $query
+            ->orderByDesc('pendaftaran.tgl_registrasi')
+            ->orderByDesc('radiologi.id_radiologi')
+            ->select('radiologi.*')
+            ->first();
+
+        if (!$baris) {
+            return null;
+        }
+
+        $pilihan = ['Foto Thoraks', 'MRI', 'USG Abdomen', 'Rontgen', 'CT Scan'];
+        $jenis = collect(explode(',', (string) $baris->jenis_periksa))
+            ->map(fn ($v) => trim($v))
+            ->filter();
+
+        // File scan (blob) -> data URL supaya bisa ditampilkan / diunduh di halaman
+        $fileScan = null;
+        if (!empty($baris->file_scan)) {
+            $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($baris->file_scan) ?: 'application/octet-stream';
+            $fileScan = 'data:' . $mime . ';base64,' . base64_encode($baris->file_scan);
+        }
+
+        return [
+            'pemeriksaan' => $jenis->filter(fn ($v) => in_array($v, $pilihan, true))->values()->all(),
+            'lainnya' => $jenis->reject(fn ($v) => in_array($v, $pilihan, true))->implode(', '),
+            'file_scan' => $fileScan,
+            'hasil' => (string) ($baris->hasil_pemeriksaan ?? ''),
+        ];
+    }
+
+    /**
+     * Daftar pemeriksaan radiologi dari form rujukan (checklist + "Lainnya").
+     * Dipakai rujukan dari keempat poli: Saraf, Obgyn, Jantung, Jiwa.
+     */
+    private function jenisRadiologiDariRequest(Request $request)
+    {
+        $request->validate([
+            'pemeriksaan_radiologi' => 'nullable|array',
+            'pemeriksaan_radiologi.*' => 'string|max:50',
+            'radiologi_lainnya' => 'nullable|string|max:100',
+        ]);
+
+        $jenis = collect((array) $request->input('pemeriksaan_radiologi', []))
+            ->map(fn ($v) => trim((string) $v))
+            ->filter()
+            ->values();
+
+        $lainnya = trim((string) $request->input('radiologi_lainnya', ''));
+        if ($lainnya !== '') {
+            $jenis->push($lainnya);
+        }
+
+        return $jenis;
+    }
+
+    /**
+     * Rujukan ke Radiologi: simpan permintaan pemeriksaan ke tabel radiologi.
+     * file_scan & hasil_pemeriksaan diisi nanti oleh petugas di menu Radiologi.
+     */
+    private function simpanPermintaanRadiologi(Pendaftaran $pendaftaranRadiologi, $jenisRadiologi): void
+    {
+        DB::table('radiologi')->insert([
+            'id_pendaftaran (f)' => $pendaftaranRadiologi->id_pendaftaran,
+            'jenis_periksa' => collect($jenisRadiologi)->implode(', '),
+            'file_scan' => '',
+            'hasil_pemeriksaan' => '',
         ]);
     }
 
@@ -827,6 +931,12 @@ class PoliController extends Controller
             'tujuan' => 'required|string|in:saraf,obgyn,jantung,jiwa,radiologi',
         ]);
 
+        $jenisRadiologi = $this->jenisRadiologiDariRequest($request);
+
+        if ($validated['tujuan'] === 'radiologi' && $jenisRadiologi->isEmpty()) {
+            return response()->json(['success' => false, 'message' => 'Centang minimal satu pemeriksaan radiologi.'], 422);
+        }
+
         if ($validated['tujuan'] === $slugAsal) {
             return response()->json(['success' => false, 'message' => 'Poli tujuan tidak boleh sama dengan poli asal.'], 422);
         }
@@ -848,8 +958,8 @@ class PoliController extends Controller
             return response()->json(['success' => false, 'message' => 'Pasien sudah terdaftar di poli tujuan hari ini.'], 422);
         }
 
-        DB::transaction(function () use ($pendaftaranAsal, $poliTujuan) {
-            Pendaftaran::create([
+        DB::transaction(function () use ($pendaftaranAsal, $poliTujuan, $jenisRadiologi) {
+            $baru = Pendaftaran::create([
                 'tgl_registrasi' => now(),
                 'no_rm' => $pendaftaranAsal->no_rm,
                 'id_poli' => $poliTujuan->id_poli,
@@ -857,6 +967,10 @@ class PoliController extends Controller
                 'jenis_pembayaran' => $pendaftaranAsal->jenis_pembayaran,
                 'status_periksa' => 'periksa',
             ]);
+
+            if ($poliTujuan->slug === 'radiologi') {
+                $this->simpanPermintaanRadiologi($baru, $jenisRadiologi);
+            }
         });
 
         Audit::catat(
@@ -1157,6 +1271,12 @@ class PoliController extends Controller
             'tujuan' => 'required|string|in:obgyn,jantung,jiwa,radiologi',
         ]);
 
+        $jenisRadiologi = $this->jenisRadiologiDariRequest($request);
+
+        if ($validated['tujuan'] === 'radiologi' && $jenisRadiologi->isEmpty()) {
+            return response()->json(['success' => false, 'message' => 'Centang minimal satu pemeriksaan radiologi.'], 422);
+        }
+
         $noRm = $validated['no_rm'];
         $poliAsal = Poli::where('slug', 'saraf')->firstOrFail();
         $pendaftaranAsal = Pendaftaran::where('no_rm', $noRm)->where('id_poli', $poliAsal->id_poli)->orderByDesc('id_pendaftaran')->firstOrFail();
@@ -1171,8 +1291,8 @@ class PoliController extends Controller
             return response()->json(['success' => false, 'message' => 'Pasien sudah terdaftar di poli tujuan hari ini.'], 422);
         }
 
-        DB::transaction(function () use ($pendaftaranAsal, $poliTujuan) {
-            Pendaftaran::create([
+        DB::transaction(function () use ($pendaftaranAsal, $poliTujuan, $jenisRadiologi) {
+            $baru = Pendaftaran::create([
                 'tgl_registrasi' => now(),
                 'no_rm' => $pendaftaranAsal->no_rm,
                 'id_poli' => $poliTujuan->id_poli,
@@ -1180,6 +1300,10 @@ class PoliController extends Controller
                 'jenis_pembayaran' => $pendaftaranAsal->jenis_pembayaran,
                 'status_periksa' => 'periksa',
             ]);
+
+            if ($poliTujuan->slug === 'radiologi') {
+                $this->simpanPermintaanRadiologi($baru, $jenisRadiologi);
+            }
         });
 
         Audit::catat(
@@ -1210,6 +1334,12 @@ class PoliController extends Controller
             'tujuan' => 'required|string|in:saraf,jantung,jiwa,radiologi',
         ]);
 
+        $jenisRadiologi = $this->jenisRadiologiDariRequest($request);
+
+        if ($validated['tujuan'] === 'radiologi' && $jenisRadiologi->isEmpty()) {
+            return response()->json(['success' => false, 'message' => 'Centang minimal satu pemeriksaan radiologi.'], 422);
+        }
+
         $noRm = $validated['no_rm'];
         $poliAsal = Poli::where('slug', 'obgyn')->firstOrFail();
         $pendaftaranAsal = Pendaftaran::where('no_rm', $noRm)->where('id_poli', $poliAsal->id_poli)->orderByDesc('id_pendaftaran')->firstOrFail();
@@ -1224,8 +1354,8 @@ class PoliController extends Controller
             return response()->json(['success' => false, 'message' => 'Pasien sudah terdaftar di poli tujuan hari ini.'], 422);
         }
 
-        DB::transaction(function () use ($pendaftaranAsal, $poliTujuan) {
-            Pendaftaran::create([
+        DB::transaction(function () use ($pendaftaranAsal, $poliTujuan, $jenisRadiologi) {
+            $baru = Pendaftaran::create([
                 'tgl_registrasi' => now(),
                 'no_rm' => $pendaftaranAsal->no_rm,
                 'id_poli' => $poliTujuan->id_poli,
@@ -1233,6 +1363,10 @@ class PoliController extends Controller
                 'jenis_pembayaran' => $pendaftaranAsal->jenis_pembayaran,
                 'status_periksa' => 'periksa',
             ]);
+
+            if ($poliTujuan->slug === 'radiologi') {
+                $this->simpanPermintaanRadiologi($baru, $jenisRadiologi);
+            }
         });
 
         Audit::catat(

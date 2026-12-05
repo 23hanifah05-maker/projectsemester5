@@ -105,7 +105,7 @@
                         <tr>
                             <th class="rk-col-no">No</th>
                             <th class="rk-col-tgl">Tgl. Kunjungan</th>
-                            <th>Riwayat Kunjungan</th>
+                            <th>Asal Rujukan</th>
                         </tr>
                     </thead>
                     <tbody id="rkBody"></tbody>
@@ -183,32 +183,32 @@
             <div class="rf-cols">
                 <div>
                     <div class="rf-item">
-                        <label for="rfNomor">Nomor Permintaan</label>
+                        <label for="rfNomor">Nomor Permintaan<span class="rf-req">*</span></label>
                         <input type="text" id="rfNomor" autocomplete="off">
                     </div>
                     <div class="rf-item">
-                        <label for="rfTanggal">Waktu Permintaan</label>
+                        <label for="rfTanggal">Waktu Permintaan<span class="rf-req">*</span></label>
                         <div class="rf-pair">
                             <input type="date" id="rfTanggal">
                             <input type="time" id="rfJam">
                         </div>
                     </div>
                     <div class="rf-item">
-                        <label for="rfDokter">Dokter Pengirim</label>
+                        <label for="rfDokter">Dokter Pengirim<span class="rf-req">*</span></label>
                         <input type="text" id="rfDokter" autocomplete="off">
                     </div>
                 </div>
 
                 <div>
                     <div class="rf-item">
-                        <label>Prioritas Pemeriksaan</label>
-                        <div class="rf-radios">
+                        <label>Prioritas Pemeriksaan<span class="rf-req">*</span></label>
+                        <div class="rf-radios" id="rfGrupPrioritas">
                             <label class="rf-radio"><input type="radio" name="rfPrioritas" value="Cito"> Cito</label>
                             <label class="rf-radio"><input type="radio" name="rfPrioritas" value="Non-Cito"> Non-Cito</label>
                         </div>
                     </div>
                     <div class="rf-item">
-                        <label for="rfDiagnosis">Diagnosis Masuk</label>
+                        <label for="rfDiagnosis">Diagnosis Masuk<span class="rf-req">*</span></label>
                         <input type="text" id="rfDiagnosis" list="rfDaftarDiagnosis" placeholder="Cari diagnosis..." autocomplete="off">
                         <datalist id="rfDaftarDiagnosis">
                             <option value="Pneumonia">
@@ -221,8 +221,8 @@
                         </datalist>
                     </div>
                     <div class="rf-item">
-                        <label>Status Alergi</label>
-                        <div class="rf-radios">
+                        <label>Status Alergi<span class="rf-req">*</span></label>
+                        <div class="rf-radios" id="rfGrupAlergi">
                             <label class="rf-check"><input type="checkbox" name="rfAlergi" value="Ya"> Ya</label>
                             <label class="rf-check"><input type="checkbox" name="rfAlergi" value="Tidak"> Tidak</label>
                         </div>
@@ -239,7 +239,7 @@
 
         <div class="rf-inner" id="rfStep2" style="display:none">
 
-            <div class="rf-group-title">Scan Hasil</div>
+            <div class="rf-group-title">Scan Hasil<span class="rf-req">*</span></div>
             <div class="rf-upload">
                 <div class="rf-upload-bar">
                     <div class="rf-upload-tools">
@@ -259,12 +259,64 @@
                 <input type="file" id="rfFileBanyak" accept="image/*,.pdf" multiple hidden>
             </div>
 
-            <div class="rf-group-title" style="margin-top:18px">Interpretasi Radiologi</div>
+            <div class="rf-group-title" style="margin-top:18px">Interpretasi Radiologi<span class="rf-req">*</span></div>
             <textarea class="rf-textarea" id="rfInterpretasi" placeholder="Masukkan hasil pemeriksaan radiologi di sini"></textarea>
 
             <div class="rf-actions rf-actions-between">
                 <button type="button" class="rf-btn rf-btn-ghost" id="rfBtnSebelumnya">Sebelumnya</button>
                 <button type="button" class="rf-btn rf-btn-primary" id="rfBtnSimpan">Simpan</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="viewHasil" style="display:none">
+
+    <button type="button" class="rp-back" id="hsBtnKembali" title="Kembali ke riwayat kunjungan">
+        <i class="fa-solid fa-arrow-left"></i>
+    </button>
+
+    <div class="rf-box">
+        <div class="rf-box-title">Data Pasien</div>
+        <div class="rf-pasien">
+            <div class="rf-field"><label for="hs-no-rm">No RM</label><input type="text" id="hs-no-rm" readonly></div>
+            <div class="rf-field"><label for="hs-ttl">Tempat, Tgl Lahir</label><input type="text" id="hs-ttl" readonly></div>
+            <div class="rf-field"><label for="hs-nama">Nama</label><input type="text" id="hs-nama" readonly></div>
+            <div class="rf-field"><label for="hs-umur">Umur</label><input type="text" id="hs-umur" readonly></div>
+            <div class="rf-field"><label for="hs-jk">Jenis Kelamin</label><input type="text" id="hs-jk" readonly></div>
+            <div class="rf-field"><label for="hs-hp">No Hp</label><input type="text" id="hs-hp" readonly></div>
+        </div>
+    </div>
+
+    <div class="rf-box">
+        <div class="rf-box-title">Hasil Radiologi</div>
+
+        <div class="rf-inner hs-inner">
+
+            <div class="hs-kosong" id="hsKosong" style="display:none">
+                Belum ada hasil radiologi untuk kunjungan ini.
+            </div>
+
+            <div id="hsIsi">
+                <div class="rf-group-title">Permintaan Pemeriksaan</div>
+                <div class="hs-grid">
+                    <div class="hs-row"><span class="hs-label">Tgl. Kunjungan</span><span>:</span><span id="hsTgl"></span></div>
+                    <div class="hs-row"><span class="hs-label">Asal Rujukan</span><span>:</span><span id="hsAsal"></span></div>
+                    <div class="hs-row"><span class="hs-label">Nomor Permintaan</span><span>:</span><span id="hsNomor"></span></div>
+                    <div class="hs-row"><span class="hs-label">Waktu Permintaan</span><span>:</span><span id="hsWaktu"></span></div>
+                    <div class="hs-row"><span class="hs-label">Dokter Pengirim</span><span>:</span><span id="hsDokter"></span></div>
+                    <div class="hs-row"><span class="hs-label">Prioritas</span><span>:</span><span id="hsPrioritas"></span></div>
+                    <div class="hs-row"><span class="hs-label">Diagnosis Masuk</span><span>:</span><span id="hsDiagnosis"></span></div>
+                    <div class="hs-row"><span class="hs-label">Status Alergi</span><span>:</span><span id="hsAlergi"></span></div>
+                    <div class="hs-row"><span class="hs-label">Ceklist Periksa</span><span>:</span><span id="hsCeklist"></span></div>
+                    <div class="hs-row"><span class="hs-label">Jenis Pemeriksaan</span><span>:</span><span id="hsJenis"></span></div>
+                </div>
+
+                <div class="rf-group-title" style="margin-top:18px">Scan Hasil</div>
+                <div class="hs-thumbs" id="hsScan"></div>
+
+                <div class="rf-group-title" style="margin-top:18px">Interpretasi Radiologi</div>
+                <div class="hs-interpretasi" id="hsInterpretasi"></div>
             </div>
         </div>
     </div>
@@ -360,6 +412,28 @@
             toast('Lengkapi Ceklist Periksa Radiologi dan Jenis Pemeriksaan.', 'gagal');
             return false;
         }
+
+        // Semua isian permintaan wajib diisi
+        const wajib = [
+            ['rfNomor', 'Nomor Permintaan', $('rfNomor').value.trim() !== ''],
+            ['rfTanggal', 'Tanggal Permintaan', $('rfTanggal').value !== ''],
+            ['rfJam', 'Jam Permintaan', $('rfJam').value !== ''],
+            ['rfDokter', 'Dokter Pengirim', $('rfDokter').value.trim() !== ''],
+            ['rfGrupPrioritas', 'Prioritas Pemeriksaan', !!step1.querySelector('input[name="rfPrioritas"]:checked')],
+            ['rfDiagnosis', 'Diagnosis Masuk', $('rfDiagnosis').value.trim() !== ''],
+            ['rfGrupAlergi', 'Status Alergi', !!step1.querySelector('input[name="rfAlergi"]:checked')]
+        ];
+
+        const kurang = [];
+        wajib.forEach(function (w) {
+            tandaiError(w[0], !w[2]);
+            if (!w[2]) kurang.push(w[1]);
+        });
+
+        if (kurang.length) {
+            toast('Lengkapi: ' + kurang.join(', ') + '.', 'gagal');
+            return false;
+        }
         return true;
     }
 
@@ -441,6 +515,7 @@
             gambar: gambar
         });
         gambarFile();
+        tandaiError('rfDrop', false);
         return true;
     }
 
@@ -520,6 +595,16 @@
     step1.querySelectorAll('input[name="jenis"]').forEach(function (el) {
         el.addEventListener('change', function () { tandaiError('rfGrupJenis', false); });
     });
+    ['rfNomor', 'rfTanggal', 'rfJam', 'rfDokter', 'rfDiagnosis'].forEach(function (id) {
+        $(id).addEventListener('input', function () { tandaiError(id, false); });
+    });
+    step1.querySelectorAll('input[name="rfPrioritas"]').forEach(function (el) {
+        el.addEventListener('change', function () { tandaiError('rfGrupPrioritas', false); });
+    });
+    step1.querySelectorAll('input[name="rfAlergi"]').forEach(function (el) {
+        el.addEventListener('change', function () { tandaiError('rfGrupAlergi', false); });
+    });
+    $('rfInterpretasi').addEventListener('input', function () { tandaiError('rfInterpretasi', false); });
 
     // ---------- Navigasi ----------
     stepper.querySelectorAll('[data-goto]').forEach(function (btn) {
@@ -543,8 +628,9 @@
         step1.querySelectorAll('input[type="checkbox"], input[type="radio"]').forEach(function (el) { el.checked = false; });
         lainnyaTeks.disabled = true;
         lainnyaTeks.value = '';
-        tandaiError('rfGrupCeklist', false);
-        tandaiError('rfGrupJenis', false);
+        ['rfGrupCeklist', 'rfGrupJenis', 'rfNomor', 'rfTanggal', 'rfJam', 'rfDokter',
+         'rfGrupPrioritas', 'rfDiagnosis', 'rfGrupAlergi', 'rfDrop', 'rfInterpretasi'
+        ].forEach(function (id) { tandaiError(id, false); });
 
         const sekarang = new Date();
         $('rfNomor').value = '';
@@ -560,8 +646,17 @@
     $('rfBtnSimpan').addEventListener('click', async function () {
         if (!validasiLangkah1()) { keLangkah(1); return; }
 
-        if (berkas.length === 0 && $('rfInterpretasi').value.trim() === '') {
-            toast('Unggah scan hasil atau isi interpretasi radiologi.', 'gagal');
+        // Hasil wajib lengkap: scan hasil DAN interpretasi
+        const adaScan = berkas.length > 0;
+        const adaInterpretasi = $('rfInterpretasi').value.trim() !== '';
+        tandaiError('rfDrop', !adaScan);
+        tandaiError('rfInterpretasi', !adaInterpretasi);
+
+        if (!adaScan || !adaInterpretasi) {
+            const kurang = [];
+            if (!adaScan) kurang.push('Scan Hasil');
+            if (!adaInterpretasi) kurang.push('Interpretasi Radiologi');
+            toast('Hasil belum lengkap: ' + kurang.join(' dan ') + ' wajib diisi.', 'gagal');
             return;
         }
 
