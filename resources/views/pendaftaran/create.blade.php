@@ -248,50 +248,33 @@
                                   required>{{ old('alamat') }}</textarea>
                     </div>
 
+                    {{-- WILAYAH: urutan Provinsi, Kabupaten, Kecamatan, Kelurahan --}}
                     <div class="row">
                         <label></label>
                         <div class="split-2">
-                            <input type="text" name="kelurahan"
-                                   value="{{ old('kelurahan') }}"
-                                   placeholder="Kelurahan" maxlength="100" required>
-                            <input type="text" name="kecamatan"
-                                   value="{{ old('kecamatan') }}"
-                                   placeholder="Kecamatan" required>
+                            <select name="provinsi" id="provinsi"
+                                    data-terpilih="{{ old('provinsi', 'JAWA TIMUR') }}" required>
+                                <option value="">Provinsi</option>
+                            </select>
+                            <select name="kabupaten" id="kabupaten"
+                                    data-terpilih="{{ old('kabupaten', 'KABUPATEN NGAWI') }}" required>
+                                <option value="">Kabupaten/Kota</option>
+                            </select>
                         </div>
                     </div>
 
                     <div class="row">
                         <label></label>
                         <div class="split-2">
-                            <input type="text" name="kabupaten" id="kabupaten"
-                                   list="daftarKabupaten"
-                                   value="{{ old('kabupaten', 'Ngawi') }}"
-                                   placeholder="Kabupaten" required>
-                            <input type="text" name="provinsi"
-                                   value="{{ old('provinsi', 'Jawa Timur') }}"
-                                   placeholder="Provinsi">
+                            <select name="kecamatan" id="kecamatan"
+                                    data-terpilih="{{ old('kecamatan') }}" required>
+                                <option value="">Kecamatan</option>
+                            </select>
+                            <select name="kelurahan" id="kelurahan"
+                                    data-terpilih="{{ old('kelurahan') }}" required>
+                                <option value="">Kelurahan</option>
+                            </select>
                         </div>
-                        <datalist id="daftarKabupaten">
-                            <option value="Bangkalan"><option value="Banyuwangi">
-                            <option value="Blitar"><option value="Bojonegoro">
-                            <option value="Bondowoso"><option value="Gresik">
-                            <option value="Jember"><option value="Jombang">
-                            <option value="Kediri"><option value="Lamongan">
-                            <option value="Lumajang"><option value="Madiun">
-                            <option value="Magetan"><option value="Malang">
-                            <option value="Mojokerto"><option value="Nganjuk">
-                            <option value="Ngawi"><option value="Pacitan">
-                            <option value="Pamekasan"><option value="Pasuruan">
-                            <option value="Ponorogo"><option value="Probolinggo">
-                            <option value="Sampang"><option value="Sidoarjo">
-                            <option value="Situbondo"><option value="Sumenep">
-                            <option value="Trenggalek"><option value="Tuban">
-                            <option value="Tulungagung"><option value="Kota Batu">
-                            <option value="Kota Blitar"><option value="Kota Kediri">
-                            <option value="Kota Madiun"><option value="Kota Malang">
-                            <option value="Kota Mojokerto"><option value="Kota Pasuruan">
-                            <option value="Kota Probolinggo"><option value="Kota Surabaya">
-                        </datalist>
                     </div>
 
                     <div class="row">
@@ -768,5 +751,108 @@ document.addEventListener('DOMContentLoaded', function () {
         }, 0);
     });
 });
+</script>
+
+<script>
+/* =========================================================
+   DROPDOWN WILAYAH BERJENJANG (langsung dari API)
+   ========================================================= */
+(function () {
+    const API = 'https://api.kodewilayah.web.id';
+    const urutan = ['provinsi', 'kabupaten', 'kecamatan', 'kelurahan'];
+    const endpoint = {
+        provinsi: () => `${API}/provinces`,
+        kabupaten: id => `${API}/regencies/${id}`,
+        kecamatan: id => `${API}/districts/${id}`,
+        kelurahan: id => `${API}/villages/${id}`,
+    };
+    const label = {
+        provinsi: 'Provinsi',
+        kabupaten: 'Kabupaten/Kota',
+        kecamatan: 'Kecamatan',
+        kelurahan: 'Kelurahan',
+    };
+    const sel = Object.fromEntries(
+        urutan.map(n => [n, document.getElementById(n)])
+    );
+    const cache = new Map();
+
+    const idDari = s => s.selectedOptions[0]?.dataset.id || null;
+    const tandai = s => s.classList.toggle('kosong', s.value === '');
+
+    // Samakan penulisan, mis. "KABUPATEN NGAWI" dan "Ngawi"
+    const polos = t => String(t || '').trim().toLowerCase();
+    const tanpaKab = t => polos(t).replace(/^kabupaten\s+/, '');
+
+    async function ambil(url) {
+        if (cache.has(url)) return cache.get(url);
+
+        const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+
+        const json = await res.json();
+        const data = json.success ? json.data : [];
+        cache.set(url, data);
+        return data;
+    }
+
+    async function muat(nama, parentId, terpilih = null) {
+        const s = sel[nama];
+
+        s.innerHTML = `<option value="">${label[nama]}</option>`;
+        tandai(s);
+
+        if (nama !== 'provinsi' && !parentId) return;
+
+        try {
+            const data = await ambil(endpoint[nama](parentId));
+
+            data.forEach(d => {
+                const opt = new Option(d.name, d.name);
+                opt.dataset.id = String(d.code);
+                s.add(opt);
+            });
+
+            if (terpilih) {
+                const opsi = Array.from(s.options);
+                const cocok =
+                    opsi.find(o => polos(o.value) === polos(terpilih)) ||
+                    opsi.find(o => o.value && tanpaKab(o.value) === tanpaKab(terpilih));
+
+                if (cocok) cocok.selected = true;
+            }
+
+            tandai(s);
+        } catch (err) {
+            console.error('Gagal memuat data wilayah:', err);
+        }
+    }
+
+    function kosongkanSetelah(nama) {
+        urutan.slice(urutan.indexOf(nama) + 1).forEach(n => muat(n, null));
+    }
+
+    urutan.slice(0, 3).forEach((nama, i) => {
+        sel[nama].addEventListener('change', async () => {
+            kosongkanSetelah(nama);
+            await muat(urutan[i + 1], idDari(sel[nama]));
+        });
+    });
+
+    async function inisialisasi() {
+        let id = null;
+        for (const n of urutan) {
+            await muat(n, id, sel[n].dataset.terpilih);
+            id = idDari(sel[n]);
+        }
+    }
+
+    inisialisasi();
+
+    // Tombol Reset: muat ulang nilai awal (Jawa Timur, Kabupaten Ngawi)
+    document.getElementById('formPendaftaran').addEventListener('reset', function () {
+        setTimeout(inisialisasi, 50);
+    });
+})();
 </script>
 @endsection

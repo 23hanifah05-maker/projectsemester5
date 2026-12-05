@@ -12,6 +12,7 @@ use App\Http\Controllers\TtvController;
 use App\Http\Controllers\AssesmenController;
 use App\Http\Controllers\ClinicalPathwayController;
 use App\Http\Controllers\ResumeMedisSementaraController;
+use App\Http\Controllers\WilayahController;
 
 /*
 |--------------------------------------------------------------------------
@@ -89,6 +90,16 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
             Route::delete('/{id}', [PendaftaranController::class, 'destroy'])->name('destroy');
             Route::get('/{id}/tambah', [PendaftaranController::class, 'tambah'])->name('tambah');
         });
+
+
+    // ------------------------------------------------------------------
+    // Data Wilayah (dropdown alamat di form Pendaftaran): pmik (+ admin)
+    // ------------------------------------------------------------------
+    Route::middleware('role:pmik')->group(function () {
+
+        Route::get('/wilayah', [WilayahController::class, 'index'])
+            ->name('wilayah.index');
+    });
 
 
     // ------------------------------------------------------------------
