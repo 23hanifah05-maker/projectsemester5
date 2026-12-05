@@ -102,12 +102,30 @@
             margin-top: 16px;
         }
 
-        /* Cetak di kiri, Simpan di kanan, satu baris (di bawah Resep Obat) */
+        /* Cetak di kiri, Rujuk + Simpan di kanan, satu baris (di bawah Resep Obat) */
         .ob-plan-aksi {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 10px;
+        }
+
+        .ob-plan-kanan {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Tombol Rujuk di samping Simpan (bawah SOAP) */
+        .ob-btn-rujuk-atas {
+            background: #fff;
+            color: #b81d24;
+            border: 1px solid #b81d24;
+        }
+
+        .ob-btn-rujuk-atas:hover {
+            background: #b81d24;
+            color: #fff;
         }
 
         .ob-btn-simpan:disabled {
@@ -1117,7 +1135,7 @@
                                 >{{ old($soapKolom[$name][$i] ?? '', $soapKolom[$name][$i] ? ($assesmen->{$soapKolom[$name][$i]} ?? '') : '') }}</textarea>
                             </div>
 
-                            {{-- Tombol Cetak (kiri) dan Simpan (kanan) tepat di bawah kolom Resep Obat --}}
+                            {{-- Tombol Cetak (kiri) dan Rujuk + Simpan (kanan) tepat di bawah kolom Resep Obat --}}
                             @if ($kode === 'P' && $label === 'Resep Obat')
                                 <div class="ob-sf">
                                     <label>&nbsp;</label>
@@ -1130,15 +1148,27 @@
                                             <i class="fa-solid fa-print"></i> Cetak
                                         </button>
 
-                                        @if ($bolehSimpan)
-                                            <button
-                                                type="button"
-                                                class="ob-btn ob-btn-simpan"
-                                                onclick="simpanKunjunganBaru()"
-                                            >
-                                                <i class="fa-solid fa-floppy-disk"></i> Simpan
-                                            </button>
-                                        @endif
+                                        <div class="ob-plan-kanan">
+                                            @if ($bolehRujuk)
+                                                <button
+                                                    type="button"
+                                                    class="ob-btn ob-btn-rujuk-atas"
+                                                    onclick="rujukPasien()"
+                                                >
+                                                    <i class="fa-solid fa-right-from-bracket"></i> Rujuk
+                                                </button>
+                                            @endif
+
+                                            @if ($bolehSimpan)
+                                                <button
+                                                    type="button"
+                                                    class="ob-btn ob-btn-simpan"
+                                                    onclick="simpanKunjunganBaru()"
+                                                >
+                                                    <i class="fa-solid fa-floppy-disk"></i> Simpan
+                                                </button>
+                                            @endif
+                                        </div>
                                     </div>
                                 </div>
                             @endif
@@ -1235,17 +1265,8 @@
             </div>
         </div>
 
+        {{-- Bawah: hanya Simpan (Rujuk sudah pindah ke samping Simpan di bawah SOAP) --}}
         <div class="ob-actions">
-            @if($bolehRujuk)
-            <button
-                type="button"
-                class="ob-btn ob-btn-reset ob-btn-rujuk"
-                onclick="rujukPasien()"
-            >
-                <i class="fa-solid fa-right-from-bracket"></i> Rujuk
-            </button>
-            @endif
-
             @if($bolehSimpan)
             <button
                 type="button"

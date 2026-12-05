@@ -7,6 +7,9 @@
 @section('header-title', 'Poli Jiwa')
 
 @section('extra-css')
+    <link rel="stylesheet" href="{{ asset('css/pendaftaran.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/pendaftaran-modal.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/general-consent.css') }}">
     <link rel="stylesheet" href="{{ asset('css/jiwa-kunjungan-baru.css') }}?v={{ @filemtime(public_path('css/jiwa-kunjungan-baru.css')) }}">
 
     <style>
@@ -31,6 +34,13 @@
         .kb-aksi-hapus { border: 0; background: transparent; color: #c8102e; cursor: pointer; }
 
         .kb-btn:disabled { opacity: .6; cursor: not-allowed; }
+
+        /* ===== Tombol Cetak (kiri) dan Rujuk + Simpan (kanan) di bawah Resep Obat ===== */
+        .kb-plan-aksi { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+        .kb-plan-kanan { display: flex; align-items: center; gap: 10px; }
+
+        /* ===== Tab terkunci & General Consent ===== */
+        .kb-tab.terkunci { opacity: .5; cursor: not-allowed; }
 
         /* ===== Tab Radiologi: hanya untuk dilihat (tampilan sama dengan Poli Obgyn / Syaraf) ===== */
         .rd-card { background: #fff; border: 1px solid #e5e5e5; border-radius: 10px; padding: 18px 20px; }
@@ -85,7 +95,7 @@
         // =========================================================
         // DATA DARI CONTROLLER
         //   $pasien, $id_pendaftaran, $ttv, $assesmen, $radiologi,
-        //   $diagnosisTersimpan, $tindakanTersimpan
+        //   $diagnosisTersimpan, $tindakanTersimpan, $generalConsent
         // (variabel yang tidak dikirim dianggap kosong)
         // =========================================================
         $pasien             = $pasien ?? null;
@@ -113,6 +123,23 @@
 
         // URL route (null bila route belum dibuat, supaya halaman tidak error)
         $rute = fn ($nama, $param = []) => \Illuminate\Support\Facades\Route::has($nama) ? route($nama, $param) : null;
+
+        // ===== GENERAL CONSENT (Resume Medis terkunci sampai terisi) =====
+        $generalConsent = $generalConsent ?? (
+            ($id_pendaftaran && class_exists(\App\Models\GeneralConsent::class))
+                ? \App\Models\GeneralConsent::where('id_pendaftaran', $id_pendaftaran)->first()
+                : null
+        );
+        $sudahConsent = !empty($generalConsent);
+
+        $gcData = [
+            'norm' => $noRm ?? '',
+            'nama' => $namaPasien === '-' ? '' : $namaPasien,
+            'ttl'  => (data_get($pasien, 'tempat_lahir') ?? '-') . ', ' . $tglLahirTampil,
+            'umur' => $umurTampil,
+            'jk'   => $jenisKelamin,
+            'hp'   => data_get($pasien, 'no_hp') ?? '-',
+        ];
 
         // ===== RESUME MEDIS SEMENTARA (disimpan di session, belum database) =====
         $poliKey    = 'jiwa';
@@ -262,7 +289,8 @@
         <div class="kb-tabs" role="tablist">
             <button type="button" class="kb-tab aktif" data-tab="assesmen" role="tab"><i class="fa-solid fa-file-pen"></i> Assesment</button>
             <button type="button" class="kb-tab" data-tab="radiologi" role="tab"><i class="fa-solid fa-x-ray"></i> Radiologi</button>
-            <button type="button" class="kb-tab" data-tab="resume" role="tab"><i class="fa-solid fa-file-lines"></i> Resume Medis</button>
+            <button type="button" class="kb-tab" data-tab="consent" id="tabConsentBtn" role="tab"><i class="fa-solid fa-file-signature"></i> <span id="tabConsentLabel">{{ $sudahConsent ? '✔ ' : '' }}General Consent</span></button>
+            <button type="button" class="kb-tab {{ $sudahConsent ? '' : 'terkunci' }}" data-tab="resume" id="tabResumeBtn" role="tab"><i class="fa-solid fa-file-lines"></i> Resume Medis</button>
         </div>
 
         {{-- Simpan dan Rujuk dikirim lewat JavaScript (JSON), sama seperti Obgyn / Syaraf --}}
@@ -316,12 +344,29 @@
 
                         <div class="kb-row">
                             <label for="p_resep_obat">Resep Obat</label>
-                            <div>
-                                <textarea class="kb-input" rows="3" id="p_resep_obat" name="p_resep_obat" data-kolom="resep_obat" placeholder="Resep obat..." {{ $ro($bisaAP) }}>{{ $isiSoap('p_resep_obat') }}</textarea>
-                                <button type="button" onclick="cetakResep()"
-                                        style="margin-top:10px;display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border:1px solid #ccc;border-radius:6px;background:#f2f2f2;color:#222;font:inherit;font-size:14px;cursor:pointer">
+                            <textarea class="kb-input" rows="3" id="p_resep_obat" name="p_resep_obat" data-kolom="resep_obat" placeholder="Resep obat..." {{ $ro($bisaAP) }}>{{ $isiSoap('p_resep_obat') }}</textarea>
+                        </div>
+
+                        {{-- Cetak (kiri) | Rujuk + Simpan (kanan), tepat di bawah Resep Obat --}}
+                        <div class="kb-row">
+                            <label>&nbsp;</label>
+                            <div class="kb-plan-aksi">
+                                <button type="button" class="kb-btn" onclick="cetakResep()">
                                     <i class="fa-solid fa-print"></i> Cetak
                                 </button>
+
+                                <div class="kb-plan-kanan">
+                                    @if ($bisaRujuk)
+                                        <button type="button" class="kb-btn" onclick="rujukPasien()">
+                                            <i class="fa-solid fa-right-from-bracket"></i> Rujuk
+                                        </button>
+                                    @endif
+                                    @if ($bisaSimpan)
+                                        <button type="button" class="kb-btn simpan" onclick="simpanKunjunganBaru()">
+                                            <i class="fa-solid fa-floppy-disk"></i> Simpan
+                                        </button>
+                                    @endif
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -365,14 +410,10 @@
                     </div>
                 </div>
 
+                {{-- Bawah: hanya Simpan (Rujuk sudah pindah ke bawah SOAP) --}}
                 <div class="kb-aksi">
                     @if ($bisaSimpan)
                         <button type="button" class="kb-btn simpan" onclick="simpanKunjunganBaru()"><i class="fa-solid fa-floppy-disk"></i> Simpan</button>
-                    @endif
-                    @if ($bisaRujuk)
-                        <button type="button" class="kb-btn" onclick="rujukPasien()">
-                            <i class="fa-solid fa-right-from-bracket"></i> Rujuk
-                        </button>
                     @endif
                 </div>
             </div>
@@ -422,6 +463,31 @@
                     <textarea class="rd-hasil" rows="5" readonly placeholder="Belum ada hasil pemeriksaan radiologi.">{{ $radHasil }}</textarea>
                 </div>
             </div>
+        </div>
+
+        {{-- ===== TAB GENERAL CONSENT (formulir langsung tampil, sama dengan Obgyn / Syaraf) ===== --}}
+        <div class="kb-pane" id="tab-consent">
+            <script>
+                window.GC_URL_SIMPAN     = @json($rute('poli.jiwa.general-consent.simpan'));
+                window.GC_CSRF           = @json(csrf_token());
+                window.GC_ID_PENDAFTARAN = @json($id_pendaftaran);
+                window.GC_DATA_PASIEN    = @json($gcData);
+                window.GC_SUDAH_ADA      = @json($sudahConsent);
+            </script>
+
+            <p id="gcStatusTeks" style="margin:0 0 10px;font-size:12px;">
+                @if ($sudahConsent)
+                    <span style="color:#198754;font-weight:600;">✔ Sudah diisi</span>
+                    @if (!empty($generalConsent->tanggal))
+                        pada {{ $generalConsent->tanggal }} pukul {{ $generalConsent->jam ?? '-' }}
+                        oleh {{ $generalConsent->nama_penandatangan ?? '-' }}.
+                    @else
+                        pada kunjungan ini.
+                    @endif
+                @endif
+            </p>
+
+            @include('pendaftaran.partials.general-consent', ['inline' => true])
         </div>
 
         {{-- ===== TAB RESUME MEDIS (satu file untuk semua poli) ===== --}}
@@ -535,9 +601,35 @@
         const BOLEH_AP  = @json($bisaAP);
         const BOLEH_ICD = @json($bisaIcd);
 
+        // General Consent: Resume Medis terkunci sampai consent kunjungan ini tersimpan
+        let SUDAH_CONSENT = @json($sudahConsent);
+
+        // Dipanggil formulir General Consent setelah berhasil tersimpan di server
+        window.gcSetelahSimpan = function () {
+            SUDAH_CONSENT = true;
+            window.GC_SUDAH_ADA = true;
+
+            document.getElementById('tabResumeBtn')?.classList.remove('terkunci');
+
+            const label = document.getElementById('tabConsentLabel');
+            if (label) label.textContent = '✔ General Consent';
+
+            const status = document.getElementById('gcStatusTeks');
+            if (status) status.innerHTML = '<span style="color:#198754;font-weight:600;">✔ Sudah diisi</span> pada kunjungan ini.';
+
+            // Consent tersimpan: Resume Medis langsung terbuka
+            document.getElementById('tabResumeBtn')?.click();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
         // ----- Pindah tab -----
         document.querySelectorAll('.kb-tab').forEach(function (tab) {
             tab.addEventListener('click', function () {
+                if (tab.dataset.tab === 'resume' && !SUDAH_CONSENT) {
+                    alert('Isi General Consent terlebih dahulu sebelum membuka Resume Medis.');
+                    return;
+                }
+
                 document.querySelectorAll('.kb-tab').forEach(function (t) { t.classList.remove('aktif'); });
                 document.querySelectorAll('.kb-pane').forEach(function (p) { p.classList.remove('aktif'); });
                 tab.classList.add('aktif');
@@ -890,6 +982,7 @@
                 return;
             }
 
+            // Semua tombol Simpan (di bawah SOAP dan di bawah Kode ICD) ikut dinonaktifkan
             const tombol = document.querySelectorAll('[onclick="simpanKunjunganBaru()"]');
             tombol.forEach(function (b) {
                 b.disabled = true;
