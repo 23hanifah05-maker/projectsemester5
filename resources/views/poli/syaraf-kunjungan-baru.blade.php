@@ -322,7 +322,7 @@
             margin-top: 8px;
         }
 
-        /* Cetak di kiri, Simpan di kanan, satu baris */
+        /* Cetak di kiri; Rujuk dan Simpan di kanan, satu baris */
         .kb-soap-box .kb-plan-aksi {
             display: flex;
             align-items: center;
@@ -916,11 +916,19 @@
                                         <i class="fa-solid fa-print"></i> Cetak
                                     </button>
 
-                                    @if ($bolehSimpan)
-                                        <button type="button" class="kb-btn kb-btn-simpan" onclick="simpanKunjunganBaru()">
-                                            <i class="fa-solid fa-floppy-disk"></i> Simpan
-                                        </button>
-                                    @endif
+                                    <div class="kb-plan-kanan">
+                                        @if ($bolehRujuk)
+                                            <button type="button" class="kb-btn kb-btn-rujuk" onclick="rujukPasien()">
+                                                <i class="fa-solid fa-right-from-bracket"></i> Rujuk
+                                            </button>
+                                        @endif
+
+                                        @if ($bolehSimpan)
+                                            <button type="button" class="kb-btn kb-btn-simpan" onclick="simpanKunjunganBaru()">
+                                                <i class="fa-solid fa-floppy-disk"></i> Simpan
+                                            </button>
+                                        @endif
+                                    </div>
                                 </div>
                             </div>
                         @endif
@@ -987,11 +995,6 @@
         </div>
 
         <div class="kb-actions">
-            @if ($bolehRujuk)
-                <button type="button" class="kb-btn kb-btn-rujuk" onclick="rujukPasien()">
-                    <i class="fa-solid fa-right-from-bracket"></i> Rujuk
-                </button>
-            @endif
             @if ($bolehSimpan)
                 <button type="button" class="kb-btn kb-btn-simpan" onclick="simpanKunjunganBaru()">
                     <i class="fa-solid fa-floppy-disk"></i> Simpan

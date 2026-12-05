@@ -11,82 +11,6 @@
     <link rel="stylesheet" href="{{ asset('css/pendaftaran-modal.css') }}">
     <link rel="stylesheet" href="{{ asset('css/general-consent.css') }}">
     <link rel="stylesheet" href="{{ asset('css/jiwa-kunjungan-baru.css') }}?v={{ @filemtime(public_path('css/jiwa-kunjungan-baru.css')) }}">
-
-    <style>
-        /* ===== Kode ICD: pencarian dari database (sama seperti Poli Syaraf / Obgyn) ===== */
-        .kb-search-box { position: relative; flex: 1; min-width: 0; }
-        .kb-search-box .kb-icd-input { width: 100%; box-sizing: border-box; }
-        .kb-centang { cursor: pointer; }
-
-        .kb-dropdown {
-            position: fixed; z-index: 5000; display: none; max-height: 260px; overflow-y: auto;
-            background: #fff; border: 1px solid #d6d6d6; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.15);
-        }
-        .kb-dropdown-item { padding: 8px 12px; font-size: 12px; line-height: 1.4; cursor: pointer; border-bottom: 1px solid #f0f0f0; }
-        .kb-dropdown-item:last-child { border-bottom: 0; }
-        .kb-dropdown-item:hover { background: #fdf1f2; }
-        .kb-dropdown-item.kb-dropdown-empty { color: #777; cursor: default; }
-        .kb-dropdown-item.kb-dropdown-empty:hover { background: #fff; }
-
-        .kb-diagnosa-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
-        .kb-diagnosa-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid #e5e5e5; border-radius: 6px; background: #fff; font-size: 12px; }
-        .kb-badge-utama { margin-left: 8px; padding: 2px 8px; border-radius: 10px; background: #fdf1f2; color: #c8102e; font-size: 10px; font-weight: 600; }
-        .kb-aksi-hapus { border: 0; background: transparent; color: #c8102e; cursor: pointer; }
-
-        .kb-btn:disabled { opacity: .6; cursor: not-allowed; }
-
-        /* ===== Tombol Cetak (kiri) dan Rujuk + Simpan (kanan) di bawah Resep Obat ===== */
-        .kb-plan-aksi { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
-        .kb-plan-kanan { display: flex; align-items: center; gap: 10px; }
-
-        /* ===== Tab terkunci & General Consent ===== */
-        .kb-tab.terkunci { opacity: .5; cursor: not-allowed; }
-
-        /* ===== Tab Radiologi: hanya untuk dilihat (tampilan sama dengan Poli Obgyn / Syaraf) ===== */
-        .rd-card { background: #fff; border: 1px solid #e5e5e5; border-radius: 10px; padding: 18px 20px; }
-        .rd-title { margin-bottom: 4px; font-size: 15px; font-weight: 700; color: #c8102e; }
-        .rd-note { margin-bottom: 14px; font-size: 12px; color: #777; }
-        .rd-sub { margin: 18px 0 8px; font-size: 13px; font-weight: 700; color: #222; }
-        .rd-sub-first { margin-top: 0; }
-        .rd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 20px; }
-        .rd-item { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: default; }
-        .rd-item input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: #c8102e; opacity: 1; cursor: default; }
-        .rd-lainnya input[type=text] { flex: 1; min-width: 0; padding: 6px 10px; border: 1px solid #ccc; border-radius: 6px; background: #f7f7f7; color: #333; font: inherit; font-size: 13px; }
-        .rd-upload { padding: 22px; border: 1px solid #ccc; border-radius: 8px; text-align: center; color: #777; font-size: 13px; }
-        .rd-scan-img { display: block; max-width: 100%; max-height: 320px; margin: 0 auto 10px; border-radius: 6px; }
-        .rd-scan-link { color: #c8102e; font-weight: 600; text-decoration: none; }
-        .rd-scan-link:hover { text-decoration: underline; }
-        .rd-hasil { display: block; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; background: #f7f7f7; color: #333; font: inherit; font-size: 13px; resize: vertical; cursor: default; }
-        @media (max-width: 700px) { .rd-grid { grid-template-columns: 1fr; } }
-
-        /* ===== Form Rujukan (tampilan sama dengan Poli Obgyn / Syaraf) ===== */
-        #view-rujukan { display: none; }
-        body.mode-rujukan #view-rujukan { display: block; }
-        body.mode-rujukan .kb-wrap > :not(#view-rujukan) { display: none !important; }
-
-        .rj-box { margin-bottom: 14px; overflow: hidden; background: #fff; border: 1px solid #e5e5e5; border-radius: 10px; }
-        .rj-back { padding: 10px 14px; border-bottom: 1px solid #eee; }
-        .rj-back button { border: 0; background: transparent; color: #c8102e; font-size: 18px; cursor: pointer; }
-        .rj-title { padding: 10px 16px; background: #c8102e; color: #fff; font-size: 13px; font-weight: 700; }
-        .rj-body { padding: 16px; }
-        .rj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
-        .rj-grid-mt { margin-top: 18px; }
-        .rj-field { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 8px; font-size: 13px; }
-        .rj-field.rj-top { align-items: start; }
-        .rj-mb { margin-bottom: 12px; }
-        .rj-field label { font-weight: 600; }
-        .rj-field input, .rj-field select, .rj-field textarea { width: 100%; box-sizing: border-box; padding: 7px 10px; border: 1px solid #ccc; border-radius: 6px; background: #fff; font: inherit; font-size: 13px; }
-        .rj-field input[readonly] { background: #f4f4f4; }
-        .rj-field textarea { min-height: 110px; resize: vertical; }
-        .rj-cek-title { margin-bottom: 8px; font-size: 13px; font-weight: 700; }
-        .rj-cek-item { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; }
-        .rj-cek-item input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: #c8102e; }
-        .rj-cek-item input[type=text] { flex: 1; min-width: 0; max-width: 240px; padding: 5px 8px; border: 1px solid #ccc; border-radius: 6px; font: inherit; font-size: 12px; }
-        .rj-actions { display: flex; justify-content: flex-end; }
-        .rj-kirim { padding: 10px 26px; border: 0; border-radius: 6px; background: #c8102e; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
-        .rj-kirim:disabled { opacity: .6; cursor: not-allowed; }
-        @media (max-width: 800px) { .rj-grid, .rj-field { grid-template-columns: 1fr; } }
-    </style>
 @endsection
 
 @section('content')
@@ -221,7 +145,7 @@
         ];
         $boleh = ['S' => $bisaSO, 'O' => $bisaSO, 'A' => $bisaAP];
 
-        // Isian P (urutan sama dengan Poli Syaraf; Resep Obat ditaruh paling bawah)
+        // Isian P (urutan sama dengan Poli Jiwa / Syaraf; Resep Obat ditaruh paling bawah)
         $nonFarmakologis = [
             'p_tindakan_medis'    => 'Tindakan Medis',
             'p_konseling_edukasi' => 'Konseling Edukasi',
@@ -331,7 +255,7 @@
                     </div>
                 @endforeach
 
-                {{-- P (urutan & label disamakan dengan Poli Syaraf) --}}
+                {{-- P (urutan & label disamakan dengan Poli Jiwa / Syaraf) --}}
                 <div class="kb-soap" data-soap="P">
                     <div class="kb-badge">P</div>
                     <div class="kb-soap-card">
@@ -351,7 +275,7 @@
                         <div class="kb-row">
                             <label>&nbsp;</label>
                             <div class="kb-plan-aksi">
-                                <button type="button" class="kb-btn" onclick="cetakResep()">
+                                <button type="button" class="kb-btn kb-btn-netral" onclick="cetakResep()">
                                     <i class="fa-solid fa-print"></i> Cetak
                                 </button>
 
@@ -465,7 +389,7 @@
             </div>
         </div>
 
-        {{-- ===== TAB GENERAL CONSENT (formulir langsung tampil, sama dengan Obgyn / Syaraf) ===== --}}
+        {{-- ===== TAB GENERAL CONSENT (formulir langsung tampil, sama dengan Obgyn / Syaraf / Jiwa) ===== --}}
         <div class="kb-pane" id="tab-consent">
             <script>
                 window.GC_URL_SIMPAN     = @json($rute('poli.jiwa.general-consent.simpan'));

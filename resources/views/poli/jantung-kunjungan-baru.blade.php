@@ -7,76 +7,10 @@
 @section('header-title', 'Poli Jantung')
 
 @section('extra-css')
+    <link rel="stylesheet" href="{{ asset('css/pendaftaran.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/pendaftaran-modal.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/general-consent.css') }}">
     <link rel="stylesheet" href="{{ asset('css/jantung-kunjungan-baru.css') }}?v={{ @filemtime(public_path('css/jantung-kunjungan-baru.css')) }}">
-
-    <style>
-        /* ===== Kode ICD: pencarian dari database (sama seperti Poli Syaraf / Obgyn) ===== */
-        .kb-search-box { position: relative; flex: 1; min-width: 0; }
-        .kb-search-box .kb-icd-input { width: 100%; box-sizing: border-box; }
-        .kb-centang { cursor: pointer; }
-
-        .kb-dropdown {
-            position: fixed; z-index: 5000; display: none; max-height: 260px; overflow-y: auto;
-            background: #fff; border: 1px solid #d6d6d6; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.15);
-        }
-        .kb-dropdown-item { padding: 8px 12px; font-size: 12px; line-height: 1.4; cursor: pointer; border-bottom: 1px solid #f0f0f0; }
-        .kb-dropdown-item:last-child { border-bottom: 0; }
-        .kb-dropdown-item:hover { background: #fdf1f2; }
-        .kb-dropdown-item.kb-dropdown-empty { color: #777; cursor: default; }
-        .kb-dropdown-item.kb-dropdown-empty:hover { background: #fff; }
-
-        .kb-diagnosa-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
-        .kb-diagnosa-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid #e5e5e5; border-radius: 6px; background: #fff; font-size: 12px; }
-        .kb-badge-utama { margin-left: 8px; padding: 2px 8px; border-radius: 10px; background: #fdf1f2; color: #c8102e; font-size: 10px; font-weight: 600; }
-        .kb-aksi-hapus { border: 0; background: transparent; color: #c8102e; cursor: pointer; }
-
-        .kb-btn:disabled { opacity: .6; cursor: not-allowed; }
-
-        /* ===== Tab Radiologi: hanya untuk dilihat (tampilan sama dengan Poli Obgyn / Syaraf) ===== */
-        .rd-card { background: #fff; border: 1px solid #e5e5e5; border-radius: 10px; padding: 18px 20px; }
-        .rd-title { margin-bottom: 4px; font-size: 15px; font-weight: 700; color: #c8102e; }
-        .rd-note { margin-bottom: 14px; font-size: 12px; color: #777; }
-        .rd-sub { margin: 18px 0 8px; font-size: 13px; font-weight: 700; color: #222; }
-        .rd-sub-first { margin-top: 0; }
-        .rd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 20px; }
-        .rd-item { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: default; }
-        .rd-item input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: #c8102e; opacity: 1; cursor: default; }
-        .rd-lainnya input[type=text] { flex: 1; min-width: 0; padding: 6px 10px; border: 1px solid #ccc; border-radius: 6px; background: #f7f7f7; color: #333; font: inherit; font-size: 13px; }
-        .rd-upload { padding: 22px; border: 1px solid #ccc; border-radius: 8px; text-align: center; color: #777; font-size: 13px; }
-        .rd-scan-img { display: block; max-width: 100%; max-height: 320px; margin: 0 auto 10px; border-radius: 6px; }
-        .rd-scan-link { color: #c8102e; font-weight: 600; text-decoration: none; }
-        .rd-scan-link:hover { text-decoration: underline; }
-        .rd-hasil { display: block; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; background: #f7f7f7; color: #333; font: inherit; font-size: 13px; resize: vertical; cursor: default; }
-        @media (max-width: 700px) { .rd-grid { grid-template-columns: 1fr; } }
-
-        /* ===== Form Rujukan (tampilan sama dengan Poli Obgyn / Syaraf) ===== */
-        #view-rujukan { display: none; }
-        body.mode-rujukan #view-rujukan { display: block; }
-        body.mode-rujukan .kb-wrap > :not(#view-rujukan) { display: none !important; }
-
-        .rj-box { margin-bottom: 14px; overflow: hidden; background: #fff; border: 1px solid #e5e5e5; border-radius: 10px; }
-        .rj-back { padding: 10px 14px; border-bottom: 1px solid #eee; }
-        .rj-back button { border: 0; background: transparent; color: #c8102e; font-size: 18px; cursor: pointer; }
-        .rj-title { padding: 10px 16px; background: #c8102e; color: #fff; font-size: 13px; font-weight: 700; }
-        .rj-body { padding: 16px; }
-        .rj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
-        .rj-grid-mt { margin-top: 18px; }
-        .rj-field { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 8px; font-size: 13px; }
-        .rj-field.rj-top { align-items: start; }
-        .rj-mb { margin-bottom: 12px; }
-        .rj-field label { font-weight: 600; }
-        .rj-field input, .rj-field select, .rj-field textarea { width: 100%; box-sizing: border-box; padding: 7px 10px; border: 1px solid #ccc; border-radius: 6px; background: #fff; font: inherit; font-size: 13px; }
-        .rj-field input[readonly] { background: #f4f4f4; }
-        .rj-field textarea { min-height: 110px; resize: vertical; }
-        .rj-cek-title { margin-bottom: 8px; font-size: 13px; font-weight: 700; }
-        .rj-cek-item { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; }
-        .rj-cek-item input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: #c8102e; }
-        .rj-cek-item input[type=text] { flex: 1; min-width: 0; max-width: 240px; padding: 5px 8px; border: 1px solid #ccc; border-radius: 6px; font: inherit; font-size: 12px; }
-        .rj-actions { display: flex; justify-content: flex-end; }
-        .rj-kirim { padding: 10px 26px; border: 0; border-radius: 6px; background: #c8102e; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
-        .rj-kirim:disabled { opacity: .6; cursor: not-allowed; }
-        @media (max-width: 800px) { .rj-grid, .rj-field { grid-template-columns: 1fr; } }
-    </style>
 @endsection
 
 @section('content')
@@ -85,7 +19,7 @@
         // =========================================================
         // DATA DARI CONTROLLER
         //   $pasien, $id_pendaftaran, $ttv, $assesmen, $radiologi,
-        //   $diagnosisTersimpan, $tindakanTersimpan
+        //   $diagnosisTersimpan, $tindakanTersimpan, $generalConsent
         // (variabel yang tidak dikirim dianggap kosong)
         // =========================================================
         $pasien             = $pasien ?? null;
@@ -113,6 +47,23 @@
 
         // URL route (null bila route belum dibuat, supaya halaman tidak error)
         $rute = fn ($nama, $param = []) => \Illuminate\Support\Facades\Route::has($nama) ? route($nama, $param) : null;
+
+        // ===== GENERAL CONSENT (Resume Medis terkunci sampai terisi) =====
+        $generalConsent = $generalConsent ?? (
+            ($id_pendaftaran && class_exists(\App\Models\GeneralConsent::class))
+                ? \App\Models\GeneralConsent::where('id_pendaftaran', $id_pendaftaran)->first()
+                : null
+        );
+        $sudahConsent = !empty($generalConsent);
+
+        $gcData = [
+            'norm' => $noRm ?? '',
+            'nama' => $namaPasien === '-' ? '' : $namaPasien,
+            'ttl'  => (data_get($pasien, 'tempat_lahir') ?? '-') . ', ' . $tglLahirTampil,
+            'umur' => $umurTampil,
+            'jk'   => $jenisKelamin,
+            'hp'   => data_get($pasien, 'no_hp') ?? '-',
+        ];
 
         // ===== RESUME MEDIS SEMENTARA (disimpan di session, belum database) =====
         $poliKey    = 'jantung';
@@ -194,10 +145,11 @@
         ];
         $boleh = ['S' => $bisaSO, 'O' => $bisaSO, 'A' => $bisaAP];
 
+        // Isian P (urutan sama dengan Poli Jiwa / Syaraf; Resep Obat ditaruh paling bawah)
         $nonFarmakologis = [
-            'p_tindakan_medis'    => 'Tindakan medis',
-            'p_konseling_edukasi' => 'Konseling edukasi',
-            'p_rencana_lanjut'    => 'Rencana tindak lanjut',
+            'p_tindakan_medis'    => 'Tindakan Medis',
+            'p_konseling_edukasi' => 'Konseling Edukasi',
+            'p_rencana_lanjut'    => 'Rencana Tindak Lanjut',
             'p_diet'              => 'Diet',
         ];
 
@@ -261,7 +213,8 @@
         <div class="kb-tabs" role="tablist">
             <button type="button" class="kb-tab aktif" data-tab="assesmen" role="tab"><i class="fa-solid fa-file-pen"></i> Assesment</button>
             <button type="button" class="kb-tab" data-tab="radiologi" role="tab"><i class="fa-solid fa-x-ray"></i> Radiologi</button>
-            <button type="button" class="kb-tab" data-tab="resume" role="tab"><i class="fa-solid fa-file-lines"></i> Resume Medis</button>
+            <button type="button" class="kb-tab" data-tab="consent" id="tabConsentBtn" role="tab"><i class="fa-solid fa-file-signature"></i> <span id="tabConsentLabel">{{ $sudahConsent ? '✔ ' : '' }}General Consent</span></button>
+            <button type="button" class="kb-tab {{ $sudahConsent ? '' : 'terkunci' }}" data-tab="resume" id="tabResumeBtn" role="tab"><i class="fa-solid fa-file-lines"></i> Resume Medis</button>
         </div>
 
         {{-- Simpan dan Rujuk dikirim lewat JavaScript (JSON), sama seperti Obgyn / Syaraf --}}
@@ -302,25 +255,44 @@
                     </div>
                 @endforeach
 
-                {{-- P --}}
+                {{-- P (urutan & label disamakan dengan Poli Jiwa / Syaraf) --}}
                 <div class="kb-soap" data-soap="P">
                     <div class="kb-badge">P</div>
                     <div class="kb-soap-card">
-                        <div class="kb-row">
-                            <label for="p_resep_obat">1. Resep obat</label>
-                            <div class="kb-input-wrap">
-                                <textarea class="kb-input" rows="1" id="p_resep_obat" name="p_resep_obat" data-kolom="resep_obat" style="padding-right:90px" {{ $ro($bisaAP) }}>{{ $isiSoap('p_resep_obat') }}</textarea>
-                                <button type="button" class="kb-btn-cetak" onclick="cetakResep()"><i class="fa-solid fa-print"></i> Cetak</button>
-                            </div>
-                        </div>
-
-                        <div class="kb-grup-label">2. Non Farmakologis</div>
                         @foreach ($nonFarmakologis as $nama => $label)
-                            <div class="kb-row sub">
+                            <div class="kb-row">
                                 <label for="{{ $nama }}">{{ $label }}</label>
-                                <textarea class="kb-input" rows="1" id="{{ $nama }}" name="{{ $nama }}" data-kolom="{{ $kolomDb[$nama] }}" {{ $ro($bisaAP) }}>{{ $isiSoap($nama) }}</textarea>
+                                <textarea class="kb-input" rows="2" id="{{ $nama }}" name="{{ $nama }}" data-kolom="{{ $kolomDb[$nama] }}" placeholder="{{ ucfirst(strtolower($label)) }}..." {{ $ro($bisaAP) }}>{{ $isiSoap($nama) }}</textarea>
                             </div>
                         @endforeach
+
+                        <div class="kb-row">
+                            <label for="p_resep_obat">Resep Obat</label>
+                            <textarea class="kb-input" rows="3" id="p_resep_obat" name="p_resep_obat" data-kolom="resep_obat" placeholder="Resep obat..." {{ $ro($bisaAP) }}>{{ $isiSoap('p_resep_obat') }}</textarea>
+                        </div>
+
+                        {{-- Cetak (kiri) | Rujuk + Simpan (kanan), tepat di bawah Resep Obat --}}
+                        <div class="kb-row">
+                            <label>&nbsp;</label>
+                            <div class="kb-plan-aksi">
+                                <button type="button" class="kb-btn kb-btn-netral" onclick="cetakResep()">
+                                    <i class="fa-solid fa-print"></i> Cetak
+                                </button>
+
+                                <div class="kb-plan-kanan">
+                                    @if ($bisaRujuk)
+                                        <button type="button" class="kb-btn" onclick="rujukPasien()">
+                                            <i class="fa-solid fa-right-from-bracket"></i> Rujuk
+                                        </button>
+                                    @endif
+                                    @if ($bisaSimpan)
+                                        <button type="button" class="kb-btn simpan" onclick="simpanKunjunganBaru()">
+                                            <i class="fa-solid fa-floppy-disk"></i> Simpan
+                                        </button>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -362,14 +334,10 @@
                     </div>
                 </div>
 
+                {{-- Bawah: hanya Simpan (Rujuk sudah pindah ke bawah SOAP) --}}
                 <div class="kb-aksi">
                     @if ($bisaSimpan)
                         <button type="button" class="kb-btn simpan" onclick="simpanKunjunganBaru()"><i class="fa-solid fa-floppy-disk"></i> Simpan</button>
-                    @endif
-                    @if ($bisaRujuk)
-                        <button type="button" class="kb-btn" onclick="rujukPasien()">
-                            <i class="fa-solid fa-right-from-bracket"></i> Rujuk
-                        </button>
                     @endif
                 </div>
             </div>
@@ -419,6 +387,31 @@
                     <textarea class="rd-hasil" rows="5" readonly placeholder="Belum ada hasil pemeriksaan radiologi.">{{ $radHasil }}</textarea>
                 </div>
             </div>
+        </div>
+
+        {{-- ===== TAB GENERAL CONSENT (formulir langsung tampil, sama dengan Obgyn / Syaraf / Jiwa) ===== --}}
+        <div class="kb-pane" id="tab-consent">
+            <script>
+                window.GC_URL_SIMPAN     = @json($rute('poli.jantung.general-consent.simpan'));
+                window.GC_CSRF           = @json(csrf_token());
+                window.GC_ID_PENDAFTARAN = @json($id_pendaftaran);
+                window.GC_DATA_PASIEN    = @json($gcData);
+                window.GC_SUDAH_ADA      = @json($sudahConsent);
+            </script>
+
+            <p id="gcStatusTeks" style="margin:0 0 10px;font-size:12px;">
+                @if ($sudahConsent)
+                    <span style="color:#198754;font-weight:600;">✔ Sudah diisi</span>
+                    @if (!empty($generalConsent->tanggal))
+                        pada {{ $generalConsent->tanggal }} pukul {{ $generalConsent->jam ?? '-' }}
+                        oleh {{ $generalConsent->nama_penandatangan ?? '-' }}.
+                    @else
+                        pada kunjungan ini.
+                    @endif
+                @endif
+            </p>
+
+            @include('pendaftaran.partials.general-consent', ['inline' => true])
         </div>
 
         {{-- ===== TAB RESUME MEDIS (satu file untuk semua poli) ===== --}}
@@ -532,9 +525,35 @@
         const BOLEH_AP  = @json($bisaAP);
         const BOLEH_ICD = @json($bisaIcd);
 
+        // General Consent: Resume Medis terkunci sampai consent kunjungan ini tersimpan
+        let SUDAH_CONSENT = @json($sudahConsent);
+
+        // Dipanggil formulir General Consent setelah berhasil tersimpan di server
+        window.gcSetelahSimpan = function () {
+            SUDAH_CONSENT = true;
+            window.GC_SUDAH_ADA = true;
+
+            document.getElementById('tabResumeBtn')?.classList.remove('terkunci');
+
+            const label = document.getElementById('tabConsentLabel');
+            if (label) label.textContent = '✔ General Consent';
+
+            const status = document.getElementById('gcStatusTeks');
+            if (status) status.innerHTML = '<span style="color:#198754;font-weight:600;">✔ Sudah diisi</span> pada kunjungan ini.';
+
+            // Consent tersimpan: Resume Medis langsung terbuka
+            document.getElementById('tabResumeBtn')?.click();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
         // ----- Pindah tab -----
         document.querySelectorAll('.kb-tab').forEach(function (tab) {
             tab.addEventListener('click', function () {
+                if (tab.dataset.tab === 'resume' && !SUDAH_CONSENT) {
+                    alert('Isi General Consent terlebih dahulu sebelum membuka Resume Medis.');
+                    return;
+                }
+
                 document.querySelectorAll('.kb-tab').forEach(function (t) { t.classList.remove('aktif'); });
                 document.querySelectorAll('.kb-pane').forEach(function (p) { p.classList.remove('aktif'); });
                 tab.classList.add('aktif');
@@ -887,6 +906,7 @@
                 return;
             }
 
+            // Semua tombol Simpan (di bawah SOAP dan di bawah Kode ICD) ikut dinonaktifkan
             const tombol = document.querySelectorAll('[onclick="simpanKunjunganBaru()"]');
             tombol.forEach(function (b) {
                 b.disabled = true;

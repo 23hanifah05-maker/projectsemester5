@@ -1187,3 +1187,35 @@ input.sembunyi { display: none; }                       /* was style="display:no
     .ob-sf { grid-template-columns: 1fr; gap: 4px; }
     .ob-sf label { padding-top: 0; }
 }
+
+
+/* =====================================================================
+   Tombol Rujuk di samping Simpan (bawah SOAP, di bawah Resep Obat)
+   ===================================================================== */
+.ob-plan-aksi .ob-plan-kanan {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Gaya Rujuk sama seperti sebelumnya (dulu hanya berlaku di .ob-actions) */
+.ob-plan-kanan .ob-btn-rujuk {
+    color: #b81d24;
+    border: 1px solid #b81d24;
+    background: #fff;
+}
+.ob-plan-kanan .ob-btn-rujuk:hover {
+    background: #b81d24;
+    color: #fff;
+}
+
+/* Mobile saja: tombol boleh turun baris agar tidak meluber */
+@media (max-width: 600px) {
+    .ob-plan-aksi {
+        flex-wrap: wrap;
+    }
+    .ob-plan-aksi .ob-plan-kanan {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+}

@@ -1177,3 +1177,24 @@ p.kb-kosong { color: #888; }
     right: 0;
     transform: none;
 }
+
+
+/* =====================================================================
+   Tombol Rujuk di samping Simpan (bawah SOAP, di bawah Resep Obat)
+   ===================================================================== */
+.kb-soap-box .kb-plan-aksi .kb-plan-kanan {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Mobile saja: tombol boleh turun baris agar tidak meluber */
+@media (max-width: 600px) {
+    .kb-soap-box .kb-plan-aksi {
+        flex-wrap: wrap;
+    }
+    .kb-soap-box .kb-plan-aksi .kb-plan-kanan {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+}
