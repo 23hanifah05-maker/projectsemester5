@@ -35,6 +35,7 @@ class ResumeMedisController extends Controller
         $a['edukasi'] = json_decode($a['edukasi'] ?? '[]', true) ?: [];
         $a['snomed']  = json_decode($a['snomed'] ?? '[]', true) ?: [];
         $a['jam_ttd'] = !empty($a['jam_ttd']) ? substr($a['jam_ttd'], 0, 5) : null; // input time: HH:MM
+        $a['asesmen'] = $a['keluhan'] ?? null; // nama lama, supaya view lama tetap terbaca
 
         return $a;
     }
@@ -42,6 +43,15 @@ class ResumeMedisController extends Controller
     public function store(Request $request, string $poli)
     {
         abort_unless(in_array($poli, self::POLI, true), 404);
+
+        // Poli Syaraf mengirim {id_pendaftaran, data:{...}}; ratakan supaya sama dengan poli lain.
+        if (is_array($request->input('data'))) {
+            $request->merge($request->input('data') + ['id_pendaftaran' => $request->input('id_pendaftaran')]);
+        }
+        // Nama lama 'asesmen' = kolom 'keluhan'
+        if (!$request->has('keluhan') && $request->has('asesmen')) {
+            $request->merge(['keluhan' => $request->input('asesmen')]);
+        }
 
         $data = $request->validate([
             'id_pendaftaran' => 'required|integer|min:1',
@@ -58,7 +68,7 @@ class ResumeMedisController extends Controller
             'pj_hubungan'    => 'nullable|string|max:50',
             'pj_jk'          => 'nullable|in:Laki-laki,Perempuan',
             'pj_hp'          => 'nullable|string|max:20',
-            'asesmen'        => 'nullable|string',
+            'keluhan'        => 'nullable|string',
             'kesadaran'      => 'nullable|string',
             'fisik'          => 'nullable|string',
             'penunjang'      => 'nullable|string',
@@ -73,8 +83,6 @@ class ResumeMedisController extends Controller
             'kondisi_keluar' => 'nullable|string|max:50',
             'cara_keluar'    => 'nullable|string|max:50',
             'snomed'         => 'nullable|array',
-            'snomed.*'       => 'array',
-            'snomed.*.*'     => 'string|max:50',
             'tanggal_ttd'    => 'nullable|date',
             'jam_ttd'        => 'nullable|date_format:H:i',
             'ttd_dpjp'       => ['nullable', 'string', 'max:300000', 'starts_with:data:image/png;base64,'],
@@ -85,7 +93,8 @@ class ResumeMedisController extends Controller
             'jam_ttd.date_format'       => 'Format jam TTD harus JJ:MM.',
         ]);
 
-        $user = auth()->user();
+        $user   = auth()->user();
+        $idUser = $user ? $user->getKey() : null;
         $id   = $data['id_pendaftaran'];
         $lama = DB::table(self::TABEL)->where('id_pendaftaran', $id)->first();
 
@@ -98,7 +107,7 @@ class ResumeMedisController extends Controller
             $data['ttd_user_id'] = $lama->ttd_user_id;
         } else {
             $data['ttd_nama']    = $user->nama ?? $user->name ?? $user->username ?? '';
-            $data['ttd_user_id'] = $user->id;
+            $data['ttd_user_id'] = $idUser;
         }
 
         // edukasi & snomed disimpan sebagai JSON
@@ -109,7 +118,7 @@ class ResumeMedisController extends Controller
         }
 
         unset($data['id_pendaftaran']);
-        $data['diubah_oleh'] = $user->id;
+        $data['diubah_oleh'] = $idUser;
         $data['updated_at']  = now();
 
         if ($lama) {
@@ -117,12 +126,14 @@ class ResumeMedisController extends Controller
         } else {
             DB::table(self::TABEL)->insert($data + [
                 'id_pendaftaran' => $id,
-                'dibuat_oleh'    => $user->id,
+                'dibuat_oleh'    => $idUser,
                 'created_at'     => now(),
             ]);
         }
 
         return response()->json([
+            'success'  => true,
+            'message'  => 'Resume medis berhasil disimpan.',
             'pesan'    => 'Resume medis berhasil disimpan.',
             'ttd_nama' => $data['ttd_nama'],
         ]);

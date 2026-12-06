@@ -1766,7 +1766,8 @@
             $identitas['tgl_kunjungan'] = '';
         }
 
-        $rm = $resumeMedis ?? null;
+        // Resume tersimpan dari database (tabel resume_medis)
+        $rm = $resumeMedis ?? \App\Http\Controllers\ResumeMedisController::ambil($id_pendaftaran ?? ($pendaftaran->id_pendaftaran ?? null));
         $pj = $penanggungJawab ?? null;
     @endphp
 
@@ -1881,7 +1882,7 @@
                         <label class="rm-judul">Edukasi</label>
                         <div class="rm-edukasi">
                             @foreach ($rmEdukasi as $item)
-                                <label><input type="checkbox" name="rm_edukasi[]" value="{{ $item }}"> {{ $item }}</label>
+                                <label><input type="checkbox" name="rm_edukasi[]" value="{{ $item }}" {{ in_array($item, data_get($rm, 'edukasi', []) ?: [], true) ? 'checked' : '' }}> {{ $item }}</label>
                             @endforeach
                         </div>
 
@@ -4065,8 +4066,9 @@ siapkanHargaCP();
        ========================================================= */
 
     // Ubah ke true bila route penyimpanan Resume Medis sudah siap.
-    const RM_SIMPAN_KE_DB = false;
-    const RM_URL_SIMPAN   = "/poli/syaraf/resume-medis"; // sesuaikan dengan route kamu
+    const RM_SIMPAN_KE_DB = true;
+    const RM_URL_SIMPAN   = @json(\Illuminate\Support\Facades\Route::has('poli.resume.store') ? route('poli.resume.store', 'syaraf') : url('/poli/resume-medis/syaraf'));
+    const RM_TERSIMPAN    = @json(\App\Http\Controllers\ResumeMedisController::ambil($id_pendaftaran ?? ($pendaftaran->id_pendaftaran ?? null)));
 
     // Contoh data SNOMED CT (lokal). Ganti dengan fetch ke API/endpoint pencarian kamu
     // di dalam rmCariKode() bila sudah ada.
@@ -4456,6 +4458,30 @@ siapkanHargaCP();
         if (e.key === 'Escape') tutupModalTtdDpjp();
     });
 
+    // ----- Muat kode SNOMED, tanda tangan & nama penanda tangan yang sudah tersimpan -----
+    (function () {
+        const r = RM_TERSIMPAN;
+        if (!r) return;
+
+        const sn = r.snomed;
+        if (sn && !Array.isArray(sn) && typeof sn === 'object') {
+            Object.keys(sn).forEach(function (kolom) {
+                rmKode[kolom] = Array.isArray(sn[kolom]) ? sn[kolom] : [];
+                rmRenderKode(kolom);
+            });
+        }
+
+        if (r.ttd_dpjp) {
+            ttdDpjpData = r.ttd_dpjp;
+            ttdDpjpTerisi = true;
+            perbaruiPratinjauTtdDpjp();
+            if (r.ttd_nama) {
+                const nm = document.getElementById('namaDpjp');
+                if (nm) nm.textContent = r.ttd_nama;
+            }
+        }
+    })();
+
     // ----- Data form Resume Medis -----
     function kumpulkanDataRM() {
         isiResumeOtomatis();
@@ -4481,11 +4507,89 @@ siapkanHargaCP();
 
     let timerSimpanRM = null;
 
+    // Semua bagian Resume Medis wajib terisi sebelum boleh disimpan.
+    // Bila ada bagian yang memang boleh kosong, hapus barisnya dari daftar ini.
+    const RM_WAJIB = [
+        ['alamat', 'Alamat'],
+        ['kelurahan', 'Kelurahan / Desa'],
+        ['kecamatan', 'Kecamatan'],
+        ['kota', 'Kota / Kabupaten'],
+        ['provinsi', 'Provinsi'],
+        ['kode_pos', 'Kode Pos'],
+        ['pembayaran', 'Pembayaran'],
+        ['tgl_kunjungan', 'Tgl. Kunjungan'],
+        ['tgl_keluar', 'Tgl. Keluar'],
+        ['pj_nama', 'Penanggung Jawab: Nama'],
+        ['pj_hubungan', 'Penanggung Jawab: Hubungan'],
+        ['pj_jk', 'Penanggung Jawab: Jenis Kelamin'],
+        ['pj_hp', 'Penanggung Jawab: No. HP'],
+        ['keluhan', 'Assesmen'],
+        ['kesadaran', 'Tingkat Kesadaran Pasien Masuk'],
+        ['fisik', 'Pemeriksaan Fisik (Objektif)'],
+        ['penunjang', 'Pemeriksaan Penunjang'],
+        ['dx_utama', 'Diagnosa Utama / Akhir'],
+        ['dx_sekunder', 'Diagnosa Sekunder'],
+        ['tindakan', 'Tindakan Sesuai ICD-9-CM'],
+        ['terapi', 'Terapi Obat yang Diberikan'],
+        ['instruksi', 'Instruksi atau Rencana Tindak Lanjut'],
+        ['prognosis', 'Prognosis'],
+        ['kondisi_keluar', 'Kondisi Saat Meninggalkan Klinik'],
+        ['cara_keluar', 'Cara Keluar'],
+        ['tanggal_ttd', 'Tanggal (tanda tangan)'],
+        ['jam_ttd', 'Jam (tanda tangan)']
+    ];
+
+    function periksaRMLengkap() {
+        isiResumeOtomatis();
+
+        const kosong = [];
+        let pertama = null;
+
+        RM_WAJIB.forEach(function ([kunci, label]) {
+            const el = document.querySelector('#tab-resume [data-rm="' + kunci + '"]');
+            if (!el) return;
+
+            const belum = el.value.trim() === '';
+            el.style.borderColor = belum ? '#c8102e' : '';
+
+            if (belum) {
+                kosong.push(label);
+                if (!pertama) pertama = el;
+            }
+        });
+
+        if (!document.querySelector('#tab-resume input[name="rm_edukasi[]"]:checked')) {
+            kosong.push('Edukasi (pilih minimal satu)');
+        }
+
+        if (!ttdDpjpTerisi) kosong.push('Tanda tangan DPJP');
+
+        const namaDokter = (document.getElementById('namaDpjp')?.textContent ?? '').trim();
+        if (!namaDokter && !NAMA_DPJP) kosong.push('Nama dokter DPJP');
+
+        if (kosong.length) {
+            alert('Resume Medis belum dapat disimpan. Lengkapi bagian berikut:\n- ' + kosong.join('\n- '));
+            if (pertama) pertama.focus();
+            return false;
+        }
+
+        return true;
+    }
+
+    // Garis merah hilang begitu bagian yang kosong diisi
+    document.querySelectorAll('#tab-resume [data-rm]').forEach(function (el) {
+        ['input', 'change'].forEach(function (ev) {
+            el.addEventListener(ev, function () { el.style.borderColor = ''; });
+        });
+    });
+
     async function simpanRM() {
         if (!NO_RM_PASIEN) {
             alert('Data pasien tidak ditemukan.');
             return;
         }
+
+        if (!periksaRMLengkap()) return;
 
         const data = kumpulkanDataRM();
         const tombol = document.getElementById('btnSimpanRM');
