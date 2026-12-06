@@ -102,7 +102,7 @@
             margin-top: 16px;
         }
 
-        /* Cetak di kiri, Simpan di kanan, satu baris (di bawah Resep Obat) */
+        /* Cetak di kiri; Rujuk dan Simpan di kanan, satu baris (di bawah Resep Obat) */
         .ob-plan-aksi {
             display: flex;
             align-items: center;
@@ -1117,7 +1117,7 @@
                                 >{{ old($soapKolom[$name][$i] ?? '', $soapKolom[$name][$i] ? ($assesmen->{$soapKolom[$name][$i]} ?? '') : '') }}</textarea>
                             </div>
 
-                            {{-- Tombol Cetak (kiri) dan Simpan (kanan) tepat di bawah kolom Resep Obat --}}
+                            {{-- Tombol Cetak (kiri) serta Rujuk dan Simpan (kanan) tepat di bawah kolom Resep Obat --}}
                             @if ($kode === 'P' && $label === 'Resep Obat')
                                 <div class="ob-sf">
                                     <label>&nbsp;</label>
@@ -1130,15 +1130,27 @@
                                             <i class="fa-solid fa-print"></i> Cetak
                                         </button>
 
-                                        @if ($bolehSimpan)
-                                            <button
-                                                type="button"
-                                                class="ob-btn ob-btn-simpan"
-                                                onclick="simpanKunjunganBaru()"
-                                            >
-                                                <i class="fa-solid fa-floppy-disk"></i> Simpan
-                                            </button>
-                                        @endif
+                                        <div class="ob-plan-kanan">
+                                            @if ($bolehRujuk)
+                                                <button
+                                                    type="button"
+                                                    class="ob-btn ob-btn-reset ob-btn-rujuk"
+                                                    onclick="rujukPasien()"
+                                                >
+                                                    <i class="fa-solid fa-right-from-bracket"></i> Rujuk
+                                                </button>
+                                            @endif
+
+                                            @if ($bolehSimpan)
+                                                <button
+                                                    type="button"
+                                                    class="ob-btn ob-btn-simpan"
+                                                    onclick="simpanKunjunganBaru()"
+                                                >
+                                                    <i class="fa-solid fa-floppy-disk"></i> Simpan
+                                                </button>
+                                            @endif
+                                        </div>
                                     </div>
                                 </div>
                             @endif
@@ -1236,16 +1248,6 @@
         </div>
 
         <div class="ob-actions">
-            @if($bolehRujuk)
-            <button
-                type="button"
-                class="ob-btn ob-btn-reset ob-btn-rujuk"
-                onclick="rujukPasien()"
-            >
-                <i class="fa-solid fa-right-from-bracket"></i> Rujuk
-            </button>
-            @endif
-
             @if($bolehSimpan)
             <button
                 type="button"

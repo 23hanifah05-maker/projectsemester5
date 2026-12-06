@@ -644,20 +644,31 @@
                         </div>
                         <div class="row"><label>Bahasa</label><input type="text" id="editBahasa"></div>
                         <div class="row top"><label>Alamat</label><textarea id="editAlamat"></textarea></div>
+
+                        {{-- WILAYAH: urutan Provinsi, Kabupaten, Kecamatan, Kelurahan --}}
                         <div class="row">
                             <label></label>
                             <div class="split-2">
-                                <input type="text" id="editKelurahan" placeholder="Kelurahan">
-                                <input type="text" id="editKecamatan" placeholder="Kecamatan">
+                                <select id="editProvinsi">
+                                    <option value="">Provinsi</option>
+                                </select>
+                                <select id="editKabupaten">
+                                    <option value="">Kabupaten/Kota</option>
+                                </select>
                             </div>
                         </div>
                         <div class="row">
                             <label></label>
                             <div class="split-2">
-                                <input type="text" id="editKabupaten" placeholder="Kota/Kabupaten">
-                                <input type="text" id="editProvinsi" placeholder="Provinsi">
+                                <select id="editKecamatan">
+                                    <option value="">Kecamatan</option>
+                                </select>
+                                <select id="editKelurahan">
+                                    <option value="">Kelurahan</option>
+                                </select>
                             </div>
                         </div>
+
                         <div class="row"><label>Kode Pos</label><input type="text" id="editKodePos" inputmode="numeric"></div>
                     </div>
                 </div>
@@ -1086,6 +1097,8 @@ function bukaEdit(button) {
     document.getElementById('editRow').value =
         Array.from(document.querySelectorAll('.row-pasien')).indexOf(hasil.row);
 
+    // Kolom wilayah (provinsi, kabupaten, kecamatan, kelurahan) diisi
+    // terpisah oleh isiWilayahEdit() karena berupa dropdown berjenjang.
     const peta = {
         'editRm': d.no_rm,
         'editNama': d.nama_pasien,
@@ -1097,10 +1110,6 @@ function bukaEdit(button) {
         'editBangsa': d.bangsa,
         'editBahasa': d.bahasa,
         'editAlamat': d.alamat,
-        'editKelurahan': d.kelurahan,
-        'editKecamatan': d.kecamatan,
-        'editKabupaten': d.kabupaten,
-        'editProvinsi': d.provinsi,
         'editKodePos': d.kode_pos
     };
 
@@ -1115,6 +1124,10 @@ function bukaEdit(button) {
     pilihOpsiByTeks('editPekerjaan', d.pekerjaan);
 
     hitungUmurEdit();
+
+    if (typeof window.isiWilayahEdit === 'function') {
+        window.isiWilayahEdit(d);
+    }
 
     document.getElementById('editModal').classList.add('show');
 }
@@ -1295,5 +1308,121 @@ document.addEventListener('keydown', function(event) {
         tutupEdit();
     }
 });
+</script>
+
+<script>
+/* =========================================================
+   DROPDOWN WILAYAH BERJENJANG UNTUK MODAL EDIT (langsung dari API)
+   ========================================================= */
+(function () {
+    const API = 'https://api.kodewilayah.web.id';
+    const urutan = ['provinsi', 'kabupaten', 'kecamatan', 'kelurahan'];
+    const idElemen = {
+        provinsi: 'editProvinsi',
+        kabupaten: 'editKabupaten',
+        kecamatan: 'editKecamatan',
+        kelurahan: 'editKelurahan',
+    };
+    const endpoint = {
+        provinsi: () => `${API}/provinces`,
+        kabupaten: id => `${API}/regencies/${id}`,
+        kecamatan: id => `${API}/districts/${id}`,
+        kelurahan: id => `${API}/villages/${id}`,
+    };
+    const label = {
+        provinsi: 'Provinsi',
+        kabupaten: 'Kabupaten/Kota',
+        kecamatan: 'Kecamatan',
+        kelurahan: 'Kelurahan',
+    };
+    const cache = new Map();
+
+    const el = nama => document.getElementById(idElemen[nama]);
+    const idDari = s => s.selectedOptions[0]?.dataset.id || null;
+    const tandai = s => s.classList.toggle('kosong', s.value === '');
+
+    // Samakan penulisan, mis. "KABUPATEN NGAWI" dan "Ngawi"
+    const polos = t => String(t || '').trim().toLowerCase();
+    const tanpaKab = t => polos(t).replace(/^kabupaten\s+/, '');
+
+    async function ambil(url) {
+        if (cache.has(url)) return cache.get(url);
+
+        const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+
+        const json = await res.json();
+        const data = json.success ? json.data : [];
+        cache.set(url, data);
+        return data;
+    }
+
+    async function muat(nama, parentId, terpilih = null) {
+        const s = el(nama);
+
+        s.innerHTML = `<option value="">${label[nama]}</option>`;
+
+        if (nama === 'provinsi' || parentId) {
+            try {
+                const data = await ambil(endpoint[nama](parentId));
+
+                data.forEach(d => {
+                    const opt = new Option(d.name, d.name);
+                    opt.dataset.id = String(d.code);
+                    s.add(opt);
+                });
+            } catch (err) {
+                console.error('Gagal memuat data wilayah:', err);
+            }
+        }
+
+        if (terpilih) {
+            const opsi = Array.from(s.options);
+            const cocok =
+                opsi.find(o => polos(o.value) === polos(terpilih)) ||
+                opsi.find(o => o.value && tanpaKab(o.value) === tanpaKab(terpilih));
+
+            if (cocok) {
+                cocok.selected = true;
+            } else {
+                // Nilai lama yang tidak ada di daftar tetap dipertahankan
+                const lama = new Option(terpilih, terpilih);
+                s.add(lama);
+                lama.selected = true;
+            }
+        }
+
+        tandai(s);
+    }
+
+    function kosongkanSetelah(nama) {
+        urutan.slice(urutan.indexOf(nama) + 1).forEach(n => muat(n, null));
+    }
+
+    // Dipanggil dari bukaEdit(): isi keempat dropdown sesuai data pasien
+    window.isiWilayahEdit = async function (d) {
+        const terpilih = {
+            provinsi: d.provinsi,
+            kabupaten: d.kabupaten,
+            kecamatan: d.kecamatan,
+            kelurahan: d.kelurahan,
+        };
+
+        let id = null;
+        for (const n of urutan) {
+            await muat(n, id, terpilih[n]);
+            id = idDari(el(n));
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+        urutan.slice(0, 3).forEach((nama, i) => {
+            el(nama).addEventListener('change', async () => {
+                kosongkanSetelah(nama);
+                await muat(urutan[i + 1], idDari(el(nama)));
+            });
+        });
+    });
+})();
 </script>
 @endsection
