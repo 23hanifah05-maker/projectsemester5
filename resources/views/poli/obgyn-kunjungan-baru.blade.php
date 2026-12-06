@@ -1622,6 +1622,61 @@
             ['rmCaraKeluar', 'Cara Keluar', 'Pilih cara keluar',
                 ['Atas persetujuan dokter', 'Dirujuk', 'Atas permintaan sendiri', 'Pulang paksa', 'Meninggal']],
         ];
+
+        // ---------- Identitas otomatis dari data pasien & pendaftaran ----------
+        // Pendaftaran diambil dari database lewat $id_pendaftaran; yang pertama terisi dipakai.
+        $rowPendaftaran = $pendaftaran ?? $kunjungan ?? $dataKunjungan ?? null;
+        if (!$rowPendaftaran && !empty($id_pendaftaran)) {
+            $tabelDaftar = 'pendaftaran';
+            if (\Illuminate\Support\Facades\Schema::hasTable($tabelDaftar)) {
+                $kolomKunci = \Illuminate\Support\Facades\Schema::hasColumn($tabelDaftar, 'id_pendaftaran') ? 'id_pendaftaran' : 'id';
+                $rowPendaftaran = \Illuminate\Support\Facades\DB::table($tabelDaftar)->where($kolomKunci, $id_pendaftaran)->first();
+            }
+        }
+        $sumberIdentitas = array_map(function ($o) {
+            return is_array($o) ? $o : (method_exists($o, 'toArray') ? $o->toArray() : (array) $o);
+        }, array_filter([$rowPendaftaran, $pasien ?? null]));
+
+        $ambilIdentitas = function (array $kolom) use ($sumberIdentitas) {
+            foreach ($sumberIdentitas as $row) {
+                foreach ($kolom as $k) {
+                    $v = $row[$k] ?? null;
+                    if (is_scalar($v) && trim((string) $v) !== '') {
+                        return trim((string) $v);
+                    }
+                }
+            }
+            return '';
+        };
+
+        $kolomIdentitas = [
+            'alamat'        => ['alamat', 'alamat_lengkap', 'alamat_pasien'],
+            'kelurahan'     => ['kelurahan', 'desa', 'kel', 'kelurahan_desa'],
+            'kecamatan'     => ['kecamatan', 'kec'],
+            'kota'          => ['kota', 'kabupaten', 'kota_kabupaten', 'kab_kota', 'kabupaten_kota'],
+            'provinsi'      => ['provinsi', 'prov'],
+            'kode_pos'      => ['kode_pos', 'kodepos', 'kd_pos'],
+            'pembayaran'    => ['pembayaran', 'jenis_pembayaran', 'cara_bayar', 'jenis_bayar', 'penjamin', 'jaminan', 'jenis_pasien', 'tipe_pasien', 'cara_pembayaran', 'metode_pembayaran'],
+            'tgl_kunjungan' => ['tgl_kunjungan', 'tanggal_kunjungan', 'tgl_daftar', 'tanggal_daftar', 'tgl_pendaftaran', 'tanggal_pendaftaran', 'tgl_periksa', 'tanggal', 'created_at'],
+            'pj_nama'       => ['pj_nama', 'nama_pj', 'penanggung_jawab', 'nama_penanggung_jawab', 'penanggungjawab', 'nama_penanggungjawab', 'pj', 'nama_wali', 'nama_keluarga'],
+            'pj_hubungan'   => ['pj_hubungan', 'hubungan_pj', 'hub_pj', 'hubungan_penanggung_jawab', 'hubungan_penanggungjawab', 'hubungan_keluarga', 'hubungan'],
+            'pj_jk'         => ['pj_jk', 'jk_pj', 'pj_jenis_kelamin', 'jenis_kelamin_pj'],
+            'pj_hp'         => ['pj_hp', 'hp_pj', 'no_hp_pj', 'pj_no_hp', 'no_hp_penanggung_jawab', 'hp_penanggung_jawab', 'telp_pj', 'no_telp_pj', 'telp_penanggung_jawab', 'no_telp_penanggung_jawab'],
+        ];
+        $identitas = [];
+        foreach ($kolomIdentitas as $kunci => $kolom) {
+            $identitas[$kunci] = $ambilIdentitas($kolom);
+        }
+        $identitas['kode_pos'] = substr(preg_replace('/\D/', '', $identitas['kode_pos']), 0, 5);
+        $jkPj = strtolower($identitas['pj_jk']);
+        $identitas['pj_jk'] = in_array($jkPj, ['l', 'laki-laki', 'laki laki', 'laki', 'pria', 'male', 'm'], true) ? 'Laki-laki'
+            : (in_array($jkPj, ['p', 'perempuan', 'wanita', 'female', 'f'], true) ? 'Perempuan' : '');
+        try {
+            $identitas['tgl_kunjungan'] = $identitas['tgl_kunjungan'] !== ''
+                ? \Carbon\Carbon::parse($identitas['tgl_kunjungan'])->format('Y-m-d') : '';
+        } catch (\Throwable $e) {
+            $identitas['tgl_kunjungan'] = '';
+        }
     @endphp
 
     <div id="tab-resume" class="ob-tab-content">
@@ -1632,40 +1687,40 @@
                 <div class="rm-top-col">
                     <div class="rm-line rm-start">
                         <label for="rmAlamat">Alamat</label>
-                        <textarea id="rmAlamat" class="rm-input" rows="2">{{ $pasien->alamat ?? '' }}</textarea>
+                        <textarea id="rmAlamat" class="rm-input" rows="2">{{ $identitas['alamat'] }}</textarea>
                     </div>
 
                     <div class="rm-line">
                         <span></span>
                         <div class="rm-split">
-                            <input type="text" id="rmKelurahan" class="rm-input" placeholder="Kelurahan / Desa">
-                            <input type="text" id="rmKecamatan" class="rm-input" placeholder="Kecamatan">
+                            <input type="text" id="rmKelurahan" class="rm-input" value="{{ $identitas['kelurahan'] }}" placeholder="Kelurahan / Desa">
+                            <input type="text" id="rmKecamatan" class="rm-input" value="{{ $identitas['kecamatan'] }}" placeholder="Kecamatan">
                         </div>
                     </div>
 
                     <div class="rm-line">
                         <span></span>
                         <div class="rm-split">
-                            <input type="text" id="rmKota" class="rm-input" placeholder="Kota / Kabupaten">
-                            <input type="text" id="rmProvinsi" class="rm-input" placeholder="Provinsi">
+                            <input type="text" id="rmKota" class="rm-input" value="{{ $identitas['kota'] }}" placeholder="Kota / Kabupaten">
+                            <input type="text" id="rmProvinsi" class="rm-input" value="{{ $identitas['provinsi'] }}" placeholder="Provinsi">
                         </div>
                     </div>
 
                     <div class="rm-line">
                         <label for="rmKodePos">Kode Pos</label>
-                        <input type="text" id="rmKodePos" class="rm-input" inputmode="numeric" maxlength="5">
+                        <input type="text" id="rmKodePos" class="rm-input" value="{{ $identitas['kode_pos'] }}" inputmode="numeric" maxlength="5">
                     </div>
 
                     <div class="rm-line">
                         <label for="rmPembayaran">Pembayaran</label>
-                        <input type="text" id="rmPembayaran" class="rm-input" placeholder="mis. BPJS / Umum">
+                        <input type="text" id="rmPembayaran" class="rm-input" value="{{ $identitas['pembayaran'] }}" placeholder="mis. BPJS / Umum">
                     </div>
                 </div>
 
                 <div class="rm-top-col">
                     <div class="rm-line">
                         <label for="rmTglKunjungan">Tgl. Kunjungan</label>
-                        <input type="date" id="rmTglKunjungan" class="rm-input">
+                        <input type="date" id="rmTglKunjungan" class="rm-input" value="{{ $identitas['tgl_kunjungan'] }}">
                     </div>
 
                     <div class="rm-line">
@@ -1678,20 +1733,20 @@
 
                         <div class="rm-pj-grid">
                             <label for="rmPjNama">Nama</label>
-                            <input type="text" id="rmPjNama" class="rm-input">
+                            <input type="text" id="rmPjNama" class="rm-input" value="{{ $identitas['pj_nama'] }}">
 
                             <label for="rmPjHubungan">Hubungan</label>
-                            <input type="text" id="rmPjHubungan" class="rm-input">
+                            <input type="text" id="rmPjHubungan" class="rm-input" value="{{ $identitas['pj_hubungan'] }}">
 
                             <label for="rmPjJk">Jenis Kelamin</label>
                             <select id="rmPjJk" class="rm-input">
                                 <option value=""></option>
-                                <option value="Laki-laki">Laki-laki</option>
-                                <option value="Perempuan">Perempuan</option>
+                                <option value="Laki-laki" {{ $identitas['pj_jk'] === 'Laki-laki' ? 'selected' : '' }}>Laki-laki</option>
+                                <option value="Perempuan" {{ $identitas['pj_jk'] === 'Perempuan' ? 'selected' : '' }}>Perempuan</option>
                             </select>
 
                             <label for="rmPjHp">No. HP</label>
-                            <input type="text" id="rmPjHp" class="rm-input" inputmode="tel">
+                            <input type="text" id="rmPjHp" class="rm-input" value="{{ $identitas['pj_hp'] }}" inputmode="tel">
                         </div>
                     </div>
                 </div>

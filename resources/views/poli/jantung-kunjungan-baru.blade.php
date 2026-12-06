@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="{{ asset('css/pendaftaran-modal.css') }}">
     <link rel="stylesheet" href="{{ asset('css/general-consent.css') }}">
     <link rel="stylesheet" href="{{ asset('css/jantung-kunjungan-baru.css') }}?v={{ @filemtime(public_path('css/jantung-kunjungan-baru.css')) }}">
+    {{-- CSS Resume Medis (rm-*) sekarang ada di jantung-kunjungan-baru.css, sama seperti Obgyn --}}
 @endsection
 
 @section('content')
@@ -65,11 +66,23 @@
             'hp'   => data_get($pasien, 'no_hp') ?? '-',
         ];
 
-        // ===== RESUME MEDIS SEMENTARA (disimpan di session, belum database) =====
+        // ===== RESUME MEDIS (database, lewat ResumeMedisController) =====
         $poliKey    = 'jantung';
-        $kunciSesi  = $noRm . '_' . ($id_pendaftaran ?? 'baru');
-        $resumeSesi = session("resume_medis.$poliKey.$kunciSesi");
-        $urlSimpanResume = route('poli.resume-sementara.store', $poliKey);
+        $resumeSesi = \App\Http\Controllers\ResumeMedisController::ambil($id_pendaftaran);
+
+        // Cari nama route simpan resume yang ada di routes/web.php
+        $urlSimpanResume = null;
+        foreach (['poli.resume.store', 'poli.resume-medis.store', 'resume-medis.store'] as $namaRute) {
+            if (\Illuminate\Support\Facades\Route::has($namaRute)) {
+                $urlSimpanResume = route($namaRute, $poliKey);
+                break;
+            }
+        }
+        $urlSimpanResume = $urlSimpanResume ?? url('/poli/resume-medis/' . $poliKey);
+
+        // Nama terang DPJP = user yang sedang login
+        $userLogin = auth()->user();
+        $namaDpjp  = $userLogin->nama ?? $userLogin->name ?? '';
 
         // ===== HAK AKSES =====
         $role = strtolower(auth()->user()->role ?? 'admin');
@@ -174,6 +187,114 @@
         $radLainnya     = trim((string) data_get($radiologi, 'lainnya', ''));
         $radFile        = data_get($radiologi, 'file_scan');
         $radHasil       = (string) data_get($radiologi, 'hasil', '');
+
+        // Ringkasan radiologi untuk kolom Pemeriksaan Penunjang di Resume Medis (sama dengan Obgyn)
+        $radRingkas = collect($radPemeriksaan)
+            ->when($radLainnya !== '', fn ($c) => $c->push($radLainnya))
+            ->implode(', ');
+
+        $penunjangDefault = trim(
+            ($radRingkas !== '' ? 'Radiologi: ' . $radRingkas : '') .
+            ($radHasil !== '' ? "\nHasil: " . $radHasil : '')
+        );
+
+        // ===== IDENTITAS OTOMATIS RESUME (alamat, pembayaran, penanggung jawab) =====
+        // Data pendaftaran diambil dari database lewat $id_pendaftaran.
+        $rowPendaftaran = $pendaftaran ?? $kunjungan ?? $dataKunjungan ?? null;
+
+        if (!$rowPendaftaran && !empty($id_pendaftaran)) {
+            $tabelDaftar = 'pendaftaran'; // ubah kalau nama tabel pendaftaranmu berbeda
+            if (\Illuminate\Support\Facades\Schema::hasTable($tabelDaftar)) {
+                $kolomKunci = \Illuminate\Support\Facades\Schema::hasColumn($tabelDaftar, 'id_pendaftaran') ? 'id_pendaftaran' : 'id';
+                $rowPendaftaran = \Illuminate\Support\Facades\DB::table($tabelDaftar)->where($kolomKunci, $id_pendaftaran)->first();
+            }
+        }
+
+        $sumberIdentitas = array_map(function ($o) {
+            return is_array($o) ? $o : (method_exists($o, 'toArray') ? $o->toArray() : (array) $o);
+        }, array_filter([$rowPendaftaran, $pasien]));
+
+        $ambilIdentitas = function (array $kolom) use ($sumberIdentitas) {
+            foreach ($sumberIdentitas as $row) {
+                foreach ($kolom as $k) {
+                    $v = $row[$k] ?? null;
+                    if (is_scalar($v) && trim((string) $v) !== '') {
+                        return trim((string) $v);
+                    }
+                }
+            }
+            return '';
+        };
+
+        $kolomIdentitas = [
+            'alamat'        => ['alamat', 'alamat_lengkap', 'alamat_pasien'],
+            'kelurahan'     => ['kelurahan', 'desa', 'kel', 'kelurahan_desa'],
+            'kecamatan'     => ['kecamatan', 'kec'],
+            'kota'          => ['kota', 'kabupaten', 'kota_kabupaten', 'kab_kota', 'kabupaten_kota'],
+            'provinsi'      => ['provinsi', 'prov'],
+            'kode_pos'      => ['kode_pos', 'kodepos', 'kd_pos'],
+            'pembayaran'    => ['pembayaran', 'jenis_pembayaran', 'cara_bayar', 'jenis_bayar', 'penjamin', 'jaminan', 'jenis_pasien', 'tipe_pasien', 'cara_pembayaran', 'metode_pembayaran'],
+            'tgl_kunjungan' => ['tgl_kunjungan', 'tanggal_kunjungan', 'tgl_daftar', 'tanggal_daftar', 'tgl_pendaftaran', 'tanggal_pendaftaran', 'tgl_periksa', 'tanggal', 'created_at'],
+            'pj_nama'       => ['pj_nama', 'nama_pj', 'penanggung_jawab', 'nama_penanggung_jawab', 'penanggungjawab', 'nama_penanggungjawab', 'pj', 'nama_wali', 'nama_keluarga'],
+            'pj_hubungan'   => ['pj_hubungan', 'hubungan_pj', 'hub_pj', 'hubungan_penanggung_jawab', 'hubungan_penanggungjawab', 'hubungan_keluarga', 'hubungan'],
+            'pj_jk'         => ['pj_jk', 'jk_pj', 'pj_jenis_kelamin', 'jenis_kelamin_pj'],
+            'pj_hp'         => ['pj_hp', 'hp_pj', 'no_hp_pj', 'pj_no_hp', 'no_hp_penanggung_jawab', 'hp_penanggung_jawab', 'telp_pj', 'no_telp_pj', 'telp_penanggung_jawab', 'no_telp_penanggung_jawab'],
+        ];
+
+        $identitas = [];
+        foreach ($kolomIdentitas as $kunci => $kolom) {
+            $identitas[$kunci] = $ambilIdentitas($kolom);
+        }
+
+        $identitas['kode_pos'] = substr(preg_replace('/\D/', '', $identitas['kode_pos']), 0, 5);
+
+        $jkPj = strtolower($identitas['pj_jk']);
+        $identitas['pj_jk'] = in_array($jkPj, ['l', 'laki-laki', 'laki laki', 'laki', 'pria', 'male', 'm'], true) ? 'Laki-laki'
+            : (in_array($jkPj, ['p', 'perempuan', 'wanita', 'female', 'f'], true) ? 'Perempuan' : '');
+
+        try {
+            $identitas['tgl_kunjungan'] = $identitas['tgl_kunjungan'] !== ''
+                ? \Carbon\Carbon::parse($identitas['tgl_kunjungan'])->format('Y-m-d') : '';
+        } catch (\Throwable $e) {
+            $identitas['tgl_kunjungan'] = '';
+        }
+
+        // ===== ISIAN RESUME (sama dengan Obgyn) =====
+        // [id, label, placeholder]
+        $rmKiri = [
+            ['rmKeluhan', 'Keluhan Saat Masuk', 'Tuliskan keluhan saat masuk...'],
+            ['rmKesadaran', 'Tingkat Kesadaran Pasien Masuk', ''],
+            ['rmFisik', 'Pemeriksaan Fisik (Objektif)', ''],
+            ['rmPenunjang', 'Pemeriksaan Penunjang (Radiologi/Lab)', ''],
+            ['rmDxUtama', 'Diagnosa Utama / Akhir', ''],
+            ['rmDxSekunder', 'Diagnosa Sekunder', ''],
+        ];
+
+        $rmKanan = [
+            ['rmTindakan', 'Tindakan Sesuai ICD-9-CM', ''],
+            ['rmTerapi', 'Terapi Obat yang Diberikan', ''],
+            ['rmInstruksi', 'Instruksi atau Rencana Tindak Lanjut', ''],
+        ];
+
+        $rmEdukasi = [
+            'Proses Penyakit, Diagnosis, Rencana Asuhan',
+            'Obat',
+            'Rehabilitasi Medis',
+            'Manajemen Nyeri',
+            'Gizi',
+            'Cuci Tangan',
+            'Penggunaan Alat Medis',
+        ];
+
+        // [id, label, placeholder, pilihan]
+        $rmSelect = [
+            ['rmPrognosis', 'Prognosis', 'Pilih prognosis',
+                ['Ad bonam', 'Dubia ad bonam', 'Dubia ad malam', 'Ad malam']],
+            ['rmKondisiKeluar', 'Kondisi Saat Meninggalkan Klinik', 'Pilih kondisi',
+                ['Sembuh', 'Membaik', 'Belum sembuh', 'Meninggal']],
+            ['rmCaraKeluar', 'Cara Keluar', 'Pilih cara keluar',
+                ['Atas persetujuan dokter', 'Dirujuk', 'Atas permintaan sendiri', 'Pulang paksa', 'Meninggal']],
+        ];
     @endphp
 
     <div class="kb-wrap">
@@ -414,13 +535,166 @@
             @include('pendaftaran.partials.general-consent', ['inline' => true])
         </div>
 
-        {{-- ===== TAB RESUME MEDIS (satu file untuk semua poli) ===== --}}
-        @include('partials.resume-medis', [
-            'urlSimpanResume'   => $urlSimpanResume,
-            'resumeTersimpan'   => $resumeSesi,
-            'bolehResume'       => $bolehResume,
-            'bolehSimpanResume' => $bolehSimpanResume,
-        ])
+        {{-- ===== TAB RESUME MEDIS (inline, tampilan & pola fungsi sama dengan Poli Obgyn) ===== --}}
+        <div class="kb-pane" id="tab-resume">
+            <div class="rm-wrap">
+
+                {{-- ALAMAT, KUNJUNGAN, PENANGGUNG JAWAB --}}
+                <div class="rm-top">
+                    <div class="rm-top-col">
+                        <div class="rm-line rm-start">
+                            <label for="rmAlamat">Alamat</label>
+                            <textarea id="rmAlamat" class="rm-input" rows="2">{{ $identitas['alamat'] }}</textarea>
+                        </div>
+
+                        <div class="rm-line">
+                            <span></span>
+                            <div class="rm-split">
+                                <input type="text" id="rmKelurahan" class="rm-input" placeholder="Kelurahan / Desa" value="{{ $identitas['kelurahan'] }}">
+                                <input type="text" id="rmKecamatan" class="rm-input" placeholder="Kecamatan" value="{{ $identitas['kecamatan'] }}">
+                            </div>
+                        </div>
+
+                        <div class="rm-line">
+                            <span></span>
+                            <div class="rm-split">
+                                <input type="text" id="rmKota" class="rm-input" placeholder="Kota / Kabupaten" value="{{ $identitas['kota'] }}">
+                                <input type="text" id="rmProvinsi" class="rm-input" placeholder="Provinsi" value="{{ $identitas['provinsi'] }}">
+                            </div>
+                        </div>
+
+                        <div class="rm-line">
+                            <label for="rmKodePos">Kode Pos</label>
+                            <input type="text" id="rmKodePos" class="rm-input" inputmode="numeric" maxlength="5" value="{{ $identitas['kode_pos'] }}">
+                        </div>
+
+                        <div class="rm-line">
+                            <label for="rmPembayaran">Pembayaran</label>
+                            <input type="text" id="rmPembayaran" class="rm-input" placeholder="mis. BPJS / Umum" value="{{ $identitas['pembayaran'] }}">
+                        </div>
+                    </div>
+
+                    <div class="rm-top-col">
+                        <div class="rm-line">
+                            <label for="rmTglKunjungan">Tgl. Kunjungan</label>
+                            <input type="date" id="rmTglKunjungan" class="rm-input" value="{{ $identitas['tgl_kunjungan'] }}">
+                        </div>
+
+                        <div class="rm-line">
+                            <label for="rmTglKeluar">Tgl. Keluar</label>
+                            <input type="date" id="rmTglKeluar" class="rm-input">
+                        </div>
+
+                        <div class="rm-pj">
+                            <div class="rm-pj-judul">Penanggung Jawab</div>
+
+                            <div class="rm-pj-grid">
+                                <label for="rmPjNama">Nama</label>
+                                <input type="text" id="rmPjNama" class="rm-input" value="{{ $identitas['pj_nama'] }}">
+
+                                <label for="rmPjHubungan">Hubungan</label>
+                                <input type="text" id="rmPjHubungan" class="rm-input" value="{{ $identitas['pj_hubungan'] }}">
+
+                                <label for="rmPjJk">Jenis Kelamin</label>
+                                <select id="rmPjJk" class="rm-input">
+                                    <option value=""></option>
+                                    <option value="Laki-laki" {{ $identitas['pj_jk'] === 'Laki-laki' ? 'selected' : '' }}>Laki-laki</option>
+                                    <option value="Perempuan" {{ $identitas['pj_jk'] === 'Perempuan' ? 'selected' : '' }}>Perempuan</option>
+                                </select>
+
+                                <label for="rmPjHp">No. HP</label>
+                                <input type="text" id="rmPjHp" class="rm-input" inputmode="tel" value="{{ $identitas['pj_hp'] }}">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- RINGKASAN KLINIS & PENATALAKSANAAN --}}
+                <div class="rm-bar">Ringkasan Klinis &amp; Penatalaksanaan</div>
+
+                <div class="rm-cols">
+                    {{-- KOLOM KIRI --}}
+                    <div class="rm-col">
+                        @foreach ($rmKiri as [$id, $label, $placeholder])
+                            <div class="rm-blok rm-grow">
+                                <label class="rm-lbl" for="{{ $id }}">{{ $label }}</label>
+                                <textarea id="{{ $id }}" class="rm-input" rows="2" placeholder="{{ $placeholder }}">{{ $id === 'rmPenunjang' ? $penunjangDefault : '' }}</textarea>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    {{-- KOLOM KANAN --}}
+                    <div class="rm-col">
+                        @foreach ($rmKanan as [$id, $label, $placeholder])
+                            <div class="rm-blok rm-grow">
+                                <label class="rm-lbl" for="{{ $id }}">{{ $label }}</label>
+                                <textarea id="{{ $id }}" class="rm-input" rows="2" placeholder="{{ $placeholder }}"></textarea>
+                            </div>
+                        @endforeach
+
+                        <div class="rm-blok">
+                            <div class="rm-lbl">Edukasi</div>
+
+                            <div class="rm-cek">
+                                @foreach ($rmEdukasi as $opt)
+                                    <label>
+                                        <input type="checkbox" name="rm_edukasi[]" value="{{ $opt }}">
+                                        {{ $opt }}
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        @foreach ($rmSelect as [$id, $label, $placeholder, $opsi])
+                            <div class="rm-blok">
+                                <label class="rm-lbl" for="{{ $id }}">{{ $label }}</label>
+                                <select id="{{ $id }}" class="rm-input">
+                                    <option value="">{{ $placeholder }}</option>
+                                    @foreach ($opsi as $opt)
+                                        <option value="{{ $opt }}">{{ $opt }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+
+                {{-- TANDA TANGAN DPJP, TANGGAL, JAM, TOMBOL --}}
+                <div class="rm-footer">
+                    <div>
+                        <div class="rm-ttd-label">Tanda tangan DPJP</div>
+                        <canvas id="rmTtdDpjp" class="rm-ttd-canvas" width="320" height="140"></canvas>
+                        <div class="rm-ttd-nama">
+                            (<span id="rmTtdNama">{{ $namaDpjp }}</span>)
+                            <small>Nama terang DPJP</small>
+                        </div>
+                        <a href="#" class="rm-ttd-hapus" onclick="hapusTtdResume(); return false;">Hapus</a>
+                    </div>
+
+                    <div class="rm-waktu">
+                        <label for="rmTglTtd">Tanggal</label>
+                        <input type="date" id="rmTglTtd" class="rm-input">
+                    </div>
+
+                    <div class="rm-waktu">
+                        <label for="rmJamTtd">Jam</label>
+                        <input type="time" id="rmJamTtd" class="rm-input">
+                    </div>
+
+                    <div class="rm-btns">
+                        @if ($bolehSimpanResume)
+                            <button type="button" class="kb-btn simpan" id="btnSimpanResume" onclick="simpanResumeMedis()">
+                                <i class="fa-solid fa-floppy-disk"></i> Simpan
+                            </button>
+                        @endif
+
+                        <button type="button" class="kb-btn simpan" onclick="cetakResumeMedis()">
+                            <i class="fa-solid fa-print"></i> Cetak
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         {{-- ===== FORM RUJUKAN (muncul saat tombol Rujuk diklik, sama dengan Obgyn / Syaraf) ===== --}}
         @if ($bisaRujuk)
@@ -525,6 +799,12 @@
         const BOLEH_AP  = @json($bisaAP);
         const BOLEH_ICD = @json($bisaIcd);
 
+        // Resume Medis
+        const BOLEH_RESUME       = @json($bolehResume);
+        const URL_SIMPAN_RESUME  = @json($urlSimpanResume);
+        const RESUME_TERSIMPAN   = @json($resumeSesi);
+        const NAMA_DPJP          = @json($namaDpjp);
+
         // General Consent: Resume Medis terkunci sampai consent kunjungan ini tersimpan
         let SUDAH_CONSENT = @json($sudahConsent);
 
@@ -554,12 +834,13 @@
                     return;
                 }
 
+                // Segarkan isi resume setiap kali tabnya dibuka (sama dengan Obgyn)
+                if (tab.dataset.tab === 'resume') isiResumeOtomatis();
+
                 document.querySelectorAll('.kb-tab').forEach(function (t) { t.classList.remove('aktif'); });
                 document.querySelectorAll('.kb-pane').forEach(function (p) { p.classList.remove('aktif'); });
                 tab.classList.add('aktif');
                 document.getElementById('tab-' + tab.dataset.tab).classList.add('aktif');
-
-                if (tab.dataset.tab === 'resume' && window.RM) RM.isiOtomatis();
             });
         });
 
@@ -860,6 +1141,383 @@
 
         renderDiagnosa('penyakit');
         renderDiagnosa('tindakan');
+
+        // =========================================================
+        // RESUME MEDIS (pola sama dengan Poli Obgyn)
+        // =========================================================
+
+        // Kolom yang diisi otomatis dari SOAP / Kode ICD. Selama belum diketik
+        // manual, isinya ikut diperbarui setiap tab Resume Medis dibuka;
+        // setelah diketik, tidak ditimpa lagi.
+        const FIELD_RESUME_OTOMATIS = [
+            'rmKeluhan', 'rmFisik', 'rmTerapi',
+            'rmDxUtama', 'rmDxSekunder', 'rmTindakan'
+        ];
+
+        FIELD_RESUME_OTOMATIS.forEach(function (id) {
+            document.getElementById(id)?.addEventListener('input', function () {
+                this.dataset.otomatis = '';
+            });
+        });
+
+        // id elemen => nama kolom data resume (disimpan lewat ResumeMedisController)
+        const PETA_RESUME = {
+            rmAlamat: 'alamat',
+            rmKelurahan: 'kelurahan',
+            rmKecamatan: 'kecamatan',
+            rmKota: 'kota',
+            rmProvinsi: 'provinsi',
+            rmKodePos: 'kode_pos',
+            rmPembayaran: 'pembayaran',
+            rmTglKunjungan: 'tgl_kunjungan',
+            rmTglKeluar: 'tgl_keluar',
+            rmPjNama: 'pj_nama',
+            rmPjHubungan: 'pj_hubungan',
+            rmPjJk: 'pj_jk',
+            rmPjHp: 'pj_hp',
+            rmKeluhan: 'keluhan',
+            rmKesadaran: 'kesadaran',
+            rmFisik: 'fisik',
+            rmPenunjang: 'penunjang',
+            rmDxUtama: 'dx_utama',
+            rmDxSekunder: 'dx_sekunder',
+            rmTindakan: 'tindakan',
+            rmTerapi: 'terapi',
+            rmInstruksi: 'instruksi',
+            rmPrognosis: 'prognosis',
+            rmKondisiKeluar: 'kondisi_keluar',
+            rmCaraKeluar: 'cara_keluar',
+            rmTglTtd: 'tanggal_ttd',
+            rmJamTtd: 'jam_ttd'
+        };
+
+        let rmTtdTerisi = false;
+
+        // Gabungan isi satu bagian SOAP ("Label: isi" per baris), seperti kolom SOAP di Obgyn
+        function dariSoap(huruf) {
+            return Array.from(document.querySelectorAll('[data-soap="' + huruf + '"] .kb-row'))
+                .map(function (row) {
+                    const isi = (row.querySelector('textarea')?.value ?? '').trim();
+                    if (!isi) return '';
+
+                    const label = (row.querySelector('label')?.textContent ?? '')
+                        .replace(/^\s*\d+\.\s*/, '').trim();
+
+                    return label ? label + ': ' + isi : isi;
+                })
+                .filter(Boolean)
+                .join('\n');
+        }
+
+        // Kode penyakit disertai tanda † / * bila ada, mis. "A18.0† — Tuberkulosis ..."
+        function teksKodeIcd(item) {
+            return (item.kode ?? '') + (item.simbol || '') + ' — ' + (item.nama ?? '');
+        }
+
+        function isiResumeOtomatis() {
+            const isi = function (id, nilai) {
+                const el = document.getElementById(id);
+                if (!el) return;
+
+                if (el.value.trim() === '' || el.dataset.otomatis === '1') {
+                    el.value = nilai;
+                    el.dataset.otomatis = nilai ? '1' : '';
+                }
+            };
+
+            const penyakit = diagnosaTerpilih.penyakit;
+            const tindakan = diagnosaTerpilih.tindakan;
+
+            isi('rmKeluhan', dariSoap('S'));
+            isi('rmFisik', dariSoap('O'));
+            isi('rmTerapi', dariSoap('P'));
+            isi('rmDxUtama', penyakit.length ? teksKodeIcd(penyakit[0]) : '');
+            isi('rmDxSekunder', penyakit.slice(1).map(teksKodeIcd).join('\n'));
+            isi('rmTindakan', tindakan.map(teksKodeIcd).join('\n'));
+        }
+
+        function kumpulkanResume() {
+            isiResumeOtomatis();
+
+            const data = { id_pendaftaran: Number(ID_PENDAFTARAN), no_rm: NO_RM_PASIEN };
+
+            Object.keys(PETA_RESUME).forEach(function (id) {
+                const v = (document.getElementById(id)?.value ?? '').trim();
+                data[PETA_RESUME[id]] = v === '' ? null : v;
+            });
+
+            // Kolom lama di database bernama "asesmen"; isinya sama dengan Keluhan Saat Masuk
+            data.asesmen = data.keluhan;
+
+            data.edukasi = Array.from(
+                document.querySelectorAll('#tab-resume input[name="rm_edukasi[]"]:checked')
+            ).map(c => c.value);
+
+            data.ttd_dpjp = rmTtdTerisi
+                ? document.getElementById('rmTtdDpjp').toDataURL('image/png')
+                : null;
+
+            // Nama terang final ditentukan server dari user login
+            return data;
+        }
+
+        async function simpanResumeMedis() {
+            if (!NO_RM_PASIEN || !ID_PENDAFTARAN) {
+                alert('Data pasien atau kunjungan tidak ditemukan.');
+                return;
+            }
+            if (!URL_SIMPAN_RESUME) {
+                alert('URL simpan resume belum diatur untuk poli ini.');
+                return;
+            }
+
+            const tombol = document.getElementById('btnSimpanResume');
+            if (tombol) {
+                tombol.disabled = true;
+                tombol.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+            }
+
+            try {
+                const res = await fetch(URL_SIMPAN_RESUME, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': CSRF_TOKEN
+                    },
+                    body: JSON.stringify(kumpulkanResume())
+                });
+                const hasil = await res.json().catch(() => ({}));
+
+                if (res.ok) {
+                    if (hasil.ttd_nama) document.getElementById('rmTtdNama').textContent = hasil.ttd_nama;
+                    alert(hasil.pesan || hasil.message || 'Resume medis tersimpan.');
+                } else if (res.status === 422 && hasil.errors) {
+                    alert('Periksa isian:\n- ' + Object.values(hasil.errors).flat().join('\n- '));
+                } else if (res.status === 419) {
+                    alert('Sesi habis. Muat ulang halaman lalu coba lagi.');
+                } else if (res.status === 401) {
+                    alert('Anda belum login / sesi login habis.');
+                } else {
+                    alert(hasil.message || 'Gagal menyimpan resume medis.');
+                }
+            } catch (e) {
+                console.error('Gagal menyimpan resume Jantung:', e);
+                alert('Tidak dapat terhubung ke server.');
+            } finally {
+                if (tombol) {
+                    tombol.disabled = false;
+                    tombol.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan';
+                }
+            }
+        }
+
+        // Cetak: membuka jendela cetak berisi isi resume + TTD + nama terang
+        function cetakResumeMedis() {
+            const d = kumpulkanResume();
+            const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+            const teks = s => (s ? esc(s).replace(/\n/g, '<br>') : '-');
+            const tgl = function (s) {
+                if (!s) return '-';
+                const p = String(s).split('-');
+                return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : esc(s);
+            };
+
+            const alamatLengkap = [d.alamat, d.kelurahan, d.kecamatan, d.kota, d.provinsi, d.kode_pos]
+                .filter(Boolean).join(', ');
+
+            const baris = (label, isi) => '<tr><td class="l">' + label + '</td><td>' + isi + '</td></tr>';
+
+            const ttdGambar = d.ttd_dpjp
+                ? '<img src="' + d.ttd_dpjp + '" style="height:90px">'
+                : '<div style="height:90px"></div>';
+            const namaTerang = rmTtdTerisi
+                ? esc(document.getElementById('rmTtdNama').textContent)
+                : '..............................';
+
+            const html =
+                '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Resume Medis</title>' +
+                '<style>' +
+                'body{font-family:Arial,sans-serif;font-size:12px;color:#000;margin:24px}' +
+                'h2{text-align:center;margin:0 0 4px;font-size:16px}' +
+                'h3{background:#b81d24;color:#fff;text-align:center;margin:14px 0 8px;padding:6px;font-size:13px;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+                'table{width:100%;border-collapse:collapse}' +
+                'td{border:1px solid #999;padding:6px 8px;vertical-align:top}' +
+                'td.l{width:30%;font-weight:bold;background:#f5f5f5}' +
+                '.ttd{width:260px;margin-left:auto;margin-top:22px;text-align:center}' +
+                '.ttd .nm{display:inline-block;min-width:180px;border-bottom:1px solid #000;font-weight:bold;padding-bottom:1px}' +
+                '</style></head><body>' +
+                '<h2>RESUME MEDIS</h2>' +
+                '<table>' +
+                baris('No. RM', esc(NO_RM_PASIEN || '-')) +
+                baris('Nama', esc(NAMA_PASIEN || '-')) +
+                baris('Alamat', teks(alamatLengkap)) +
+                baris('Pembayaran', teks(d.pembayaran)) +
+                baris('Tgl. Kunjungan', tgl(d.tgl_kunjungan)) +
+                baris('Tgl. Keluar', tgl(d.tgl_keluar)) +
+                baris('Penanggung Jawab',
+                    teks([d.pj_nama, d.pj_hubungan && '(' + d.pj_hubungan + ')', d.pj_jk, d.pj_hp].filter(Boolean).join(' - '))) +
+                '</table>' +
+                '<h3>Ringkasan Klinis &amp; Penatalaksanaan</h3>' +
+                '<table>' +
+                baris('Keluhan Saat Masuk', teks(d.keluhan)) +
+                baris('Tingkat Kesadaran Pasien Masuk', teks(d.kesadaran)) +
+                baris('Pemeriksaan Fisik (Objektif)', teks(d.fisik)) +
+                baris('Pemeriksaan Penunjang', teks(d.penunjang)) +
+                baris('Diagnosa Utama / Akhir', teks(d.dx_utama)) +
+                baris('Diagnosa Sekunder', teks(d.dx_sekunder)) +
+                baris('Tindakan (ICD-9-CM)', teks(d.tindakan)) +
+                baris('Terapi Obat yang Diberikan', teks(d.terapi)) +
+                baris('Instruksi / Rencana Tindak Lanjut', teks(d.instruksi)) +
+                baris('Edukasi', d.edukasi.length ? d.edukasi.map(esc).join('<br>') : '-') +
+                baris('Prognosis', teks(d.prognosis)) +
+                baris('Kondisi Saat Meninggalkan Klinik', teks(d.kondisi_keluar)) +
+                baris('Cara Keluar', teks(d.cara_keluar)) +
+                '</table>' +
+                '<div class="ttd">' +
+                '<div>' + tgl(d.tanggal_ttd) + ' ' + esc(d.jam_ttd || '') + '</div>' +
+                '<div>Dokter Penanggung Jawab Pelayanan (DPJP)</div>' +
+                ttdGambar +
+                '<div><span class="nm">' + namaTerang + '</span></div>' +
+                '</div>' +
+                '</body></html>';
+
+            const w = window.open('', '_blank', 'width=900,height=700');
+            if (!w) {
+                alert('Pop-up diblokir browser. Izinkan pop-up untuk mencetak.');
+                return;
+            }
+            w.document.open();
+            w.document.write(html);
+            w.document.close();
+            w.focus();
+            // beri waktu gambar TTD termuat sebelum dialog cetak
+            setTimeout(function () { w.print(); }, 400);
+        }
+
+        // ----- Tanda tangan DPJP -----
+        (function () {
+            const canvas = document.getElementById('rmTtdDpjp');
+            if (!canvas) return;
+
+            const ctx = canvas.getContext('2d');
+            let gambar = false;
+
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = '#000';
+
+            function posisi(e) {
+                const r = canvas.getBoundingClientRect();
+                return {
+                    x: (e.clientX - r.left) * (canvas.width / r.width),
+                    y: (e.clientY - r.top) * (canvas.height / r.height)
+                };
+            }
+
+            canvas.addEventListener('pointerdown', function (e) {
+                gambar = true;
+                rmTtdTerisi = true;
+
+                // Yang menandatangani = user yang sedang login
+                document.getElementById('rmTtdNama').textContent = NAMA_DPJP;
+
+                canvas.setPointerCapture(e.pointerId);
+
+                const p = posisi(e);
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(p.x + 0.1, p.y + 0.1);
+                ctx.stroke();
+            });
+
+            canvas.addEventListener('pointermove', function (e) {
+                if (!gambar) return;
+
+                const p = posisi(e);
+                ctx.lineTo(p.x, p.y);
+                ctx.stroke();
+            });
+
+            ['pointerup', 'pointercancel'].forEach(function (ev) {
+                canvas.addEventListener(ev, function () { gambar = false; });
+            });
+        })();
+
+        function hapusTtdResume() {
+            const canvas = document.getElementById('rmTtdDpjp');
+            if (!canvas) return;
+
+            canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+            rmTtdTerisi = false;
+            document.getElementById('rmTtdNama').textContent = NAMA_DPJP;
+        }
+
+        // Muat resume yang sudah tersimpan di database
+        (function () {
+            const r = RESUME_TERSIMPAN;
+            if (!r) return;
+
+            // Data lama menyimpan keluhan di kolom "asesmen"
+            const sumber = Object.assign({}, r, { keluhan: r.keluhan ?? r.asesmen ?? null });
+
+            Object.keys(PETA_RESUME).forEach(function (id) {
+                const el = document.getElementById(id);
+                const v = sumber[PETA_RESUME[id]];
+
+                if (el && v !== null && v !== undefined) {
+                    el.value = v;
+                    el.dataset.otomatis = '';
+                }
+            });
+
+            (r.edukasi || []).forEach(function (val) {
+                document.querySelectorAll('#tab-resume input[name="rm_edukasi[]"]').forEach(function (c) {
+                    if (c.value === val) c.checked = true;
+                });
+            });
+
+            if (r.ttd_dpjp) {
+                const img = new Image();
+                img.onload = function () {
+                    const canvas = document.getElementById('rmTtdDpjp');
+                    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                    rmTtdTerisi = true;
+                };
+                img.src = r.ttd_dpjp;
+
+                if (r.ttd_nama) document.getElementById('rmTtdNama').textContent = r.ttd_nama;
+            }
+        })();
+
+        // Tanggal kunjungan/keluar/tanda tangan dan jam terisi hari ini
+        (function () {
+            const d = new Date();
+            const dua = n => String(n).padStart(2, '0');
+            const hari = d.getFullYear() + '-' + dua(d.getMonth() + 1) + '-' + dua(d.getDate());
+
+            ['rmTglKunjungan', 'rmTglKeluar', 'rmTglTtd'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el && !el.value) el.value = hari;
+            });
+
+            const jam = document.getElementById('rmJamTtd');
+            if (jam && !jam.value) jam.value = dua(d.getHours()) + ':' + dua(d.getMinutes());
+        })();
+
+        // Resume medis: hanya dokter / admin yang mengedit (sama dengan Obgyn)
+        if (!BOLEH_RESUME) {
+            document.querySelectorAll('#tab-resume input, #tab-resume textarea, #tab-resume select')
+                .forEach(el => { el.disabled = true; });
+            document.querySelectorAll('#tab-resume canvas').forEach(el => { el.style.pointerEvents = 'none'; });
+            document.querySelectorAll('#tab-resume .rm-ttd-hapus').forEach(el => { el.style.display = 'none'; });
+        }
+
+        isiResumeOtomatis();
 
         // =========================================================
         // SIMPAN KE DATABASE: TTV -> SOAP + ICD -> status selesai
