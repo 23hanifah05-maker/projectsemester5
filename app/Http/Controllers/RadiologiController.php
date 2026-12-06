@@ -439,7 +439,7 @@ class RadiologiController extends Controller
                 } else {
                     // Pasien datang mandiri (tanpa rujukan): baris dibuat di sini.
                     $idRadiologi = DB::table('radiologi')->insertGetId(
-                        ['id_pendaftaran (f)' => $pendaftaran->id_pendaftaran] + $nilai
+                        ['id_pendaftaran' => $pendaftaran->id_pendaftaran] + $nilai
                     );
                 }
 
