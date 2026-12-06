@@ -1,0 +1,384 @@
+* {
+    box-sizing: border-box;
+}
+
+.satusehat-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* RINGKASAN */
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.summary-card {
+    background: #fff;
+    border: 1px solid #e1e1e1;
+    border-radius: 10px;
+    padding: 17px;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.05);
+}
+
+.summary-icon {
+    width: 43px;
+    height: 43px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+.summary-icon.total {
+    background: #f2eeee;
+    color: #8b2525;
+}
+
+.summary-icon.berhasil {
+    background: #e8f5eb;
+    color: #2e9e4f;
+}
+
+.summary-icon.gagal {
+    background: #fdeaea;
+    color: #d32f2f;
+}
+
+.summary-icon.tertunda {
+    background: #fff4df;
+    color: #d18a17;
+}
+
+.summary-card span {
+    font-size: 12px;
+    color: #777;
+}
+
+.summary-card h3 {
+    margin: 3px 0 0;
+    font-size: 23px;
+    color: #333;
+}
+
+/* CARD RIWAYAT */
+
+.satusehat-card {
+    background: #fff;
+    border: 1px solid #e1e1e1;
+    border-radius: 10px;
+    padding: 18px 20px 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.05);
+}
+
+.satusehat-title {
+    margin: 0 0 18px;
+    color: #a31515;
+    font-size: 17px;
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+/* TABEL */
+
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.satusehat-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Poppins', sans-serif;
+    font-size: 13px;
+}
+
+.satusehat-table thead th {
+    background: #b71c1c;
+    color: #fff;
+    padding: 11px 9px;
+    text-align: center;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.satusehat-table thead th:first-child {
+    border-top-left-radius: 6px;
+}
+
+.satusehat-table thead th:last-child {
+    border-top-right-radius: 6px;
+}
+
+.satusehat-table tbody td {
+    padding: 11px 9px;
+    text-align: center;
+    border-bottom: 1px solid #eee;
+    color: #222;
+}
+
+.satusehat-table tbody tr:nth-child(even) {
+    background: #fafafa;
+}
+
+.satusehat-table tbody tr:hover {
+    background: #fdf0f0;
+}
+
+.empty {
+    padding: 25px !important;
+    text-align: center;
+    color: #888 !important;
+}
+
+/* STATUS */
+
+.status-badge {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.status-badge.berhasil {
+    background: #e8f5eb;
+    color: #2e9e4f;
+}
+
+.status-badge.gagal {
+    background: #fdeaea;
+    color: #d32f2f;
+}
+
+.status-badge.tertunda {
+    background: #fff4df;
+    color: #b77912;
+}
+
+/* TOMBOL DETAIL */
+
+.btn-detail {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 5px;
+    background: #f9eeee;
+    color: #b71c1c;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.btn-detail:hover {
+    background: #b71c1c;
+    color: #fff;
+}
+
+/* PAGINATION */
+
+.pagination-wrapper {
+    margin-top: 15px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1000px) {
+    .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .summary-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .satusehat-card {
+        padding: 15px;
+    }
+
+    .satusehat-table {
+        min-width: 900px;
+    }
+}
+
+
+/* =====================================================
+   DETAIL LOG SATUSEHAT
+===================================================== */
+
+.detail-satusehat {
+    border: 1px solid #e1e1e1;
+    border-radius: 8px;
+    padding: 15px 18px;
+    background: #fff;
+    margin-bottom: 22px;
+}
+
+.detail-row-satusehat {
+    display: flex;
+    align-items: flex-start;
+    padding: 11px 5px;
+    border-bottom: 1px solid #eeeeee;
+    font-family: 'Poppins', sans-serif;
+    font-size: 13px;
+    gap: 15px;
+}
+
+.detail-row-satusehat:last-child {
+    border-bottom: none;
+}
+
+.detail-row-satusehat span {
+    width: 150px;
+    flex-shrink: 0;
+    color: #666;
+}
+
+.detail-row-satusehat strong {
+    flex: 1;
+    color: #333;
+    font-weight: 500;
+    word-break: break-word;
+}
+
+.response-title {
+    margin-top: 10px;
+}
+
+.response-box {
+    background: #f8f8f8;
+    border: 1px solid #ddd;
+    border-radius: 7px;
+    padding: 15px;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    color: #333;
+    white-space: pre-wrap;
+    overflow-x: auto;
+    word-break: break-word;
+    max-height: 350px;
+    overflow-y: auto;
+}
+
+.btn-kembali {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 18px;
+    padding: 9px 15px;
+    background: #b71c1c;
+    color: #fff;
+    border-radius: 5px;
+    text-decoration: none;
+    font-family: 'Poppins', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    transition: .2s;
+}
+
+.btn-kembali:hover {
+    background: #921515;
+    color: #fff;
+}
+
+@media (max-width: 600px) {
+    .detail-row-satusehat {
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .detail-row-satusehat span {
+        width: 100%;
+    }
+}
+
+
+/* =====================================================
+   UJI KONEKSI SATUSEHAT
+===================================================== */
+
+.connection-action {
+    background: #fff;
+    border: 1px solid #e1e1e1;
+    border-radius: 10px;
+    padding: 17px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.05);
+}
+
+.connection-action h3 {
+    margin: 0 0 5px;
+    font-size: 15px;
+    color: #a31515;
+}
+
+.connection-action p {
+    margin: 0;
+    color: #777;
+    font-size: 12px;
+}
+
+.btn-test-connection {
+    border: none;
+    background: #b71c1c;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-family: 'Poppins', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s;
+    white-space: nowrap;
+}
+
+.btn-test-connection:hover {
+    background: #921515;
+}
+
+.connection-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 13px 16px;
+    border-radius: 7px;
+    font-size: 13px;
+}
+
+.connection-alert p {
+    margin: 5px 0 0;
+}
+
+.connection-alert.success {
+    background: #e8f5eb;
+    color: #267c3d;
+    border: 1px solid #b9dfc2;
+}
+
+.connection-alert.error {
+    background: #fdeaea;
+    color: #c62828;
+    border: 1px solid #f3c0c0;
+}
+
+@media (max-width: 600px) {
+    .connection-action {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
