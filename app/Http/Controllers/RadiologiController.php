@@ -124,7 +124,8 @@ class RadiologiController extends Controller
             return (object) [
                 // Kunjungan radiologi terbaru
                 'id_pendaftaran' => $item->id_pendaftaran,
-                'tgl_kunjungan' => $item->tgl_registrasi,
+                // Tanggal saja (Y-m-d, zona waktu aplikasi) agar tidak bergeser ke UTC di JavaScript
+                'tgl_kunjungan' => Carbon::parse($item->tgl_registrasi)->toDateString(),
                 'status_periksa' => $item->status_periksa,
                 'poli_asal' => $terbaru['asal'] ?? 'Mandiri',
                 'dokter_pengirim' => $terbaru['dokter_pengirim'] ?? '-',
