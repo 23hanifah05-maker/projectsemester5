@@ -10,6 +10,28 @@
     <link rel="stylesheet" href="{{ asset('css/pendaftaran.css') }}">
     <link rel="stylesheet" href="{{ asset('css/pendaftaran-modal.css') }}">
     <link rel="stylesheet" href="{{ asset('css/radiologi.css') }}?v={{ @filemtime(public_path('css/radiologi.css')) }}">
+    <style>
+        /* Penanda status layanan di kolom Aksi */
+        .aksi-wrap { display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .status-layanan {
+            display: inline-block; width: 22px; height: 22px; flex: 0 0 22px;
+            border-radius: 50%; background: #d0d0d0;   /* abu-abu = belum dilayani */
+        }
+        .status-layanan.sudah { background: #22a83a; } /* hijau = sudah dilayani */
+
+        /* Kolom NIK: dilebarkan agar NIK tampil satu baris, tidak melewati garis */
+        .table-pendaftaran th:nth-child(4),
+        .table-pendaftaran td.td-nik {
+            width: 165px;
+            min-width: 165px;
+            padding-left: 8px;
+            padding-right: 8px;
+        }
+        .table-pendaftaran td.td-nik {
+            white-space: nowrap;
+            letter-spacing: .2px;
+        }
+    </style>
 @endsection
 
 @section('content')
@@ -158,7 +180,7 @@
                             <td>{{ $item->no_rm }}</td>
                             <td>{{ $item->nama_pasien }}</td>
                             {{-- NIK disamarkan: 4 digit awal tampil, sisanya X (sama seperti Pendaftaran) --}}
-                            <td>{{ \App\Helpers\Mask::nik($item->nik, 4, 'X') }}</td>
+                            <td class="td-nik">{{ \App\Helpers\Mask::nik($item->nik, 4, 'X') }}</td>
                             <td>{{ \Carbon\Carbon::parse($item->tgl_lahir)->format('d-m-Y') }}</td>
                             <td>{{ $item->jenis_kelamin ?? '-' }}</td>
                             <td>{{ $item->alamat }}</td>
@@ -172,6 +194,8 @@
                                             <circle cx="12" cy="12" r="3"/>
                                         </svg>
                                     </button>
+                                    {{-- Penanda status layanan: hijau = sudah dilayani, abu-abu = belum --}}
+                                    <span class="status-layanan" title="Belum dilayani"></span>
                                 </div>
                             </td>
                         </tr>
@@ -312,7 +336,19 @@ window.RADIOLOGI_ID_PENDAFTARAN = null;
                 const dalamPeriode = daftarTanggal(d).filter(function (t) {
                     return (!awal || t >= awal) && (!akhir || t <= akhir);
                 }).sort();
-                row.cells[7].textContent = formatTanggal(dalamPeriode[dalamPeriode.length - 1]);
+                const tglTerakhir = dalamPeriode[dalamPeriode.length - 1];
+                row.cells[7].textContent = formatTanggal(tglTerakhir);
+
+                // Status layanan: hijau bila kunjungan terbaru pada periode ini sudah ada hasilnya
+                const kunjungan = (Array.isArray(d.riwayat) ? d.riwayat : []).find(function (r) {
+                    return tglSaja(r.tgl) === tglTerakhir;
+                });
+                const sudahDilayani = !!(kunjungan && kunjungan.hasil);
+                const titik = row.querySelector('.status-layanan');
+                if (titik) {
+                    titik.classList.toggle('sudah', sudahDilayani);
+                    titik.title = sudahDilayani ? 'Sudah dilayani' : 'Belum dilayani';
+                }
             }
         });
 
@@ -478,6 +514,7 @@ window.RADIOLOGI_ID_PENDAFTARAN = null;
             });
             pasienAktif.row.setAttribute('data-pasien', JSON.stringify(d));
             isiRiwayat(d.riwayat);
+            saring(); // perbarui bulatan status layanan di daftar pasien
         }
 
         window.hsRender(baris);
