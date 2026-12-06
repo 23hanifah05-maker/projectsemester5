@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('satusehat_patients', function (Blueprint $table) {
             $table->id();
 
-            $table->string('no_rm', 20)->unique();
+            $table->string('no_rm', 20)->collation('utf8mb4_general_ci')->unique();
 
             $table->string('ihs_number')->nullable()->unique();
 

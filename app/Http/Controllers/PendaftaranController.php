@@ -181,11 +181,13 @@ class PendaftaranController extends Controller
             'kabupaten' => 'required|string',
             'provinsi' => 'required|string|max:100',
             'kode_pos' => 'required|digits_between:1,10',
+            'negara' => 'required|string|max:100',
 
             'pj_nama' => 'required|string|max:100',
             'pj_hubungan' => 'required|string|max:20',
             'pj_jenis_kelamin' => 'required|integer|between:0,4',
             'pj_no_hp' => 'required|string|max:13',
+            'pj_alamat' => 'required|string',
 
             'poli' => 'required|string|exists:poli,slug',
             'dokter' => 'required|string|max:100',
@@ -286,10 +288,12 @@ class PendaftaranController extends Controller
                 'provinsi' => $validated['provinsi'],
                 'kecamatan' => $validated['kecamatan'],
                 'kode_pos' => $validated['kode_pos'],
+                'negara' => $validated['negara'],
                 'pj_nama' => $validated['pj_nama'],
                 'pj_hubungan' => $validated['pj_hubungan'],
                 'pj_jenis_kelamin' => $validated['pj_jenis_kelamin'],
                 'pj_no_hp' => $pjNoHp,
+                'pj_alamat' => $validated['pj_alamat'],
             ]);
 
             $pendaftaran = Pendaftaran::create([

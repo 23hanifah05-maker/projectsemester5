@@ -36,10 +36,12 @@ class Pasien extends Model
         'provinsi',
         'kecamatan',
         'kode_pos',
+        'negara',
         'pj_nama',
         'pj_hubungan',
         'pj_jenis_kelamin',
         'pj_no_hp',
+        'pj_alamat',
     ];
 
     protected $casts = [
