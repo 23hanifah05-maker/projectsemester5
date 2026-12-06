@@ -212,16 +212,7 @@
                     </div>
                     <div class="rf-item">
                         <label for="rfDiagnosis">Diagnosis Masuk<span class="rf-req">*</span></label>
-                        <input type="text" id="rfDiagnosis" list="rfDaftarDiagnosis" placeholder="Cari diagnosis..." autocomplete="off">
-                        <datalist id="rfDaftarDiagnosis">
-                            <option value="Pneumonia">
-                            <option value="Tuberkulosis paru">
-                            <option value="Fraktur">
-                            <option value="Cedera kepala">
-                            <option value="Batu ginjal">
-                            <option value="Nyeri perut">
-                            <option value="Efusi pleura">
-                        </datalist>
+                        <input type="text" id="rfDiagnosis" placeholder="Tuliskan diagnosis..." autocomplete="off">
                     </div>
                     <div class="rf-item">
                         <label>Status Alergi<span class="rf-req">*</span></label>
@@ -319,6 +310,16 @@
 
     let berkas = []; // { file, nama, url, gambar }
 
+    // Pasien mandiri: Dokter Pengirim & Diagnosis Masuk tidak wajib (otomatis "-")
+    let pasienMandiri = false;
+    function aturWajibMandiri(mandiri) {
+        pasienMandiri = mandiri;
+        ['rfDokter', 'rfDiagnosis'].forEach(function (id) {
+            const bintang = document.querySelector('label[for="' + id + '"] .rf-req');
+            if (bintang) bintang.style.display = mandiri ? 'none' : '';
+        });
+    }
+
     // ---------- Util ----------
     function toast(pesan, jenis) {
         const el = document.createElement('div');
@@ -407,14 +408,20 @@
             return false;
         }
 
-        // Semua isian permintaan wajib diisi
+        // Pasien mandiri: Dokter Pengirim & Diagnosis Masuk yang kosong diisi "-"
+        if (pasienMandiri) {
+            if ($('rfDokter').value.trim() === '') $('rfDokter').value = '-';
+            if ($('rfDiagnosis').value.trim() === '') $('rfDiagnosis').value = '-';
+        }
+
+        // Isian permintaan wajib diisi (kecuali Dokter Pengirim & Diagnosis Masuk untuk pasien mandiri)
         const wajib = [
             ['rfNomor', 'Nomor Permintaan', $('rfNomor').value.trim() !== ''],
             ['rfTanggal', 'Tanggal Permintaan', $('rfTanggal').value !== ''],
             ['rfJam', 'Jam Permintaan', $('rfJam').value !== ''],
-            ['rfDokter', 'Dokter Pengirim', $('rfDokter').value.trim() !== ''],
+            ['rfDokter', 'Dokter Pengirim', pasienMandiri || $('rfDokter').value.trim() !== ''],
             ['rfGrupPrioritas', 'Prioritas Pemeriksaan', !!step1.querySelector('input[name="rfPrioritas"]:checked')],
-            ['rfDiagnosis', 'Diagnosis Masuk', $('rfDiagnosis').value.trim() !== ''],
+            ['rfDiagnosis', 'Diagnosis Masuk', pasienMandiri || $('rfDiagnosis').value.trim() !== ''],
             ['rfGrupAlergi', 'Status Alergi', !!step1.querySelector('input[name="rfAlergi"]:checked')]
         ];
 
@@ -627,6 +634,7 @@
         ].forEach(function (id) { tandaiError(id, false); });
 
         const sekarang = new Date();
+        aturWajibMandiri(false);
         $('rfNomor').value = '';
         $('rfNomor').readOnly = false;
         $('rfTanggal').value = sekarang.getFullYear() + '-' + pad(sekarang.getMonth() + 1) + '-' + pad(sekarang.getDate());
@@ -647,14 +655,19 @@
 
         // ----- Pasien mandiri -----
         if (!r.rujukan) {
+            aturWajibMandiri(true);
             const kunci = $('r-no-rm').value + '|' + (r.id_pendaftaran || r.tgl);
             // Bila server mengirim nomor_permintaan, nomor dari server yang dipakai
             $('rfNomor').value = r.nomor_permintaan || nomorBerikutnya(kunci);
             $('rfNomor').readOnly = true;
+            // Tidak ada dokter pengirim / diagnosis dari rujukan => "-" (boleh diubah)
+            $('rfDokter').value = '-';
+            $('rfDiagnosis').value = '-';
             return;
         }
 
         // ----- Pasien rujukan: nomor dari rujukan, terkunci -----
+        aturWajibMandiri(false);
         const kunciRujukan = $('r-no-rm').value + '|' + (r.id_pendaftaran || r.tgl);
         $('rfNomor').value = r.nomor_permintaan || nomorBerikutnya(kunciRujukan);
         $('rfNomor').readOnly = true;
