@@ -821,7 +821,7 @@ class PoliController extends Controller
             }
 
             $baris = DB::table('radiologi')
-                ->where('id_pendaftaran (f)', $item->id_pendaftaran)
+                ->where('id_pendaftaran', $item->id_pendaftaran)
                 ->whereNotNull('id_pendaftaran_asal')
                 ->orderByDesc('id_radiologi')
                 ->first();
