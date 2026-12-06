@@ -18,6 +18,19 @@
             border-radius: 50%; background: #d0d0d0;   /* abu-abu = belum dilayani */
         }
         .status-layanan.sudah { background: #22a83a; } /* hijau = sudah dilayani */
+
+        /* Kolom NIK: dilebarkan agar NIK tampil satu baris, tidak melewati garis */
+        .table-pendaftaran th:nth-child(4),
+        .table-pendaftaran td.td-nik {
+            width: 165px;
+            min-width: 165px;
+            padding-left: 8px;
+            padding-right: 8px;
+        }
+        .table-pendaftaran td.td-nik {
+            white-space: nowrap;
+            letter-spacing: .2px;
+        }
     </style>
 @endsection
 
@@ -167,7 +180,7 @@
                             <td>{{ $item->no_rm }}</td>
                             <td>{{ $item->nama_pasien }}</td>
                             {{-- NIK disamarkan: 4 digit awal tampil, sisanya X (sama seperti Pendaftaran) --}}
-                            <td>{{ \App\Helpers\Mask::nik($item->nik, 4, 'X') }}</td>
+                            <td class="td-nik">{{ \App\Helpers\Mask::nik($item->nik, 4, 'X') }}</td>
                             <td>{{ \Carbon\Carbon::parse($item->tgl_lahir)->format('d-m-Y') }}</td>
                             <td>{{ $item->jenis_kelamin ?? '-' }}</td>
                             <td>{{ $item->alamat }}</td>
