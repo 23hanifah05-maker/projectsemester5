@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\SatuSehatLogController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PendaftaranController;
@@ -300,4 +301,42 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
         Route::get('/audit-trail', [AuditTrailController::class, 'index'])
             ->name('audit-trail.index');
     });
+
+    // INTEGRASI SATUSEHAT
+Route::middleware('role:admin,pmik')
+    ->prefix('pengaturan')
+    ->name('pengaturan.')
+    ->group(function () {
+
+        Route::get('/integrasi-satusehat', [SatuSehatLogController::class, 'index'])
+            ->name('integrasi-satusehat.index');
+
+        Route::get('/integrasi-satusehat/{id}', [SatuSehatLogController::class, 'show'])
+            ->whereNumber('id')
+            ->name('integrasi-satusehat.show');
+
+    });
+
+// UJI KONEKSI SATUSEHAT (KHUSUS ADMIN)
+Route::post(
+    '/pengaturan/integrasi-satusehat/uji-koneksi',
+    [SatuSehatLogController::class, 'testConnection']
+)
+    ->middleware('role:admin')
+    ->name('pengaturan.integrasi-satusehat.test');
+// PENCARIAN PATIENT SATUSEHAT (KHUSUS ADMIN)
+Route::post(
+    '/pengaturan/integrasi-satusehat/cari-patient',
+    [SatuSehatLogController::class, 'searchPatient']
+)
+    ->middleware('role:admin')
+    ->name('pengaturan.integrasi-satusehat.patient-search');
+
+// PENCARIAN PRACTITIONER SATUSEHAT (KHUSUS ADMIN)
+Route::post(
+    '/pengaturan/integrasi-satusehat/cari-practitioner',
+    [SatuSehatLogController::class, 'searchPractitioner']
+)
+    ->middleware('role:admin')
+    ->name('pengaturan.integrasi-satusehat.practitioner-search');
 });

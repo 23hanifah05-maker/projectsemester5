@@ -2,17 +2,14 @@
 
 return [
 
-    /*
-    |--------------------------------------------------------------------------
-    | Third Party Services
-    |--------------------------------------------------------------------------
-    |
-    | This file is for storing the credentials for third party services such
-    | as Mailgun, Postmark, AWS and more. This file provides the de facto
-    | location for this type of information, allowing packages to have
-    | a conventional file to locate the various service credentials.
-    |
-    */
+    'satusehat' => [
+    'environment' => env('SATUSEHAT_ENV', 'sandbox'),
+    'organization_id' => env('SATUSEHAT_ORGANIZATION_ID'),
+    'client_id' => env('SATUSEHAT_CLIENT_ID'),
+    'client_secret' => env('SATUSEHAT_CLIENT_SECRET'),
+    'auth_url' => env('SATUSEHAT_AUTH_URL'),
+    'base_url' => env('SATUSEHAT_BASE_URL'),
+],
 
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
