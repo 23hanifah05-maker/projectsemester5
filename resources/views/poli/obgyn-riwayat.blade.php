@@ -59,6 +59,74 @@
             ];
         };
 
+        // Nama poli dari satu baris riwayat
+        $ambilNamaPoli = function ($item) {
+            $poliItem = $item->poli ?? null;
+
+            return is_object($poliItem)
+                ? ($poliItem->nama_poli ?? 'Poli tidak diketahui')
+                : ((string) $poliItem ?: 'Poli tidak diketahui');
+        };
+
+        // Apakah baris riwayat ini kunjungan Radiologi
+        $apakahRadiologi = function ($item) use ($ambilNamaPoli) {
+            $poliItem = $item->poli ?? null;
+            $namaPoli = $ambilNamaPoli($item);
+
+            $slug = is_object($poliItem) && !empty($poliItem->slug)
+                ? $poliItem->slug
+                : strtolower(trim(preg_replace('/^poli\s+/i', '', $namaPoli)));
+
+            return str_contains(strtolower($slug . ' ' . $namaPoli), 'radiologi');
+        };
+
+        // Apakah kunjungan radiologi ini RUJUKAN dari poli lain.
+        // Radiologi rujukan tidak ditampilkan di riwayat; hanya radiologi mandiri
+        // (pasien datang langsung ke radiologi, tanpa dirujuk dari poli).
+        // Disesuaikan dengan kolom yang tersedia: bila salah satu kolom di bawah
+        // terisi / bernilai ya, kunjungan dianggap rujukan.
+        $apakahRujukan = function ($item) {
+            // Kolom penunjuk asal rujukan: terisi = dirujuk
+            $kolomAsal = [
+                'id_rujukan', 'rujukan_id', 'id_poli_asal', 'poli_asal',
+                'asal_poli', 'asal_rujukan', 'dirujuk_dari', 'id_pendaftaran_asal',
+                'radiologi.id_rujukan', 'radiologi.rujukan_id', 'radiologi.poli_asal',
+            ];
+
+            foreach ($kolomAsal as $k) {
+                $v = data_get($item, $k);
+
+                if (is_scalar($v) && trim((string) $v) !== '' && (string) $v !== '0') {
+                    return true;
+                }
+            }
+
+            // Kolom penanda (flag) rujukan
+            $kolomFlag = [
+                'is_rujukan', 'dari_rujukan', 'status_rujukan', 'rujukan',
+                'jenis_kunjungan', 'sumber_kunjungan', 'radiologi.is_rujukan',
+            ];
+
+            foreach ($kolomFlag as $k) {
+                $v = data_get($item, $k);
+
+                if ($v === true || $v === 1 || $v === '1') {
+                    return true;
+                }
+
+                if (is_string($v) && in_array(strtolower(trim($v)), ['ya', 'rujukan', 'dirujuk', 'rujuk'], true)) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+
+        // Buang radiologi rujukan dari daftar, lalu urutkan ulang nomornya
+        $riwayat = collect($riwayat)
+            ->reject(fn ($item) => $apakahRadiologi($item) && $apakahRujukan($item))
+            ->values();
+
         $opsiRadiologi  = ['Foto Thoraks', 'MRI', 'USG Abdomen', 'Rontgen', 'CT Scan'];
         $modalRadiologi = [];   // data modal hasil radiologi per baris
     @endphp
@@ -131,9 +199,7 @@
                             $tglTampil = $tanggalKunjungan ? $tanggalKunjungan->format('d-m-Y') : '-';
 
                             $poliItem = $item->poli ?? null;
-                            $namaPoli = is_object($poliItem)
-                                ? ($poliItem->nama_poli ?? 'Poli tidak diketahui')
-                                : ((string) $poliItem ?: 'Poli tidak diketahui');
+                            $namaPoli = $ambilNamaPoli($item);
 
                             // slug: dari data poli bila ada, kalau tidak dari nama poli
                             $slugPoli = is_object($poliItem) && !empty($poliItem->slug)
@@ -141,7 +207,7 @@
                                 : strtolower(trim(preg_replace('/^poli\s+/i', '', $namaPoli)));
                             if ($slugPoli === 'syaraf') $slugPoli = 'saraf';
 
-                            $adalahRadiologi = str_contains(strtolower($slugPoli . ' ' . $namaPoli), 'radiologi');
+                            $adalahRadiologi = $apakahRadiologi($item);
 
                             $urlDetail = null;
                             if (!$adalahRadiologi) {
@@ -153,7 +219,7 @@
                                     ])
                                     : null;
                             } else {
-                                // Radiologi: hasil dibuka lewat jendela di halaman ini (tidak pindah halaman)
+                                // Radiologi mandiri: hasil dibuka lewat jendela di halaman ini (tidak pindah halaman)
                                 $modalRadiologi[$i] = $ambilRadiologi($item) + ['tanggal' => $tglTampil];
                             }
                         @endphp

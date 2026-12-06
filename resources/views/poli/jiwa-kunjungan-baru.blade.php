@@ -620,7 +620,7 @@
             'provinsi'      => ['provinsi', 'prov'],
             'kode_pos'      => ['kode_pos', 'kodepos', 'kd_pos'],
             'pembayaran'    => ['pembayaran', 'jenis_pembayaran', 'cara_bayar', 'jenis_bayar', 'penjamin', 'jaminan', 'jenis_pasien', 'tipe_pasien', 'cara_pembayaran', 'metode_pembayaran'],
-            'tgl_kunjungan' => ['tgl_kunjungan', 'tanggal_kunjungan', 'tgl_daftar', 'tanggal_daftar', 'tgl_pendaftaran', 'tanggal_pendaftaran', 'tgl_periksa', 'tanggal', 'created_at'],
+            'tgl_kunjungan' => ['tgl_registrasi', 'tgl_kunjungan', 'tanggal_kunjungan', 'tgl_daftar', 'tanggal_daftar', 'tgl_pendaftaran', 'tanggal_pendaftaran', 'tgl_periksa', 'tanggal', 'created_at'],
             'pj_nama'       => ['pj_nama', 'nama_pj', 'penanggung_jawab', 'nama_penanggung_jawab', 'penanggungjawab', 'nama_penanggungjawab', 'pj', 'nama_wali', 'nama_keluarga'],
             'pj_hubungan'   => ['pj_hubungan', 'hubungan_pj', 'hub_pj', 'hubungan_penanggung_jawab', 'hubungan_penanggungjawab', 'hubungan_keluarga', 'hubungan'],
             'pj_jk'         => ['pj_jk', 'jk_pj', 'pj_jenis_kelamin', 'jenis_kelamin_pj'],
@@ -687,6 +687,12 @@
                     break;
                 }
             }
+        }
+
+        // Nama dokter poli (cadangan bila dokter di pendaftaran tidak terbaca). Isi bila sudah pasti, mis. 'dr. Nama, Sp.JP'
+        $namaDokterPoli = '';
+        if ($namaDpjp === '' && $namaDokterPoli !== '') {
+            $namaDpjp = $namaDokterPoli;
         }
 
         // ---------- Penanggung jawab: sumber berurutan (sama seperti Poli Syaraf) ----------
@@ -1750,26 +1756,122 @@
         function kumpulkanResume() {
             isiResumeOtomatis();
 
-            const data = { id_pendaftaran: Number(ID_PENDAFTARAN), no_rm: NO_RM_PASIEN };
+            const n = id => (document.getElementById(id)?.value ?? '').trim();
 
-            Object.keys(PETA_RESUME).forEach(function (id) {
-                const v = (document.getElementById(id)?.value ?? '').trim();
-                data[PETA_RESUME[id]] = v === '' ? null : v;
-            });
-
-            // Kolom lama di database bernama "asesmen"; isinya sama dengan Assesmen (bagian S)
-            data.asesmen = data.keluhan;
-
-            data.edukasi = Array.from(
+            const edukasi = Array.from(
                 document.querySelectorAll('#tab-resume input[name="rm_edukasi[]"]:checked')
             ).map(c => c.value);
 
-            data.ttd_dpjp = ttdDpjpTerisi ? ttdDpjpData : null;
-
-            // Nama terang = dokter poli ini (bukan user login)
-            data.nama_dpjp = NAMA_DPJP;
-            return data;
+            return {
+                id_pendaftaran: Number(ID_PENDAFTARAN),
+                alamat: n('rmAlamat'),
+                kelurahan: n('rmKelurahan'),
+                kecamatan: n('rmKecamatan'),
+                kota: n('rmKota'),
+                provinsi: n('rmProvinsi'),
+                kode_pos: n('rmKodePos'),
+                pembayaran: n('rmPembayaran'),
+                tgl_kunjungan: n('rmTglKunjungan') || null,
+                tgl_keluar: n('rmTglKeluar') || null,
+                pj_nama: n('rmPjNama'),
+                pj_hubungan: n('rmPjHubungan'),
+                pj_jk: n('rmPjJk'),
+                pj_hp: n('rmPjHp'),
+                keluhan: n('rmKeluhan'),
+                kesadaran: n('rmKesadaran'),
+                fisik: n('rmFisik'),
+                penunjang: n('rmPenunjang'),
+                dx_utama: n('rmDxUtama'),
+                dx_sekunder: n('rmDxSekunder'),
+                tindakan: n('rmTindakan'),
+                terapi: n('rmTerapi'),
+                instruksi: n('rmInstruksi'),
+                edukasi: edukasi,
+                prognosis: n('rmPrognosis'),
+                kondisi_keluar: n('rmKondisiKeluar'),
+                cara_keluar: n('rmCaraKeluar'),
+                snomed: {},
+                tanggal_ttd: n('rmTglTtd') || null,
+                jam_ttd: n('rmJamTtd') || null,
+                ttd_dpjp: ttdDpjpTerisi ? ttdDpjpData : null,
+                // Nama terang = dokter penanggung jawab (DPJP) yang dipilih di pendaftaran kunjungan ini
+                nama_dpjp: namaDpjpSaatIni() || NAMA_DPJP || null
+            };
         }
+
+        // Semua bagian Resume Medis wajib terisi sebelum boleh disimpan.
+        // Bila ada bagian yang memang boleh kosong, hapus barisnya dari daftar ini.
+        const RESUME_WAJIB = [
+            ['rmAlamat', 'Alamat'],
+            ['rmKelurahan', 'Kelurahan / Desa'],
+            ['rmKecamatan', 'Kecamatan'],
+            ['rmKota', 'Kota / Kabupaten'],
+            ['rmProvinsi', 'Provinsi'],
+            ['rmKodePos', 'Kode Pos'],
+            ['rmPembayaran', 'Pembayaran'],
+            ['rmTglKunjungan', 'Tgl. Kunjungan'],
+            ['rmTglKeluar', 'Tgl. Keluar'],
+            ['rmPjNama', 'Penanggung Jawab: Nama'],
+            ['rmPjHubungan', 'Penanggung Jawab: Hubungan'],
+            ['rmPjJk', 'Penanggung Jawab: Jenis Kelamin'],
+            ['rmPjHp', 'Penanggung Jawab: No. HP'],
+            ['rmKeluhan', 'Assesmen'],
+            ['rmKesadaran', 'Tingkat Kesadaran Pasien Masuk'],
+            ['rmFisik', 'Pemeriksaan Fisik (Objektif)'],
+            ['rmPenunjang', 'Pemeriksaan Penunjang'],
+            ['rmDxUtama', 'Diagnosa Utama / Akhir'],
+            ['rmDxSekunder', 'Diagnosa Sekunder'],
+            ['rmTindakan', 'Tindakan Sesuai ICD-9-CM'],
+            ['rmTerapi', 'Terapi Obat yang Diberikan'],
+            ['rmInstruksi', 'Instruksi atau Rencana Tindak Lanjut'],
+            ['rmPrognosis', 'Prognosis'],
+            ['rmKondisiKeluar', 'Kondisi Saat Meninggalkan Klinik'],
+            ['rmCaraKeluar', 'Cara Keluar'],
+            ['rmTglTtd', 'Tanggal (tanda tangan)'],
+            ['rmJamTtd', 'Jam (tanda tangan)']
+        ];
+
+        function periksaResumeLengkap() {
+            isiResumeOtomatis();
+
+            const kosong = [];
+            let pertama = null;
+
+            RESUME_WAJIB.forEach(function ([id, label]) {
+                const el = document.getElementById(id);
+                if (!el) return;
+
+                const belum = el.value.trim() === '';
+                el.style.borderColor = belum ? '#c8102e' : '';
+
+                if (belum) {
+                    kosong.push(label);
+                    if (!pertama) pertama = el;
+                }
+            });
+
+            if (!document.querySelector('#tab-resume input[name="rm_edukasi[]"]:checked')) {
+                kosong.push('Edukasi (pilih minimal satu)');
+            }
+
+            if (!ttdDpjpTerisi) kosong.push('Tanda tangan DPJP');
+            if (!(namaDpjpSaatIni() || NAMA_DPJP)) kosong.push('Nama dokter DPJP (belum terbaca dari pendaftaran)');
+
+            if (kosong.length) {
+                alert('Resume Medis belum dapat disimpan. Lengkapi bagian berikut:\n- ' + kosong.join('\n- '));
+                if (pertama) pertama.focus();
+                return false;
+            }
+
+            return true;
+        }
+
+        // Garis merah hilang begitu bagian yang kosong diisi
+        document.querySelectorAll('#tab-resume .rm-input').forEach(function (el) {
+            ['input', 'change'].forEach(function (ev) {
+                el.addEventListener(ev, function () { el.style.borderColor = ''; });
+            });
+        });
 
         async function simpanResumeMedis() {
             if (!NO_RM_PASIEN || !ID_PENDAFTARAN) {
@@ -1780,6 +1882,8 @@
                 alert('URL simpan resume belum diatur untuk poli ini.');
                 return;
             }
+
+            if (!periksaResumeLengkap()) return;
 
             const tombol = document.getElementById('btnSimpanResume');
             if (tombol) {
@@ -1801,13 +1905,17 @@
                 const hasil = await res.json().catch(() => ({}));
 
                 if (res.ok) {
-                    alert(hasil.pesan || hasil.message || 'Resume medis tersimpan.');
+                    // Nama terang tetap dokter penanggung jawab pendaftaran; pakai nama server hanya bila belum ada
+                    if (hasil.ttd_nama && !namaDpjpSaatIni()) setNamaDpjp(hasil.ttd_nama);
+                    alert(hasil.message || hasil.pesan || 'Resume medis berhasil disimpan.');
                 } else if (res.status === 422 && hasil.errors) {
                     alert('Periksa isian:\n- ' + Object.values(hasil.errors).flat().join('\n- '));
                 } else if (res.status === 419) {
                     alert('Sesi habis. Muat ulang halaman lalu coba lagi.');
                 } else if (res.status === 401) {
                     alert('Anda belum login / sesi login habis.');
+                } else if (res.status === 403) {
+                    alert('Anda tidak berhak menyimpan Resume Medis.');
                 } else {
                     alert(hasil.message || 'Gagal menyimpan resume medis.');
                 }
@@ -2000,7 +2108,7 @@
 
             ttdDpjpTerisi = !!ttdDpjpData;
 
-            // Nama terang = dokter poli ini
+            // Nama terang = dokter penanggung jawab (DPJP) pendaftaran
             setNamaDpjp(NAMA_DPJP);
 
             perbaruiPratinjauTtdDpjp();
@@ -2054,6 +2162,9 @@
             const r = RESUME_TERSIMPAN;
             if (!r) return;
 
+            // Nama DPJP tersimpan dipakai hanya bila dokter pendaftaran tidak ditemukan
+            if (r.ttd_nama && !namaDpjpSaatIni()) setNamaDpjp(r.ttd_nama);
+
             // Data lama menyimpan keluhan di kolom "asesmen"
             const sumber = Object.assign({}, r, { keluhan: r.keluhan ?? r.asesmen ?? null });
 
@@ -2061,7 +2172,7 @@
                 const el = document.getElementById(id);
                 const v = sumber[PETA_RESUME[id]];
 
-                if (el && v !== null && v !== undefined) {
+                if (el && v !== null && v !== undefined && v !== '') {
                     el.value = v;
                     el.dataset.otomatis = '';
                 }
