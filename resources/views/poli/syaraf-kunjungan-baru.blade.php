@@ -103,6 +103,17 @@
             display: none !important;
         }
 
+        /* Nama terang dokter di bawah kotak tanda tangan DPJP */
+        .rm-ttd-nama {
+            width: 100%;
+            margin: 6px 0 0;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.3;
+            color: #222;
+        }
+
         .rm-ttd-hapus {
             display: inline-block;
             margin: 4px 0 0;
@@ -623,6 +634,9 @@
 
         $tglKunjungan = request()->route('tanggal');
 
+        // Nama terang dokter Poli Syaraf (tanda tangan DPJP Resume Medis dan cetakan)
+        $namaDokterSyaraf = 'dr. Ratna Wijayanti, Sp.S';
+
         // Status General Consent kunjungan ini (Resume Medis terkunci sampai terisi)
         $generalConsent = $generalConsent ?? \App\Models\GeneralConsent::where(
             'id_pendaftaran',
@@ -759,7 +773,7 @@
         <div class="cetak-footer">
             <p>Ngawi, <span id="resep-tanggal"></span></p>
             <div class="cetak-signature">
-                <p>dr. Poli Syaraf</p>
+                <p>{{ $namaDokterSyaraf }}</p>
             </div>
         </div>
     </div>
@@ -819,7 +833,7 @@
         <div class="cetak-footer">
             <p>Ngawi, <span id="cp-tanggal"></span></p>
             <div class="cetak-signature">
-                <p>dr. Poli Syaraf</p>
+                <p>{{ $namaDokterSyaraf }}</p>
             </div>
         </div>
     </div>
@@ -1647,8 +1661,9 @@
          ========================================================= --}}
     @php
         // Kolom kiri: 6 blok
+        // "Assesmen" terisi otomatis dari SOAP bagian S (Subjective)
         $rmBlokKiri = [
-            ['keluhan',     'Keluhan Saat Masuk',                    'Tuliskan keluhan saat masuk...'],
+            ['keluhan',     'Assesmen',                              'Terisi otomatis dari SOAP bagian S...'],
             ['kesadaran',   'Tingkat Kesadaran Pasien Masuk',        ''],
             ['fisik',       'Pemeriksaan Fisik (Objektif)',          ''],
             ['penunjang',   'Pemeriksaan Penunjang (Radiologi/Lab)', ''],
@@ -1657,10 +1672,11 @@
         ];
 
         // Kolom kanan (atas): Tindakan, Terapi, Instruksi
+        // "Instruksi atau Rencana Tindak Lanjut" terisi otomatis dari SOAP bagian P (kolom Rencana Tindak Lanjut)
         $rmBlokKananAtas = [
             ['tindakan',  'Tindakan Sesuai ICD-9-CM',             ''],
             ['terapi',    'Terapi Obat yang Diberikan',           ''],
-            ['instruksi', 'Instruksi atau Rencana Tindak Lanjut', ''],
+            ['instruksi', 'Instruksi atau Rencana Tindak Lanjut', 'Terisi otomatis dari SOAP bagian P (Rencana Tindak Lanjut)...'],
         ];
 
         $rmEdukasi = [
@@ -1906,6 +1922,7 @@
                      aria-label="Klik untuk membubuhkan tanda tangan DPJP">
                     <img id="ttdDpjpPreview" class="rm-ttd-preview" alt="Pratinjau tanda tangan DPJP" hidden>
                 </div>
+                <div class="rm-ttd-nama" id="namaDpjp">{{ $namaDokterSyaraf }}</div>
                 <button type="button" class="rm-ttd-hapus" onclick="hapusTtdDpjpTersimpan()">Hapus tanda tangan</button>
             </div>
             <div class="rm-waktu">
@@ -2015,7 +2032,7 @@
                     </div>
                     <div class="rj-field">
                         <label>Dokter Pengirim</label>
-                        <input type="text" id="rjDokter" value="dr. Ratna Wijayanti, Sp.S" readonly>
+                        <input type="text" id="rjDokter" value="{{ $namaDokterSyaraf }}" readonly>
                     </div>
                     <div class="rj-field">
                         <label>Tanggal Rujuk</label>
@@ -2096,6 +2113,9 @@
     const BOLEH_CP       = @json($bolehCp);
     const BOLEH_RESUME   = @json($bolehResume);
     const BOLEH_SIMPAN   = @json($bolehSimpan);
+
+    // Nama terang dokter DPJP Poli Syaraf
+    const NAMA_DPJP = @json($namaDokterSyaraf);
 
     // true bila user hanya boleh membuka tab Assessment (PMIK).
     // Tab lain tetap tampil tetapi disamarkan; formulirnya tidak dirender oleh server,
@@ -4219,11 +4239,16 @@ siapkanHargaCP();
         if (e.target === this) rmTutupModal();
     });
 
-    // ----- Isi otomatis dari SOAP / diagnosa / tindakan (seperti Obgyn) -----
+    // ----- Isi otomatis Resume Medis dari SOAP / diagnosa / tindakan -----
     // Selama belum diketik manual, isinya ikut diperbarui tiap tab Resume dibuka.
     // Setelah diketik manual, tidak ditimpa lagi.
+    //   Assesmen                          <- SOAP bagian S
+    //   Pemeriksaan Fisik                 <- SOAP bagian O
+    //   Terapi Obat                       <- SOAP bagian P, hanya kolom Resep Obat
+    //   Instruksi / Rencana Tindak Lanjut <- SOAP bagian P, hanya kolom Rencana Tindak Lanjut
+    //   Dx Utama/Sekunder                 <- SOAP bagian A; bila sudah dikode PMIK, kodenya ditambahkan
     const FIELD_RESUME_OTOMATIS = [
-        'rm_keluhan', 'rm_fisik', 'rm_terapi',
+        'rm_keluhan', 'rm_fisik', 'rm_terapi', 'rm_instruksi',
         'rm_dx_utama', 'rm_dx_sekunder', 'rm_tindakan'
     ];
 
@@ -4237,12 +4262,25 @@ siapkanHargaCP();
     });
 
     function isiResumeOtomatis() {
+        // Gabungan satu bagian SOAP (S / O)
         const dariSoap = nama => (
             document.querySelector('textarea[name="' + nama + '"]')?.value ?? ''
         ).trim();
 
+        // Isi satu kolom SOAP tertentu (mis. resep_obat, dx_utama)
+        const dariKolom = nama => (
+            document.querySelector('textarea[data-soap-field="' + nama + '"]')?.value ?? ''
+        ).trim();
+
         // Kode + simbol dagger/asterisk (bila ada) + nama
         const teksKode = item => kodeDenganSimbol(item) + ' — ' + (item.nama ?? '');
+
+        // Diagnosa dari bagian A; bila sudah dikode, kodenya ditambahkan di belakangnya
+        const gabungDx = function (teksA, daftarKode) {
+            const kode = daftarKode.map(teksKode).join('; ');
+            if (kode === '') return teksA;
+            return teksA !== '' ? teksA + ' (' + kode + ')' : kode;
+        };
 
         const isi = (id, nilai) => {
             const el = document.getElementById(id);
@@ -4259,9 +4297,11 @@ siapkanHargaCP();
 
         isi('rm_keluhan', dariSoap('subjective'));
         isi('rm_fisik', dariSoap('objective'));
-        isi('rm_terapi', dariSoap('plan'));
-        isi('rm_dx_utama', penyakit.length ? teksKode(penyakit[0]) : '');
-        isi('rm_dx_sekunder', penyakit.slice(1).map(teksKode).join('\n'));
+        isi('rm_terapi', dariKolom('resep_obat'));
+        // Instruksi / Rencana Tindak Lanjut: hanya kolom "Rencana Tindak Lanjut" di bagian P
+        isi('rm_instruksi', dariKolom('rencana_tindak_lanjut'));
+        isi('rm_dx_utama', gabungDx(dariKolom('dx_utama'), penyakit.slice(0, 1)));
+        isi('rm_dx_sekunder', gabungDx(dariKolom('dx_sekunder'), penyakit.slice(1)));
         isi('rm_tindakan', tindakan.map(teksKode).join('\n'));
     }
 
@@ -4432,6 +4472,9 @@ siapkanHargaCP();
 
         // Tanda tangan DPJP
         data.ttd_dpjp = ttdDpjpTerisi ? ttdDpjpData : null;
+
+        // Nama terang dokter DPJP
+        data.nama_dpjp = (document.getElementById('namaDpjp')?.textContent ?? '').trim();
 
         return data;
     }

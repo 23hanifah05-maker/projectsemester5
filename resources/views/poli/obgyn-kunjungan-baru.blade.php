@@ -396,22 +396,6 @@
             border-top: 1px solid #ddd;
         }
 
-        .rm-ttd-label {
-            margin-bottom: 4px;
-            font-size: 11px;
-        }
-
-        .rm-ttd-canvas {
-            display: block;
-            width: 160px;
-            height: 70px;
-            background: #fff;
-            border: 1px solid #999;
-            border-radius: 4px;
-            touch-action: none;
-            cursor: crosshair;
-        }
-
         .rm-waktu label {
             display: block;
             margin-bottom: 2px;
@@ -421,6 +405,215 @@
         .rm-btns {
             display: flex;
             gap: 8px;
+        }
+
+        /* ===== Tanda tangan DPJP (sama dengan Poli Syaraf) ===== */
+        .rm-ttd {
+            display: flex;
+            flex: 0 0 auto;
+            flex-direction: column;
+            align-items: center;
+            width: 220px;
+            max-width: 100%;
+            min-width: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        .rm-ttd .rm-ttd-label {
+            display: block;
+            margin: 0 0 6px;
+            text-align: center;
+            font-size: 11px;
+            line-height: 1.3;
+            font-weight: 600;
+            color: #222;
+        }
+
+        .rm-ttd .rm-ttd-area {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 220px;
+            max-width: 100%;
+            height: 110px;
+            padding: 0;
+            box-sizing: border-box;
+            overflow: hidden;
+            border: 1px solid #d6d6d6;
+            border-radius: 6px;
+            background: #fff;
+            cursor: pointer;
+        }
+
+        .rm-ttd .rm-ttd-preview {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #fff;
+            pointer-events: none;
+        }
+
+        .rm-ttd .rm-ttd-preview[hidden] {
+            display: none !important;
+        }
+
+        /* Nama terang dokter di bawah kotak tanda tangan DPJP */
+        .rm-ttd .rm-ttd-nama {
+            width: 100%;
+            margin: 6px 0 0;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.3;
+            color: #222;
+        }
+
+        .rm-ttd .rm-ttd-hapus {
+            display: inline-block;
+            margin: 4px 0 0;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: #c8102e;
+            font-family: inherit;
+            font-size: 11px;
+            line-height: 1.3;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .rm-ttd .rm-ttd-area:focus-visible,
+        .rm-ttd .rm-ttd-hapus:focus-visible {
+            outline: 2px solid #c8102e;
+            outline-offset: 2px;
+        }
+
+        /* ===== Popup tanda tangan DPJP ===== */
+        .rm-ttd-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(0, 0, 0, .45);
+            backdrop-filter: blur(3px);
+        }
+
+        .rm-ttd-modal-overlay.aktif {
+            display: flex;
+        }
+
+        .rm-ttd-modal {
+            width: 100%;
+            max-width: 600px;
+            overflow: hidden;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, .3);
+            font-family: 'Poppins', 'Segoe UI', Arial, sans-serif;
+        }
+
+        .rm-ttd-modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 17px 22px;
+            color: #fff;
+            background: #c8102e;
+        }
+
+        .rm-ttd-modal-head span {
+            font-size: 17px;
+            font-weight: 600;
+        }
+
+        .rm-ttd-modal-close {
+            padding: 0;
+            border: 0;
+            color: #fff;
+            background: transparent;
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .rm-ttd-modal-body {
+            padding: 22px;
+        }
+
+        .rm-ttd-modal-body p {
+            margin: 0 0 12px;
+            color: #666;
+            font-size: 13px;
+        }
+
+        .rm-ttd-canvas-wrap {
+            width: 100%;
+            height: 260px;
+            overflow: hidden;
+            border: 1px solid #d6d6d6;
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        #rmTtdModal .rm-ttd-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border: 0;
+            border-radius: 0;
+            background: #fff;
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        .rm-ttd-modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .rm-ttd-modal-actions button {
+            min-width: 0;
+            padding: 10px 22px;
+            border: 0;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .rm-ttd-btn-hapus {
+            color: #c8102e;
+            background: #fbe9e9;
+        }
+
+        .rm-ttd-btn-batal {
+            color: #444;
+            background: #e9e9e9;
+        }
+
+        .rm-ttd-btn-simpan {
+            color: #fff;
+            background: #c8102e;
+        }
+
+        .rm-ttd-btn-simpan:hover {
+            background: #a50d26;
+        }
+
+        @media (max-width: 600px) {
+            .rm-ttd-modal { max-width: 100%; }
+            .rm-ttd-modal-body { padding: 15px; }
+            .rm-ttd-canvas-wrap { height: 220px; }
+            .rm-ttd-modal-actions { flex-wrap: wrap; gap: 8px; }
+            .rm-ttd-modal-actions button { padding: 10px 16px; }
         }
 
         @media (max-width: 900px) {
@@ -672,6 +865,9 @@
         $tindakanTersimpan = $tindakanTersimpan ?? collect();
         $radiologi = $radiologi ?? null;
         $resumeMedis = $resumeMedis ?? null;
+
+        // Nama terang dokter Poli Obgyn (tanda tangan DPJP, informed consent, rujukan, cetak resep)
+        $namaDokterObgyn = 'dr. Aditya Iqbal M, Sp.OG';
 
         // ---------- HAK AKSES PER ROLE ----------
         $role = auth()->user()->role ?? null;
@@ -952,7 +1148,7 @@
         <div class="cetak-footer">
             <p>Ngawi, <span id="resep-tanggal"></span></p>
             <div class="cetak-signature">
-                <p>dr. Poli Obgyn</p>
+                <p>{{ $namaDokterObgyn }}</p>
             </div>
         </div>
     </div>
@@ -1440,7 +1636,7 @@
                                 type="text"
                                 id="icDokter"
                                 name="informed_dokter"
-                                value="dr. Aditya Iqbal M, Sp.OG"
+                                value="{{ $namaDokterObgyn }}"
                                 autocomplete="off"
                                 readonly
                             >
@@ -1588,8 +1784,9 @@
         );
 
         // [id, label, placeholder, kunci snomed]
+        // "Assesmen" terisi otomatis dari SOAP bagian S (Subjective)
         $rmKiri = [
-            ['rmKeluhan', 'Keluhan Saat Masuk', 'Tuliskan keluhan saat masuk...', 'keluhan'],
+            ['rmKeluhan', 'Assesmen', 'Terisi otomatis dari SOAP bagian S...', 'keluhan'],
             ['rmKesadaran', 'Tingkat Kesadaran Pasien Masuk', '', 'kesadaran'],
             ['rmFisik', 'Pemeriksaan Fisik (Objektif)', '', 'fisik'],
             ['rmPenunjang', 'Pemeriksaan Penunjang (Radiologi/Lab)', '', 'penunjang'],
@@ -1597,10 +1794,11 @@
             ['rmDxSekunder', 'Diagnosa Sekunder', '', 'dx_sekunder'],
         ];
 
+        // "Instruksi atau Rencana Tindak Lanjut" terisi otomatis dari SOAP bagian P (kolom Rencana Tindak Lanjut)
         $rmKanan = [
             ['rmTindakan', 'Tindakan Sesuai ICD-9-CM', '', 'tindakan'],
             ['rmTerapi', 'Terapi Obat yang Diberikan', '', 'terapi'],
-            ['rmInstruksi', 'Instruksi atau Rencana Tindak Lanjut', '', 'instruksi'],
+            ['rmInstruksi', 'Instruksi atau Rencana Tindak Lanjut', 'Terisi otomatis dari SOAP bagian P (Rencana Tindak Lanjut)...', 'instruksi'],
         ];
 
         $rmEdukasi = [
@@ -1668,15 +1866,30 @@
             $identitas[$kunci] = $ambilIdentitas($kolom);
         }
         $identitas['kode_pos'] = substr(preg_replace('/\D/', '', $identitas['kode_pos']), 0, 5);
-        $jkPj = strtolower($identitas['pj_jk']);
-        $identitas['pj_jk'] = in_array($jkPj, ['l', 'laki-laki', 'laki laki', 'laki', 'pria', 'male', 'm'], true) ? 'Laki-laki'
-            : (in_array($jkPj, ['p', 'perempuan', 'wanita', 'female', 'f'], true) ? 'Perempuan' : '');
         try {
             $identitas['tgl_kunjungan'] = $identitas['tgl_kunjungan'] !== ''
                 ? \Carbon\Carbon::parse($identitas['tgl_kunjungan'])->format('Y-m-d') : '';
         } catch (\Throwable $e) {
             $identitas['tgl_kunjungan'] = '';
         }
+
+        // ---------- Penanggung jawab: sumber berurutan (sama seperti Poli Syaraf) ----------
+        // 1) $penanggungJawab dari controller, 2) $resumeMedis, 3) tabel pendaftaran
+        $rm = $resumeMedis ?? null;
+        $pj = $penanggungJawab ?? null;
+
+        $normalJk = function ($v) {
+            $v = strtolower(trim((string) $v));
+            return in_array($v, ['l', 'laki-laki', 'laki laki', 'laki', 'pria', 'male', 'm', '1'], true) ? 'Laki-laki'
+                : (in_array($v, ['p', 'perempuan', 'wanita', 'female', 'f', '2'], true) ? 'Perempuan' : '');
+        };
+
+        $pjNama     = data_get($pj, 'nama')     ?: data_get($rm, 'pj_nama')     ?: $identitas['pj_nama'];
+        $pjHubungan = data_get($pj, 'hubungan') ?: data_get($rm, 'pj_hubungan') ?: $identitas['pj_hubungan'];
+        $pjHp       = data_get($pj, 'no_hp')    ?: data_get($rm, 'pj_hp')       ?: $identitas['pj_hp'];
+        $pjJk       = $normalJk(
+            data_get($pj, 'jenis_kelamin') ?: data_get($rm, 'pj_jk') ?: $identitas['pj_jk']
+        );
     @endphp
 
     <div id="tab-resume" class="ob-tab-content">
@@ -1733,20 +1946,20 @@
 
                         <div class="rm-pj-grid">
                             <label for="rmPjNama">Nama</label>
-                            <input type="text" id="rmPjNama" class="rm-input" value="{{ $identitas['pj_nama'] }}">
+                            <input type="text" id="rmPjNama" class="rm-input" value="{{ $pjNama }}">
 
                             <label for="rmPjHubungan">Hubungan</label>
-                            <input type="text" id="rmPjHubungan" class="rm-input" value="{{ $identitas['pj_hubungan'] }}">
+                            <input type="text" id="rmPjHubungan" class="rm-input" value="{{ $pjHubungan }}">
 
                             <label for="rmPjJk">Jenis Kelamin</label>
                             <select id="rmPjJk" class="rm-input">
                                 <option value=""></option>
-                                <option value="Laki-laki" {{ $identitas['pj_jk'] === 'Laki-laki' ? 'selected' : '' }}>Laki-laki</option>
-                                <option value="Perempuan" {{ $identitas['pj_jk'] === 'Perempuan' ? 'selected' : '' }}>Perempuan</option>
+                                <option value="Laki-laki" {{ $pjJk === 'Laki-laki' ? 'selected' : '' }}>Laki-laki</option>
+                                <option value="Perempuan" {{ $pjJk === 'Perempuan' ? 'selected' : '' }}>Perempuan</option>
                             </select>
 
                             <label for="rmPjHp">No. HP</label>
-                            <input type="text" id="rmPjHp" class="rm-input" value="{{ $identitas['pj_hp'] }}" inputmode="tel">
+                            <input type="text" id="rmPjHp" class="rm-input" value="{{ $pjHp }}" inputmode="tel">
                         </div>
                     </div>
                 </div>
@@ -1808,14 +2021,16 @@
 
             {{-- TANDA TANGAN DPJP, TANGGAL, JAM, TOMBOL --}}
             <div class="rm-footer">
-                <div>
+                <div class="rm-ttd">
                     <div class="rm-ttd-label">Tanda tangan DPJP</div>
-                    <canvas id="ttdDpjp" class="rm-ttd-canvas" width="320" height="140"></canvas>
-                    <a
-                        href="#"
-                        class="ob-ttd-hapus"
-                        onclick="hapusTtd('ttdDpjp'); return false;"
-                    >Hapus</a>
+                    <div class="rm-ttd-area" role="button" tabindex="0"
+                         onclick="bukaModalTtdDpjp()"
+                         onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); bukaModalTtdDpjp(); }"
+                         aria-label="Klik untuk membubuhkan tanda tangan DPJP">
+                        <img id="ttdDpjpPreview" class="rm-ttd-preview" alt="Pratinjau tanda tangan DPJP" hidden>
+                    </div>
+                    <div class="rm-ttd-nama" id="namaDpjp">{{ $namaDokterObgyn }}</div>
+                    <button type="button" class="rm-ttd-hapus" onclick="hapusTtdDpjpTersimpan()">Hapus tanda tangan</button>
                 </div>
 
                 <div class="rm-waktu">
@@ -1838,6 +2053,27 @@
                     <button type="button" class="ob-btn ob-btn-simpan" onclick="cetakResumeMedis()">
                         <i class="fa-solid fa-print"></i> Cetak
                     </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- POPUP TANDA TANGAN DPJP --}}
+    <div class="rm-ttd-modal-overlay" id="rmTtdModal" role="dialog" aria-modal="true" aria-labelledby="rmTtdModalJudul">
+        <div class="rm-ttd-modal">
+            <div class="rm-ttd-modal-head">
+                <span id="rmTtdModalJudul">Tanda Tangan DPJP</span>
+                <button type="button" class="rm-ttd-modal-close" onclick="tutupModalTtdDpjp()" aria-label="Tutup">&times;</button>
+            </div>
+            <div class="rm-ttd-modal-body">
+                <p>Silakan bubuhkan tanda tangan pada area di bawah ini.</p>
+                <div class="rm-ttd-canvas-wrap">
+                    <canvas id="ttdDpjp" class="rm-ttd-canvas" width="560" height="260"></canvas>
+                </div>
+                <div class="rm-ttd-modal-actions">
+                    <button type="button" class="rm-ttd-btn-hapus" onclick="hapusTtdDpjp()">Hapus</button>
+                    <button type="button" class="rm-ttd-btn-batal" onclick="tutupModalTtdDpjp()">Batal</button>
+                    <button type="button" class="rm-ttd-btn-simpan" onclick="simpanTtdDpjp()">Simpan</button>
                 </div>
             </div>
         </div>
@@ -1876,7 +2112,7 @@
 
                     <div class="rj-field">
                         <label>Dokter Pengirim</label>
-                        <input type="text" id="rjDokter" value="dr. Aditya Iqbal M, Sp.OG" readonly>
+                        <input type="text" id="rjDokter" value="{{ $namaDokterObgyn }}" readonly>
                     </div>
 
                     <div class="rj-field">
@@ -2024,6 +2260,9 @@
     // ===========================================================
     const NO_RM_PASIEN = @json($pasien->no_rm ?? null);
     const ID_PENDAFTARAN = @json($id_pendaftaran ?? null);
+
+    // Nama terang dokter DPJP Poli Obgyn
+    const NAMA_DPJP = @json($namaDokterObgyn);
 
     // true bila kunjungan ini sudah punya data asesmen di database.
     // false = pasien baru: wajib klik Simpan sebelum meninggalkan halaman.
@@ -2272,8 +2511,13 @@
     // Kolom yang diisi otomatis dari SOAP / diagnosa / tindakan.
     // Selama belum diketik manual, isinya ikut diperbarui setiap
     // tab Resume Medis dibuka; setelah diketik, tidak ditimpa lagi.
+    //   Assesmen                          <- SOAP bagian S
+    //   Pemeriksaan Fisik                 <- SOAP bagian O
+    //   Terapi Obat                       <- SOAP bagian P, hanya kolom Resep Obat
+    //   Instruksi / Rencana Tindak Lanjut <- SOAP bagian P, hanya kolom Rencana Tindak Lanjut
+    //   Dx Utama/Sekunder                 <- SOAP bagian A; bila sudah dikode PMIK, kodenya ditambahkan
     const FIELD_RESUME_OTOMATIS = [
-        'rmKeluhan', 'rmFisik', 'rmTerapi',
+        'rmKeluhan', 'rmFisik', 'rmTerapi', 'rmInstruksi',
         'rmDxUtama', 'rmDxSekunder', 'rmTindakan'
     ];
 
@@ -2292,8 +2536,17 @@
             document.querySelector('[name="' + nama + '"]')?.value ?? ''
         ).trim();
 
+        const dariId = id => (document.getElementById(id)?.value ?? '').trim();
+
         // Kode penyakit disertai tanda † / * bila ada, mis. "A18.0† — Tuberkulosis ..."
         const teksKode = item => (item.kode ?? '') + (item.tanda ?? '') + ' — ' + (item.nama ?? '');
+
+        // Diagnosa dari bagian A; bila sudah dikode, kodenya ditambahkan di belakangnya
+        const gabungDx = function (teksA, daftarKode) {
+            const kode = daftarKode.map(teksKode).join('; ');
+            if (kode === '') return teksA;
+            return teksA !== '' ? teksA + ' (' + kode + ')' : kode;
+        };
 
         const isi = (id, nilai) => {
             const el = document.getElementById(id);
@@ -2311,9 +2564,11 @@
 
         isi('rmKeluhan', dariSoap('subjective'));
         isi('rmFisik', dariSoap('objective'));
-        isi('rmTerapi', dariSoap('plan'));
-        isi('rmDxUtama', penyakit.length ? teksKode(penyakit[0]) : '');
-        isi('rmDxSekunder', penyakit.slice(1).map(teksKode).join('\n'));
+        isi('rmTerapi', dariId('sf-plan-4'));
+        // Instruksi / Rencana Tindak Lanjut: hanya kolom "Rencana Tindak Lanjut" di bagian P
+        isi('rmInstruksi', dariId('sf-plan-2'));
+        isi('rmDxUtama', gabungDx(dariId('sf-assessment-0'), penyakit.slice(0, 1)));
+        isi('rmDxSekunder', gabungDx(dariId('sf-assessment-1'), penyakit.slice(1)));
         isi('rmTindakan', tindakan.map(teksKode).join('\n'));
     }
 
@@ -2367,9 +2622,8 @@
             snomed: snomed,
             tanggal_ttd: n('rmTglTtd') || null,
             jam_ttd: n('rmJamTtd') || null,
-            ttd_dpjp: ttdTerisi['ttdDpjp']
-                ? document.getElementById('ttdDpjp').toDataURL('image/png')
-                : null
+            ttd_dpjp: ttdDpjpTerisi ? ttdDpjpData : null,
+            nama_dpjp: NAMA_DPJP
         };
     }
 
@@ -2413,6 +2667,149 @@
     function cetakResumeMedis() {
         alert('Cetak Resume Medis belum dihubungkan. Tampilan dulu, cetak menyusul.');
     }
+
+    // ----- Tanda tangan DPJP: popup canvas (sama dengan Poli Syaraf) -----
+    let ttdDpjpTerisi = false;
+    let ttdDpjpData = null;
+    let ttdDpjpGambar = false;
+    let ttdDpjpDihapus = false;
+
+    (function () {
+        const canvas = document.getElementById('ttdDpjp');
+        if (!canvas) return;
+
+        const ctx = canvas.getContext('2d');
+        let menggambar = false;
+
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#000';
+
+        function posisi(e) {
+            const r = canvas.getBoundingClientRect();
+            return {
+                x: (e.clientX - r.left) * (canvas.width / r.width),
+                y: (e.clientY - r.top) * (canvas.height / r.height)
+            };
+        }
+
+        canvas.addEventListener('pointerdown', function (e) {
+            menggambar = true;
+            ttdDpjpGambar = true;
+            canvas.setPointerCapture(e.pointerId);
+
+            const p = posisi(e);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p.x + 0.1, p.y + 0.1);
+            ctx.stroke();
+        });
+
+        canvas.addEventListener('pointermove', function (e) {
+            if (!menggambar) return;
+            const p = posisi(e);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+        });
+
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
+            canvas.addEventListener(ev, function () { menggambar = false; });
+        });
+    })();
+
+    function bukaModalTtdDpjp() {
+        const modal = document.getElementById('rmTtdModal');
+        const canvas = document.getElementById('ttdDpjp');
+        if (!modal || !canvas) return;
+
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Muat tanda tangan terakhir ke kanvas agar dapat dilanjutkan atau diperbaiki.
+        if (ttdDpjpData) {
+            const gambar = new Image();
+            gambar.onload = function () {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(gambar, 0, 0, canvas.width, canvas.height);
+            };
+            gambar.src = ttdDpjpData;
+        }
+
+        ttdDpjpGambar = false;
+        ttdDpjpDihapus = false;
+        modal.classList.add('aktif');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function tutupModalTtdDpjp() {
+        const modal = document.getElementById('rmTtdModal');
+        if (!modal) return;
+        modal.classList.remove('aktif');
+        document.body.style.overflow = '';
+    }
+
+    function simpanTtdDpjp() {
+        const canvas = document.getElementById('ttdDpjp');
+        if (!canvas) return;
+
+        if (!ttdDpjpGambar && !ttdDpjpData && !ttdDpjpDihapus) {
+            alert('Silakan bubuhkan tanda tangan terlebih dahulu.');
+            return;
+        }
+
+        if (ttdDpjpDihapus) {
+            ttdDpjpData = null;
+        } else if (ttdDpjpGambar) {
+            ttdDpjpData = canvas.toDataURL('image/png');
+        }
+
+        ttdDpjpTerisi = !!ttdDpjpData;
+        perbaruiPratinjauTtdDpjp();
+        tutupModalTtdDpjp();
+    }
+
+    function perbaruiPratinjauTtdDpjp() {
+        const preview = document.getElementById('ttdDpjpPreview');
+        if (!preview) return;
+
+        if (ttdDpjpData) {
+            preview.src = ttdDpjpData;
+            preview.hidden = false;
+        } else {
+            preview.removeAttribute('src');
+            preview.hidden = true;
+        }
+    }
+
+    function hapusTtdDpjpTersimpan() {
+        ttdDpjpData = null;
+        ttdDpjpTerisi = false;
+        ttdDpjpGambar = false;
+        ttdDpjpDihapus = true;
+
+        const canvas = document.getElementById('ttdDpjp');
+        if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+        perbaruiPratinjauTtdDpjp();
+    }
+
+    function hapusTtdDpjp() {
+        const canvas = document.getElementById('ttdDpjp');
+        if (!canvas) return;
+
+        canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+        ttdDpjpGambar = false;
+        ttdDpjpDihapus = true;
+    }
+
+    // Tutup popup bila area gelap di luar kotak diklik, atau tombol Esc ditekan.
+    document.getElementById('rmTtdModal')?.addEventListener('click', function (e) {
+        if (e.target === this) tutupModalTtdDpjp();
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') tutupModalTtdDpjp();
+    });
 
     // Tanggal kunjungan/keluar/tanda tangan dan jam terisi hari ini
     (function () {
@@ -2931,7 +3328,9 @@
         });
     });
 
-    const ID_TTD = ['ttdDokter', 'ttdPasien', 'ttdSaksi', 'ttdDpjp'];
+    // Tanda tangan DPJP memakai popup tersendiri (lihat bagian Resume Medis),
+    // sehingga tidak termasuk dalam daftar ini.
+    const ID_TTD = ['ttdDokter', 'ttdPasien', 'ttdSaksi'];
     const ttdTerisi = {};
 
     ID_TTD.forEach(function (id) {
@@ -3864,8 +4263,8 @@
         if (!BOLEH_RESUME) {
             document.querySelectorAll('#tab-resume input, #tab-resume textarea, #tab-resume select')
                 .forEach(el => { el.disabled = true; });
-            document.querySelectorAll('#tab-resume canvas').forEach(el => { el.style.pointerEvents = 'none'; });
-            document.querySelectorAll('#tab-resume .ob-ttd-hapus').forEach(el => { el.style.display = 'none'; });
+            document.querySelectorAll('#tab-resume .rm-ttd-area').forEach(el => { el.style.pointerEvents = 'none'; });
+            document.querySelectorAll('#tab-resume .rm-ttd-hapus').forEach(el => { el.style.display = 'none'; });
         }
     })();
 </script>
