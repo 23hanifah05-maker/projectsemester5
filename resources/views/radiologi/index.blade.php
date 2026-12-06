@@ -191,7 +191,6 @@
                         <th>Jenis Kelamin</th>
                         <th>Alamat</th>
                         <th>Tgl. Kunjungan</th>
-                        <th>Pembayaran</th>
                         <th>Aksi</th>
                     </tr>
                 </thead>
@@ -209,7 +208,6 @@
                             <td>{{ $item->jenis_kelamin ?? '-' }}</td>
                             <td>{{ $item->alamat }}</td>
                             <td>{{ !empty($item->tgl_kunjungan) ? \Carbon\Carbon::parse($item->tgl_kunjungan)->format('d-m-Y') : '-' }}</td>
-                            <td>{{ $item->pembayaran ?? '-' }}</td>
                             <td class="aksi-cell">
                                 <div class="aksi-wrap">
                                     <button type="button" class="btn-aksi" title="Lihat Detail" onclick="bukaDetailPasien(this, event)">
@@ -225,7 +223,7 @@
                         </tr>
                     @endforeach
                     <tr id="rowKosong" style="display:none">
-                        <td colspan="10" class="td-kosong" id="teksKosong"></td>
+                        <td colspan="9" class="td-kosong" id="teksKosong"></td>
                     </tr>
                 </tbody>
             </table>
