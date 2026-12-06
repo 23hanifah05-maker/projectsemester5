@@ -821,7 +821,7 @@ class PoliController extends Controller
             }
 
             $baris = DB::table('radiologi')
-                ->where('id_pendaftaran (f)', $item->id_pendaftaran)
+                ->where('id_pendaftaran', $item->id_pendaftaran)
                 ->whereNotNull('id_pendaftaran_asal')
                 ->orderByDesc('id_radiologi')
                 ->first();
@@ -895,7 +895,7 @@ class PoliController extends Controller
         }
 
         $idRadiologi = DB::table('radiologi')->insertGetId([
-            'id_pendaftaran (f)' => $pendaftaranRadiologi->id_pendaftaran,
+            'id_pendaftaran' => $pendaftaranRadiologi->id_pendaftaran,
             'id_pendaftaran_asal' => $pendaftaranAsal->id_pendaftaran,
             'jenis_periksa' => collect($jenisRadiologi)->implode(', '),
             'file_scan' => '',

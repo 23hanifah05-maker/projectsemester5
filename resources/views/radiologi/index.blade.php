@@ -10,6 +10,51 @@
     <link rel="stylesheet" href="{{ asset('css/pendaftaran.css') }}">
     <link rel="stylesheet" href="{{ asset('css/pendaftaran-modal.css') }}">
     <link rel="stylesheet" href="{{ asset('css/radiologi.css') }}?v={{ @filemtime(public_path('css/radiologi.css')) }}">
+    <style>
+        /* Penanda status layanan di kolom Aksi */
+        .aksi-wrap { display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .status-layanan {
+            display: inline-block; width: 22px; height: 22px; flex: 0 0 22px;
+            border-radius: 50%; background: #d0d0d0;   /* abu-abu = belum dilayani */
+        }
+        .status-layanan.sudah { background: #22a83a; } /* hijau = sudah dilayani */
+
+        /* Kolom NIK: dilebarkan agar NIK tampil satu baris, tidak melewati garis */
+        .table-pendaftaran th:nth-child(4),
+        .table-pendaftaran td.td-nik {
+            width: 165px;
+            min-width: 165px;
+            padding-left: 8px;
+            padding-right: 8px;
+        }
+        .table-pendaftaran td.td-nik {
+            white-space: nowrap;
+            letter-spacing: .2px;
+        }
+
+        /* Notifikasi pasien masuk */
+        .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .btn-notif {
+            display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+            border: 1px solid #c8161d; border-radius: 6px; background: #fff; color: #c8161d;
+            font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+        }
+        .btn-notif:hover { background: #fdecec; }
+        .btn-notif.mati { border-color: #aaa; color: #777; }
+
+        .row-baru td { background: #fff6cc !important; animation: kedipBaru 1s ease-in-out 5; }
+        @keyframes kedipBaru { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
+        .notif-banner {
+            position: fixed; top: 80px; right: 20px; z-index: 10001; max-width: 340px;
+            padding: 14px 18px; border-radius: 8px; background: #c8161d; color: #fff;
+            font-size: 13px; line-height: 1.4; cursor: pointer;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, .3); animation: masukBanner .3s ease-out;
+        }
+        .notif-banner strong { display: block; margin-bottom: 2px; font-size: 14px; }
+        .notif-banner small { display: block; margin-top: 4px; opacity: .85; }
+        @keyframes masukBanner { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+    </style>
 @endsection
 
 @section('content')
@@ -117,6 +162,7 @@
 
         <div class="panel-head">
             <a href="#" class="master-data-title">Daftar Pasien</a>
+            <button type="button" class="btn-notif" id="btnNotif" title="Aktifkan / matikan notifikasi pasien masuk"></button>
         </div>
 
         <form method="GET" action="{{ route('radiologi.index') }}" class="filter-row">
@@ -145,7 +191,6 @@
                         <th>Jenis Kelamin</th>
                         <th>Alamat</th>
                         <th>Tgl. Kunjungan</th>
-                        <th>Pembayaran</th>
                         <th>Aksi</th>
                     </tr>
                 </thead>
@@ -158,12 +203,11 @@
                             <td>{{ $item->no_rm }}</td>
                             <td>{{ $item->nama_pasien }}</td>
                             {{-- NIK disamarkan: 4 digit awal tampil, sisanya X (sama seperti Pendaftaran) --}}
-                            <td>{{ \App\Helpers\Mask::nik($item->nik, 4, 'X') }}</td>
+                            <td class="td-nik">{{ \App\Helpers\Mask::nik($item->nik, 4, 'X') }}</td>
                             <td>{{ \Carbon\Carbon::parse($item->tgl_lahir)->format('d-m-Y') }}</td>
                             <td>{{ $item->jenis_kelamin ?? '-' }}</td>
                             <td>{{ $item->alamat }}</td>
                             <td>{{ !empty($item->tgl_kunjungan) ? \Carbon\Carbon::parse($item->tgl_kunjungan)->format('d-m-Y') : '-' }}</td>
-                            <td>{{ $item->pembayaran ?? '-' }}</td>
                             <td class="aksi-cell">
                                 <div class="aksi-wrap">
                                     <button type="button" class="btn-aksi" title="Lihat Detail" onclick="bukaDetailPasien(this, event)">
@@ -172,12 +216,14 @@
                                             <circle cx="12" cy="12" r="3"/>
                                         </svg>
                                     </button>
+                                    {{-- Penanda status layanan: hijau = sudah dilayani, abu-abu = belum --}}
+                                    <span class="status-layanan" title="Belum dilayani"></span>
                                 </div>
                             </td>
                         </tr>
                     @endforeach
                     <tr id="rowKosong" style="display:none">
-                        <td colspan="10" class="td-kosong" id="teksKosong"></td>
+                        <td colspan="9" class="td-kosong" id="teksKosong"></td>
                     </tr>
                 </tbody>
             </table>
@@ -312,7 +358,19 @@ window.RADIOLOGI_ID_PENDAFTARAN = null;
                 const dalamPeriode = daftarTanggal(d).filter(function (t) {
                     return (!awal || t >= awal) && (!akhir || t <= akhir);
                 }).sort();
-                row.cells[7].textContent = formatTanggal(dalamPeriode[dalamPeriode.length - 1]);
+                const tglTerakhir = dalamPeriode[dalamPeriode.length - 1];
+                row.cells[7].textContent = formatTanggal(tglTerakhir);
+
+                // Status layanan: hijau bila kunjungan terbaru pada periode ini sudah ada hasilnya
+                const kunjungan = (Array.isArray(d.riwayat) ? d.riwayat : []).find(function (r) {
+                    return tglSaja(r.tgl) === tglTerakhir;
+                });
+                const sudahDilayani = !!(kunjungan && kunjungan.hasil);
+                const titik = row.querySelector('.status-layanan');
+                if (titik) {
+                    titik.classList.toggle('sudah', sudahDilayani);
+                    titik.title = sudahDilayani ? 'Sudah dilayani' : 'Belum dilayani';
+                }
             }
         });
 
@@ -478,6 +536,7 @@ window.RADIOLOGI_ID_PENDAFTARAN = null;
             });
             pasienAktif.row.setAttribute('data-pasien', JSON.stringify(d));
             isiRiwayat(d.riwayat);
+            saring(); // perbarui bulatan status layanan di daftar pasien
         }
 
         window.hsRender(baris);
@@ -518,16 +577,225 @@ window.RADIOLOGI_ID_PENDAFTARAN = null;
         });
     })();
 
-    document.querySelectorAll('.row-pasien').forEach(function (row) {
-        row.addEventListener('click', function (event) {
-            if (event.target.closest('.aksi-cell')) return;
-            const data = bacaPasien(row);
-            if (!data) return;
-            pasienAktif = { row: row, data: data };
-            isiDataPasien(data);
-            buka('riwayat');
-        });
+    // Klik baris pasien (delegasi, supaya baris baru dari notifikasi juga berfungsi)
+    document.querySelector('.table-pendaftaran tbody').addEventListener('click', function (event) {
+        const row = event.target.closest('.row-pasien');
+        if (!row || event.target.closest('.aksi-cell')) return;
+        const data = bacaPasien(row);
+        if (!data) return;
+        row.classList.remove('row-baru');
+        pasienAktif = { row: row, data: data };
+        isiDataPasien(data);
+        buka('riwayat');
     });
+
+    // ---------- Notifikasi pasien masuk ----------
+    // Halaman ini dicek ulang ke server tiap beberapa detik. Bila ada pasien baru:
+    // bunyi chime, banner muncul, judul tab berubah "(n) ...", dan baris baru disorot.
+    const INTERVAL_CEK = 15000; // 15 detik
+    const tbodyDaftar = document.querySelector('.table-pendaftaran tbody');
+    const btnNotif = document.getElementById('btnNotif');
+    const judulAsli = document.title;
+    const dikenal = new Set();
+    let notifAktif = true;
+    let jumlahBaru = 0;
+    let audioCtx = null;
+    let bannerEl = null;
+
+    try { notifAktif = localStorage.getItem('radiologiNotif') !== 'off'; } catch (e) {}
+
+    function kunciPasien(d) {
+        return [d.id_pendaftaran || '', d.no_rm || '', tglSaja(d.tgl_kunjungan)].join('|');
+    }
+
+    // Pasien yang sudah ada saat halaman dibuka tidak dianggap "baru"
+    document.querySelectorAll('.row-pasien').forEach(function (row) {
+        const d = bacaPasien(row);
+        if (d) dikenal.add(kunciPasien(d));
+    });
+
+    // Browser hanya mengizinkan suara setelah pengguna berinteraksi dengan halaman
+    let suaraTertunda = false; // suara yang belum sempat bunyi karena browser belum mengizinkan
+
+    function mainkanTertunda() {
+        if (suaraTertunda && audioCtx && audioCtx.state === 'running') {
+            suaraTertunda = false;
+            bunyi();
+        }
+    }
+
+    function siapkanAudio() {
+        try {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().then(mainkanTertunda);
+            } else {
+                mainkanTertunda();
+            }
+        } catch (e) {}
+    }
+    ['click', 'keydown', 'touchstart'].forEach(function (ev) {
+        document.addEventListener(ev, siapkanAudio, { passive: true });
+    });
+
+    // Nada "ding-dong" dibuat langsung oleh browser (tanpa file suara)
+    function bunyi() {
+        if (!audioCtx || audioCtx.state !== 'running') return false;
+        let t = audioCtx.currentTime;
+        [880, 1175, 880, 1175].forEach(function (frek) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = frek;
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.exponentialRampToValueAtTime(0.35, t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + 0.3);
+            t += 0.32;
+        });
+        return true;
+    }
+
+    function tampilBtnNotif() {
+        btnNotif.classList.toggle('mati', !notifAktif);
+        btnNotif.innerHTML = notifAktif
+            ? '<i class="fa-solid fa-bell"></i> Notifikasi: Aktif'
+            : '<i class="fa-solid fa-bell-slash"></i> Notifikasi: Mati';
+    }
+
+    function resetPenanda() {
+        jumlahBaru = 0;
+        document.title = judulAsli;
+        if (bannerEl) { bannerEl.remove(); bannerEl = null; }
+    }
+
+    function umumkan(daftar, judul) {
+        judul = judul || 'Pasien baru masuk';
+        jumlahBaru += daftar.length;
+        const suaraBunyi = bunyi();
+        if (!suaraBunyi) suaraTertunda = true;
+        if (document.hidden) document.title = '(' + jumlahBaru + ') ' + judul + ' - ' + judulAsli;
+
+        const nama = daftar.map(function (d) { return d.nama_pasien; }).join(', ');
+        if (bannerEl) bannerEl.remove();
+        bannerEl = document.createElement('div');
+        bannerEl.className = 'notif-banner';
+        bannerEl.innerHTML = '<strong>' + judul + ' (' + jumlahBaru + ')</strong><span></span>'
+            + (suaraBunyi ? '' : '<small>Klik di halaman ini sekali, suara notifikasi akan langsung berbunyi.</small>');
+        bannerEl.querySelector('span').textContent = nama;
+        bannerEl.addEventListener('click', function () {
+            resetPenanda();
+            tampilkan('daftar');
+        });
+        document.body.appendChild(bannerEl);
+
+        // Notifikasi sistem (muncul walau tab sedang tidak dibuka)
+        if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+            try { new Notification('Pasien baru - Radiologi', { body: nama }); } catch (e) {}
+        }
+    }
+
+    async function cekPasienBaru() {
+        if (!notifAktif) return;
+        try {
+            const res = await fetch(location.pathname + location.search, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' },
+                cache: 'no-store',
+                credentials: 'same-origin'
+            });
+            if (!res.ok) return;
+
+            const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+            const baru = [];
+            let ditambah = 0;
+
+            doc.querySelectorAll('.row-pasien').forEach(function (row) {
+                const d = bacaPasien(row);
+                if (!d) return;
+                const kunci = kunciPasien(d);
+                if (dikenal.has(kunci)) return;
+                dikenal.add(kunci);
+
+                // Pasien yang sama (No. RM sama) dengan kunjungan baru: baris lamanya diganti
+                let dipakaiLama = false;
+                document.querySelectorAll('.row-pasien').forEach(function (lama) {
+                    const dl = bacaPasien(lama);
+                    if (!dl || dl.no_rm !== d.no_rm) return;
+                    if (pasienAktif && pasienAktif.row === lama) {
+                        // Sedang dibuka petugas: jangan dibuang, cukup perbarui datanya
+                        lama.setAttribute('data-pasien', row.getAttribute('data-pasien'));
+                        lama.classList.add('row-baru');
+                        pasienAktif.data = d;
+                        dipakaiLama = true;
+                    } else {
+                        lama.remove();
+                    }
+                });
+
+                if (!dipakaiLama) {
+                    const salin = document.importNode(row, true);
+                    salin.classList.add('row-baru');
+                    tbodyDaftar.insertBefore(salin, document.getElementById('rowKosong'));
+                }
+                ditambah++;
+
+                const r0 = Array.isArray(d.riwayat) ? d.riwayat[0] : null;
+                if (r0 && (r0.menunggu || (!r0.hasil && tglSaja(r0.tgl) === HARI_INI))) baru.push(d);
+            });
+
+            console.debug('[notif] dicek:', new Date().toLocaleTimeString(),
+                '| baris baru:', ditambah, '| pasien menunggu baru:', baru.length);
+
+            if (ditambah) saring();
+            if (baru.length) umumkan(baru);
+        } catch (e) {
+            console.warn('Gagal memeriksa pasien baru:', e);
+        }
+    }
+
+    btnNotif.addEventListener('click', function () {
+        siapkanAudio();
+        notifAktif = !notifAktif;
+        try { localStorage.setItem('radiologiNotif', notifAktif ? 'on' : 'off'); } catch (e) {}
+        tampilBtnNotif();
+        if (notifAktif) {
+            bunyi(); // contoh suara
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+        }
+    });
+
+    document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) { document.title = judulAsli; jumlahBaru = 0; }
+    });
+
+    // Untuk uji coba: ketik tesNotifikasi() di Console browser (F12) setelah klik halaman sekali
+    window.tesNotifikasi = function () {
+        siapkanAudio();
+        umumkan([{ nama_pasien: 'Pasien Uji Coba' }]);
+    };
+
+    tampilBtnNotif();
+    setInterval(cekPasienBaru, INTERVAL_CEK);
+
+    // Saat halaman dibuka: ingatkan bila masih ada pasien yang menunggu pemeriksaan hari ini
+    (function ingatkanMenunggu() {
+        if (!notifAktif) return;
+        const menunggu = [];
+        document.querySelectorAll('.row-pasien').forEach(function (row) {
+            const d = bacaPasien(row);
+            const r0 = d && Array.isArray(d.riwayat) ? d.riwayat[0] : null;
+            if (r0 && (r0.menunggu || (!r0.hasil && tglSaja(r0.tgl) === HARI_INI))) menunggu.push(d);
+        });
+        if (menunggu.length) umumkan(menunggu, 'Pasien menunggu radiologi');
+    })();
 
     document.getElementById('pasienModal')?.addEventListener('click', function (event) {
         if (event.target === this) window.closePasienModal();
