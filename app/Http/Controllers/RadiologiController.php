@@ -180,7 +180,7 @@ class RadiologiController extends Controller
 
         // Data dari tabel radiologi (permintaan + hasil)
         $data = DB::table('radiologi')
-            ->where('id_pendaftaran', $r->id_pendaftaran)
+            ->where('id_pendaftaran (f)', $r->id_pendaftaran)
             ->orderByDesc('id_radiologi')
             ->first();
 
@@ -391,7 +391,7 @@ class RadiologiController extends Controller
         }
 
         $ada = DB::table('radiologi')
-            ->where('id_pendaftaran', $pendaftaran->id_pendaftaran)
+            ->where('id_pendaftaran (f)', $pendaftaran->id_pendaftaran)
             ->orderByDesc('id_radiologi')
             ->first();
 
@@ -439,7 +439,7 @@ class RadiologiController extends Controller
                 } else {
                     // Pasien datang mandiri (tanpa rujukan): baris dibuat di sini.
                     $idRadiologi = DB::table('radiologi')->insertGetId(
-                        ['id_pendaftaran' => $pendaftaran->id_pendaftaran] + $nilai
+                        ['id_pendaftaran (f)' => $pendaftaran->id_pendaftaran] + $nilai
                     );
                 }
 

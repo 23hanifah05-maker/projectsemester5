@@ -791,7 +791,7 @@ class PoliController extends Controller
     private function radiologiKunjungan(Pendaftaran $pendaftaran): ?array
     {
         $baris = DB::table('radiologi')
-            ->where('id_pendaftaran_asal', $pendaftaran->id_pendaftaran)
+            ->where('id_pendaftaran', $pendaftaran->id_pendaftaran)
             ->orderByDesc('id_radiologi')
             ->first();
 
@@ -821,7 +821,7 @@ class PoliController extends Controller
             }
 
             $baris = DB::table('radiologi')
-                ->where('id_pendaftaran', $item->id_pendaftaran)
+                ->where('id_pendaftaran (f)', $item->id_pendaftaran)
                 ->whereNotNull('id_pendaftaran_asal')
                 ->orderByDesc('id_radiologi')
                 ->first();
