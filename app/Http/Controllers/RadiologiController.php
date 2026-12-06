@@ -180,9 +180,9 @@ class RadiologiController extends Controller
 
         // Data dari tabel radiologi (permintaan + hasil)
         $data = DB::table('radiologi')
-            ->where('id_pendaftaran (f)', $r->id_pendaftaran)
-            ->orderByDesc('id_radiologi')
-            ->first();
+        ->where('id_pendaftaran', $r->id_pendaftaran)
+        ->orderByDesc('id_radiologi')
+        ->first();
 
         // Asal rujukan dicatat eksplisit saat rujukan dibuat (kolom id_pendaftaran_asal).
         // Kosong => pasien datang MANDIRI: tidak ada isian otomatis, hasil hanya di menu Radiologi.

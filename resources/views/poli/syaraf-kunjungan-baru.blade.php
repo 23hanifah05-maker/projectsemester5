@@ -2391,6 +2391,100 @@
         if (el) el.value = total ? total.toLocaleString('id-ID') : '';
     }
 
+    // ===== Clinical Pathway: daftar harga (data simulasi) =====
+// Kunci harus sama persis dengan teks pilihan di tabel.
+const CP_HARGA = {
+    // Pemeriksaan Fisik
+    'Pemeriksaan tanda vital': 25000,
+    'Inspeksi postur tulang belakang dan gerakan aktif volumna vertebralis': 75000,
+    'Pemeriksaan motorik, reflek, dan sensorik dermatom': 100000,
+
+    // Pemeriksaan Penunjang
+    'Magnetic Resonance Imaging (MRI)': 1500000,
+    'Computerized Tomography (CT Scan)': 1200000,
+    'Foto polos lumbosakral (rontgen / X-ray)': 250000,
+
+    // Farmakologis
+    'Antipiretik': 15000,
+    'Analgesik Adjuvan': 45000,
+    'NSAID oral': 35000,
+    'Muscle Relaxant': 40000,
+    'Cairan IV kristaloid': 60000,
+
+    // Fisioterapi
+    'Terapi lampu hangat (Infra Red)': 50000,
+    'Stimulasi Listrik (TENS)': 85000
+};
+
+// Harga tetap untuk pilihan "lainnya" (yang diketik sendiri)
+const CP_HARGA_LAINNYA = 50000;
+
+function rupiah(n) {
+    return n.toLocaleString('id-ID');
+}
+
+// Hitung tarif satu baris dari semua item yang dicentang
+function hitungTarifBaris(tr) {
+    const tarif = tr ? tr.querySelector('.cp-tarif') : null;
+    if (!tarif) return; // baris tanpa tarif (Edukasi, Asesmen, dll.)
+
+    let total = 0;
+
+    tr.querySelectorAll('label.cp-check').forEach(function (label) {
+        const cb = label.querySelector('input[type=checkbox]');
+        if (!cb || !cb.checked) return;
+
+        const lain = label.querySelector('.cp-lain-teks');
+        total += lain
+            ? CP_HARGA_LAINNYA
+            : (CP_HARGA[label.textContent.trim()] ?? 0);
+    });
+
+    tarif.value = total ? rupiah(total) : '';
+    hitungTotalCP();
+}
+
+// Setup awal: tampilkan harga di tiap pilihan, kunci kolom tarif
+function siapkanHargaCP() {
+    document.querySelectorAll('#tab-pathway tr.cp-row').forEach(function (tr) {
+        const tarif = tr.querySelector('.cp-tarif');
+        if (!tarif) return;
+
+        tarif.readOnly = true;
+        tarif.placeholder = 'otomatis';
+
+        tr.querySelectorAll('label.cp-check').forEach(function (label) {
+            if (label.querySelector('.cp-lain-teks')) return;
+            const harga = CP_HARGA[label.textContent.trim()];
+            if (harga) label.dataset.harga = 'Rp ' + rupiah(harga);
+        });
+
+        hitungTarifBaris(tr);
+    });
+}
+
+// Hitung ulang saat centang berubah atau isian "lainnya" diketik
+document.addEventListener('change', function (e) {
+    if (e.target.matches('#tab-pathway input[type=checkbox]')) {
+        hitungTarifBaris(e.target.closest('tr.cp-row'));
+    }
+});
+
+document.addEventListener('input', function (e) {
+    if (e.target.matches('#tab-pathway .cp-lain-teks')) {
+        hitungTarifBaris(e.target.closest('tr.cp-row'));
+    }
+});
+
+// Baris "lainnya" yang dikosongkan lalu dihapus: hitung ulang juga
+document.addEventListener('focusout', function (e) {
+    if (!e.target.classList || !e.target.classList.contains('cp-lain-teks')) return;
+    const tr = e.target.closest('tr.cp-row');
+    setTimeout(function () { hitungTarifBaris(tr); }, 0);
+});
+
+siapkanHargaCP();
+
     // ===== Clinical Pathway: kolom Waktu terisi otomatis saat baris diisi =====
     function jamSekarang() {
         const d = new Date();
