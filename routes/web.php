@@ -12,7 +12,7 @@ use App\Http\Controllers\AuditTrailController;
 use App\Http\Controllers\TtvController;
 use App\Http\Controllers\AssesmenController;
 use App\Http\Controllers\ClinicalPathwayController;
-use App\Http\Controllers\ResumeMedisSementaraController;
+use App\Http\Controllers\ResumeMedisController;
 
 /*
 |--------------------------------------------------------------------------
@@ -25,8 +25,8 @@ use App\Http\Controllers\ResumeMedisSementaraController;
 |             di tabel poli), poli lain menampilkan 403.
 | perawat   : edit TTV, S, O, clinical pathway.
 |             Hanya LIHAT: A, P, ICD, rujukan, informed consent, resume, radiologi.
-| pmik      : edit pendaftaran dan kode ICD (+ SNOMED).
-|             Hanya LIHAT: riwayat kunjungan, SOAP, resume.
+| pmik      : edit pendaftaran dan kode ICD (+ SNOMED), resume.
+|             Hanya LIHAT: riwayat kunjungan, SOAP.
 | radiologi : dashboard dan halaman radiologi.
 |
 | General Consent (halaman Poli Obgyn, Saraf, Jantung, dan Jiwa): dokter,
@@ -257,7 +257,6 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
         Route::post('/poli/syaraf/general-consent/simpan', [PoliController::class, 'simpanGeneralConsent'])
             ->name('poli.syaraf.general-consent.simpan');
 
-        // BARU: General Consent Poli Jantung & Poli Jiwa
         Route::post('/poli/jantung/general-consent/simpan', [PoliController::class, 'simpanGeneralConsent'])
             ->name('poli.jantung.general-consent.simpan');
 
@@ -267,14 +266,16 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
 
 
     // ------------------------------------------------------------------
-    // Resume Medis Jantung & Jiwa (SEMENTARA ke session, belum database):
+    // Resume Medis SEMUA POLI (DATABASE, tabel resume_medis):
     // dokter, pmik (+ admin). Perawat hanya LIHAT.
+    // URL tetap di bawah /poli/{poli}/ supaya BatasiPoliDokter tetap berlaku.
+    // Penyimpanan: 1 id_pendaftaran = 1 resume (update kalau sudah ada).
     // ------------------------------------------------------------------
     Route::middleware('role:dokter,pmik')->group(function () {
 
-        Route::post('/poli/{poli}/resume-medis-sementara', [ResumeMedisSementaraController::class, 'store'])
-            ->whereIn('poli', ['jantung', 'jiwa'])
-            ->name('poli.resume-sementara.store');
+        Route::post('/poli/{poli}/resume-medis', [ResumeMedisController::class, 'store'])
+            ->whereIn('poli', ['obgyn', 'syaraf', 'jantung', 'jiwa'])
+            ->name('poli.resume.store');
     });
 
 
