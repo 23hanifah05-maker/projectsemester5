@@ -66,6 +66,7 @@
 
         .ob-ttd-item {
             flex: 1;
+            min-width: 0;
             text-align: center;
         }
 
@@ -75,15 +76,84 @@
             margin-bottom: 8px;
         }
 
-        .ob-ttd-canvas {
-            display: block;
+        /* Kotak pratinjau tanda tangan: diklik untuk membuka popup besar */
+        .ob-ttd-area {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             width: 100%;
             height: 160px;
+            box-sizing: border-box;
+            overflow: hidden;
             background: #fff;
             border: 1px solid #999;
             border-radius: 4px;
-            touch-action: none;
-            cursor: crosshair;
+            cursor: pointer;
+        }
+
+        .ob-ttd-area:hover {
+            border-color: #b81d24;
+            background: #fffafa;
+        }
+
+        .ob-ttd-area:focus-visible {
+            outline: 2px solid #c8102e;
+            outline-offset: 2px;
+        }
+
+        .ob-ttd-placeholder {
+            padding: 0 10px;
+            font-size: 12px;
+            color: #999;
+            pointer-events: none;
+        }
+
+        .ob-ttd-preview {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #fff;
+            pointer-events: none;
+        }
+
+        .ob-ttd-preview[hidden],
+        .ob-ttd-placeholder[hidden] {
+            display: none !important;
+        }
+
+        /* Nama terang tepat di bawah kotak tanda tangan */
+        .ob-ttd-nama {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            margin-top: 8px;
+            padding: 6px 8px;
+            border: 0;
+            border-bottom: 1px solid #333;
+            border-radius: 0;
+            background: transparent;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            text-align: center;
+            color: #222;
+        }
+
+        .ob-ttd-nama:focus {
+            outline: none;
+            border-bottom-color: #b81d24;
+        }
+
+        .ob-ttd-nama[readonly] {
+            color: #222;
+        }
+
+        .ob-ttd-nama-ket {
+            margin-top: 2px;
+            font-size: 11px;
+            color: #777;
         }
 
         .ob-ttd-hapus {
@@ -490,7 +560,7 @@
             outline-offset: 2px;
         }
 
-        /* ===== Popup tanda tangan DPJP ===== */
+        /* ===== Popup tanda tangan (dipakai DPJP dan Informed Consent) ===== */
         .rm-ttd-modal-overlay {
             display: none;
             position: fixed;
@@ -560,7 +630,8 @@
             background: #fff;
         }
 
-        #rmTtdModal .rm-ttd-canvas {
+        #rmTtdModal .rm-ttd-canvas,
+        #icTtdModal .rm-ttd-canvas {
             display: block;
             width: 100%;
             height: 100%;
@@ -569,6 +640,15 @@
             background: #fff;
             touch-action: none;
             cursor: crosshair;
+        }
+
+        /* Popup tanda tangan Informed Consent dibuat lebih besar */
+        #icTtdModal .rm-ttd-modal {
+            max-width: 760px;
+        }
+
+        #icTtdModal .rm-ttd-canvas-wrap {
+            height: 340px;
         }
 
         .rm-ttd-modal-actions {
@@ -612,6 +692,7 @@
             .rm-ttd-modal { max-width: 100%; }
             .rm-ttd-modal-body { padding: 15px; }
             .rm-ttd-canvas-wrap { height: 220px; }
+            #icTtdModal .rm-ttd-canvas-wrap { height: 260px; }
             .rm-ttd-modal-actions { flex-wrap: wrap; gap: 8px; }
             .rm-ttd-modal-actions button { padding: 10px 16px; }
         }
@@ -1628,43 +1709,8 @@
                     Dengan ini menyatakan telah memahami informasi yang telah diberikan.
                 </div>
 
+                {{-- Nama dokter / pasien / saksi dipindah ke bawah tanda tangan masing-masing --}}
                 <div class="ob-ic-form">
-                    <div class="ob-ic-field">
-                        <label>Nama Dokter</label>
-                        <div class="ob-ic-input-icon">
-                            <input
-                                type="text"
-                                id="icDokter"
-                                name="informed_dokter"
-                                value="{{ $namaDokterObgyn }}"
-                                autocomplete="off"
-                                readonly
-                            >
-                            <i class="fa-solid fa-magnifying-glass"></i>
-                        </div>
-                    </div>
-
-                    <div class="ob-ic-field">
-                        <label>Nama Pasien/ Keluarga</label>
-                        <input
-                            type="text"
-                            id="icPasien"
-                            name="informed_pasien"
-                            value="{{ $pasien->nama_pasien ?? '' }}"
-                            autocomplete="off"
-                        >
-                    </div>
-
-                    <div class="ob-ic-field">
-                        <label>Nama Saksi Klinik</label>
-                        <input
-                            type="text"
-                            id="icSaksi"
-                            name="informed_saksi"
-                            autocomplete="off"
-                        >
-                    </div>
-
                     <div class="ob-ic-field">
                         <label>Tanggal Tindakan</label>
                         <input
@@ -1684,16 +1730,33 @@
                     </div>
                 </div>
 
-                {{-- TANDA TANGAN --}}
+                {{-- TANDA TANGAN
+                     Klik kotak tanda tangan untuk membuka popup besar.
+                     Nama terang berada tepat di bawah kotak tanda tangan. --}}
                 <div class="ob-ttd-wrap">
                     <div class="ob-ttd-item">
                         <div class="ob-ttd-judul">Pemberi Informasi (Dokter)</div>
-                        <canvas
-                            id="ttdDokter"
-                            class="ob-ttd-canvas"
-                            width="500"
-                            height="200"
-                        ></canvas>
+
+                        <div class="ob-ttd-area" id="areaTtdDokter" role="button" tabindex="0"
+                             onclick="bukaModalTtd('ttdDokter')"
+                             onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); bukaModalTtd('ttdDokter'); }"
+                             aria-label="Klik untuk membubuhkan tanda tangan dokter">
+                            <span class="ob-ttd-placeholder" id="ttdDokterKosong">Klik untuk tanda tangan</span>
+                            <img id="ttdDokterPreview" class="ob-ttd-preview" alt="Tanda tangan dokter" hidden>
+                        </div>
+
+                        <input
+                            type="text"
+                            id="icDokter"
+                            name="informed_dokter"
+                            class="ob-ttd-nama"
+                            value="{{ $namaDokterObgyn }}"
+                            placeholder="Nama terang dokter"
+                            autocomplete="off"
+                            readonly
+                        >
+                        <div class="ob-ttd-nama-ket">Nama Dokter</div>
+
                         <a
                             href="#"
                             class="ob-ttd-hapus"
@@ -1703,12 +1766,26 @@
 
                     <div class="ob-ttd-item">
                         <div class="ob-ttd-judul">Tanda Tangan Pasien/ Keluarga</div>
-                        <canvas
-                            id="ttdPasien"
-                            class="ob-ttd-canvas"
-                            width="500"
-                            height="200"
-                        ></canvas>
+
+                        <div class="ob-ttd-area" id="areaTtdPasien" role="button" tabindex="0"
+                             onclick="bukaModalTtd('ttdPasien')"
+                             onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); bukaModalTtd('ttdPasien'); }"
+                             aria-label="Klik untuk membubuhkan tanda tangan pasien atau keluarga">
+                            <span class="ob-ttd-placeholder" id="ttdPasienKosong">Klik untuk tanda tangan</span>
+                            <img id="ttdPasienPreview" class="ob-ttd-preview" alt="Tanda tangan pasien atau keluarga" hidden>
+                        </div>
+
+                        <input
+                            type="text"
+                            id="icPasien"
+                            name="informed_pasien"
+                            class="ob-ttd-nama"
+                            value="{{ $pasien->nama_pasien ?? '' }}"
+                            placeholder="Nama terang pasien/ keluarga"
+                            autocomplete="off"
+                        >
+                        <div class="ob-ttd-nama-ket">Nama Pasien/ Keluarga</div>
+
                         <a
                             href="#"
                             class="ob-ttd-hapus"
@@ -1718,12 +1795,25 @@
 
                     <div class="ob-ttd-item">
                         <div class="ob-ttd-judul">Saksi Klinik</div>
-                        <canvas
-                            id="ttdSaksi"
-                            class="ob-ttd-canvas"
-                            width="500"
-                            height="200"
-                        ></canvas>
+
+                        <div class="ob-ttd-area" id="areaTtdSaksi" role="button" tabindex="0"
+                             onclick="bukaModalTtd('ttdSaksi')"
+                             onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); bukaModalTtd('ttdSaksi'); }"
+                             aria-label="Klik untuk membubuhkan tanda tangan saksi klinik">
+                            <span class="ob-ttd-placeholder" id="ttdSaksiKosong">Klik untuk tanda tangan</span>
+                            <img id="ttdSaksiPreview" class="ob-ttd-preview" alt="Tanda tangan saksi klinik" hidden>
+                        </div>
+
+                        <input
+                            type="text"
+                            id="icSaksi"
+                            name="informed_saksi"
+                            class="ob-ttd-nama"
+                            placeholder="Nama terang saksi klinik"
+                            autocomplete="off"
+                        >
+                        <div class="ob-ttd-nama-ket">Nama Saksi Klinik</div>
+
                         <a
                             href="#"
                             class="ob-ttd-hapus"
@@ -2074,6 +2164,27 @@
                     <button type="button" class="rm-ttd-btn-hapus" onclick="hapusTtdDpjp()">Hapus</button>
                     <button type="button" class="rm-ttd-btn-batal" onclick="tutupModalTtdDpjp()">Batal</button>
                     <button type="button" class="rm-ttd-btn-simpan" onclick="simpanTtdDpjp()">Simpan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- POPUP TANDA TANGAN INFORMED CONSENT (dokter, pasien/ keluarga, saksi) --}}
+    <div class="rm-ttd-modal-overlay" id="icTtdModal" role="dialog" aria-modal="true" aria-labelledby="icTtdModalJudul">
+        <div class="rm-ttd-modal">
+            <div class="rm-ttd-modal-head">
+                <span id="icTtdModalJudul">Tanda Tangan</span>
+                <button type="button" class="rm-ttd-modal-close" onclick="tutupModalTtd()" aria-label="Tutup">&times;</button>
+            </div>
+            <div class="rm-ttd-modal-body">
+                <p>Silakan bubuhkan tanda tangan pada area di bawah ini.</p>
+                <div class="rm-ttd-canvas-wrap">
+                    <canvas id="icTtdCanvas" class="rm-ttd-canvas" width="900" height="440"></canvas>
+                </div>
+                <div class="rm-ttd-modal-actions">
+                    <button type="button" class="rm-ttd-btn-hapus" onclick="hapusCanvasModalTtd()">Hapus</button>
+                    <button type="button" class="rm-ttd-btn-batal" onclick="tutupModalTtd()">Batal</button>
+                    <button type="button" class="rm-ttd-btn-simpan" onclick="simpanModalTtd()">Simpan</button>
                 </div>
             </div>
         </div>
@@ -2808,7 +2919,10 @@
     });
 
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') tutupModalTtdDpjp();
+        if (e.key === 'Escape') {
+            tutupModalTtdDpjp();
+            tutupModalTtd();
+        }
     });
 
     // Tanggal kunjungan/keluar/tanda tangan dan jam terisi hari ini
@@ -3328,22 +3442,62 @@
         });
     });
 
-    // Tanda tangan DPJP memakai popup tersendiri (lihat bagian Resume Medis),
-    // sehingga tidak termasuk dalam daftar ini.
+    // ===========================================================
+    // TANDA TANGAN INFORMED CONSENT (dokter, pasien/ keluarga, saksi)
+    // Kotak kecil di halaman hanya menampilkan pratinjau. Klik kotak
+    // untuk membuka popup besar (#icTtdModal) lalu tanda tangan di sana.
+    // Tanda tangan DPJP memakai popup tersendiri (bagian Resume Medis).
+    // ===========================================================
     const ID_TTD = ['ttdDokter', 'ttdPasien', 'ttdSaksi'];
-    const ttdTerisi = {};
 
-    ID_TTD.forEach(function (id) {
-        const canvas = document.getElementById(id);
+    const JUDUL_TTD = {
+        ttdDokter: 'Tanda Tangan Pemberi Informasi (Dokter)',
+        ttdPasien: 'Tanda Tangan Pasien/ Keluarga',
+        ttdSaksi: 'Tanda Tangan Saksi Klinik'
+    };
 
+    // Data gambar (data URL PNG) tiap tanda tangan; null bila belum diisi.
+    const ttdData = { ttdDokter: null, ttdPasien: null, ttdSaksi: null };
+
+    // true bila tanda tangan sudah terisi (dipakai validasi simpan dan cetak).
+    const ttdTerisi = { ttdDokter: false, ttdPasien: false, ttdSaksi: false };
+
+    let ttdModalId = null;        // tanda tangan mana yang sedang dibuka di popup
+    let ttdModalGambar = false;   // pengguna menggambar sesuatu di popup
+    let ttdModalDihapus = false;  // pengguna menekan Hapus di popup
+
+    function perbaruiPratinjauTtd(id) {
+        const preview = document.getElementById(id + 'Preview');
+        const kosong = document.getElementById(id + 'Kosong');
+
+        if (!preview) return;
+
+        if (ttdData[id]) {
+            preview.src = ttdData[id];
+            preview.hidden = false;
+            if (kosong) kosong.hidden = true;
+        } else {
+            preview.removeAttribute('src');
+            preview.hidden = true;
+            if (kosong) kosong.hidden = false;
+        }
+    }
+
+    function aturDataTtd(id, data) {
+        ttdData[id] = data || null;
+        ttdTerisi[id] = !!data;
+        perbaruiPratinjauTtd(id);
+    }
+
+    // Kanvas di dalam popup (satu kanvas dipakai untuk ketiga tanda tangan)
+    (function () {
+        const canvas = document.getElementById('icTtdCanvas');
         if (!canvas) return;
 
         const ctx = canvas.getContext('2d');
-        let gambar = false;
+        let menggambar = false;
 
-        ttdTerisi[id] = false;
-
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = 3;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.strokeStyle = '#000';
@@ -3358,8 +3512,9 @@
         }
 
         canvas.addEventListener('pointerdown', function (e) {
-            gambar = true;
-            ttdTerisi[id] = true;
+            menggambar = true;
+            ttdModalGambar = true;
+            ttdModalDihapus = false;
 
             canvas.setPointerCapture(e.pointerId);
 
@@ -3372,30 +3527,105 @@
         });
 
         canvas.addEventListener('pointermove', function (e) {
-            if (!gambar) return;
+            if (!menggambar) return;
 
             const p = posisi(e);
             ctx.lineTo(p.x, p.y);
             ctx.stroke();
         });
 
-        ['pointerup', 'pointercancel'].forEach(function (ev) {
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
             canvas.addEventListener(ev, function () {
-                gambar = false;
+                menggambar = false;
             });
         });
-    });
+    })();
 
-    function hapusTtd(id) {
-        const canvas = document.getElementById(id);
+    function bukaModalTtd(id) {
+        // Hanya dokter / admin yang boleh mengisi tanda tangan informed consent
+        if (!BOLEH_CONSENT) return;
+
+        const modal = document.getElementById('icTtdModal');
+        const canvas = document.getElementById('icTtdCanvas');
+
+        if (!modal || !canvas) return;
+
+        ttdModalId = id;
+        ttdModalGambar = false;
+        ttdModalDihapus = false;
+
+        const judul = document.getElementById('icTtdModalJudul');
+        if (judul) judul.textContent = JUDUL_TTD[id] || 'Tanda Tangan';
+
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Muat tanda tangan yang sudah ada agar dapat dilanjutkan atau diperbaiki.
+        if (ttdData[id]) {
+            const gambar = new Image();
+
+            gambar.onload = function () {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(gambar, 0, 0, canvas.width, canvas.height);
+            };
+
+            gambar.src = ttdData[id];
+        }
+
+        modal.classList.add('aktif');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function tutupModalTtd() {
+        const modal = document.getElementById('icTtdModal');
+
+        if (!modal) return;
+
+        modal.classList.remove('aktif');
+        document.body.style.overflow = '';
+        ttdModalId = null;
+    }
+
+    function hapusCanvasModalTtd() {
+        const canvas = document.getElementById('icTtdCanvas');
 
         if (!canvas) return;
 
-        canvas.getContext('2d').clearRect(
-            0, 0, canvas.width, canvas.height
-        );
+        canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
 
-        ttdTerisi[id] = false;
+        ttdModalGambar = false;
+        ttdModalDihapus = true;
+    }
+
+    function simpanModalTtd() {
+        const canvas = document.getElementById('icTtdCanvas');
+
+        if (!canvas || !ttdModalId) return;
+
+        if (!ttdModalGambar && !ttdData[ttdModalId] && !ttdModalDihapus) {
+            alert('Silakan bubuhkan tanda tangan terlebih dahulu.');
+            return;
+        }
+
+        if (ttdModalGambar) {
+            aturDataTtd(ttdModalId, canvas.toDataURL('image/png'));
+        } else if (ttdModalDihapus) {
+            aturDataTtd(ttdModalId, null);
+        }
+
+        tutupModalTtd();
+    }
+
+    // Tutup popup bila area gelap di luar kotak diklik
+    document.getElementById('icTtdModal')?.addEventListener('click', function (e) {
+        if (e.target === this) tutupModalTtd();
+    });
+
+    // Link "Hapus tanda tangan" di bawah nama terang
+    function hapusTtd(id) {
+        if (!BOLEH_CONSENT) return;
+
+        aturDataTtd(id, null);
     }
 
     // Mengisi ulang form dari data informed consent yang sudah tersimpan
@@ -3441,19 +3671,7 @@
         ].forEach(function (item) {
             if (!item[1]) return;
 
-            const canvas = document.getElementById(item[0]);
-            if (!canvas) return;
-
-            const img = new Image();
-
-            img.onload = function () {
-                canvas.getContext('2d').drawImage(
-                    img, 0, 0, canvas.width, canvas.height
-                );
-                ttdTerisi[item[0]] = true;
-            };
-
-            img.src = item[1];
+            aturDataTtd(item[0], item[1]);
         });
     }
 
@@ -3504,11 +3722,7 @@
             )?.value ?? ''
         ).trim();
 
-        const ttd = id => (
-            ttdTerisi[id]
-                ? document.getElementById(id).toDataURL('image/png')
-                : null
-        );
+        const ttd = id => (ttdTerisi[id] ? ttdData[id] : null);
 
         const keputusanEl = document.querySelector(
             'input[name="informed_keputusan"]:checked'
@@ -3674,14 +3888,14 @@
         const daftarGambar = [];
 
         petaTtd.forEach(function (item) {
-            const [idCanvas, idGambar, idNama, idInput] = item;
+            const [idTtd, idGambar, idNama, idInput] = item;
             const wadah = document.getElementById(idGambar);
 
             wadah.innerHTML = '';
 
-            if (ttdTerisi[idCanvas]) {
+            if (ttdTerisi[idTtd] && ttdData[idTtd]) {
                 const img = document.createElement('img');
-                img.src = document.getElementById(idCanvas).toDataURL('image/png');
+                img.src = ttdData[idTtd];
                 img.alt = 'Tanda tangan';
                 wadah.appendChild(img);
                 daftarGambar.push(img);
@@ -4253,7 +4467,7 @@
         if (!BOLEH_CONSENT) {
             document.querySelectorAll('#tab-informed input').forEach(el => { el.disabled = true; });
             document.querySelectorAll('#tab-informed .ob-ttd-hapus').forEach(el => { el.style.display = 'none'; });
-            document.querySelectorAll('#tab-informed canvas').forEach(el => { el.style.pointerEvents = 'none'; });
+            document.querySelectorAll('#tab-informed .ob-ttd-area').forEach(el => { el.style.pointerEvents = 'none'; });
 
             const simpanIc = document.querySelector('#tab-informed button[onclick="simpanInformedConsent()"]');
             if (simpanIc) simpanIc.style.display = 'none';
