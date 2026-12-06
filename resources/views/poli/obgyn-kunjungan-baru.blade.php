@@ -947,91 +947,90 @@
         $radiologi = $radiologi ?? null;
         $resumeMedis = $resumeMedis ?? null;
 
-<<<<<<< HEAD
-        // Nama terang dokter Poli Obgyn (tanda tangan DPJP, informed consent, rujukan, cetak resep)
-        // DIUBAH: diambil dari tabel poli (kolom nama_dokter); nama di kanan hanya cadangan
-        $namaDokterObgyn = $poli->nama_dokter ?? 'dr. Aditya Iqbal M, Sp.OG';
-=======
-        // ---------- Dokter Penanggung Jawab (DPJP) = dokter yang dipilih di PENDAFTARAN kunjungan ini ----------
-        // Bukan user yang sedang login dan bukan nama tetap. Urutan sumber:
-        // 1) $namaDokter dari controller, 2) kolom nama dokter di tabel pendaftaran,
-        // 3) relasi dokter di model pendaftaran, 4) pencarian lewat id dokter di pendaftaran.
-        $idDaftarDpjp  = $id_pendaftaran ?? ($pendaftaran->id_pendaftaran ?? null);
-        $barisDaftarDp = $pendaftaran ?? $kunjungan ?? $dataKunjungan ?? null;
-
-        if (!$barisDaftarDp && !empty($idDaftarDpjp)) {
-            $tabelDaftarDp = 'pendaftaran'; // ubah kalau nama tabel pendaftaranmu berbeda
-            if (\Illuminate\Support\Facades\Schema::hasTable($tabelDaftarDp)) {
-                $kunciDaftarDp = \Illuminate\Support\Facades\Schema::hasColumn($tabelDaftarDp, 'id_pendaftaran') ? 'id_pendaftaran' : 'id';
-                $barisDaftarDp = \Illuminate\Support\Facades\DB::table($tabelDaftarDp)->where($kunciDaftarDp, $idDaftarDpjp)->first();
-            }
-        }
-
-        $sumberDpjp = array_map(function ($o) {
-            return is_array($o) ? $o : (method_exists($o, 'toArray') ? $o->toArray() : (array) $o);
-        }, array_filter([$barisDaftarDp, $pasien]));
-
-        $ambilDpjp = function (array $kolom) use ($sumberDpjp) {
-            foreach ($sumberDpjp as $row) {
-                foreach ($kolom as $k) {
-                    $v = $row[$k] ?? null;
-                    if (is_scalar($v) && trim((string) $v) !== '') {
-                        return trim((string) $v);
-                    }
-                }
-            }
-            return '';
-        };
-
-        $namaDokterObgyn = trim((string) ($namaDokter ?? ''));
+        // ---------- Dokter Penanggung Jawab (DPJP) Poli Obgyn ----------
+        // Prioritas 1: tabel poli (kolom nama_dokter).
+        // Prioritas 2: dokter yang dipilih di PENDAFTARAN kunjungan ini.
+        // Prioritas 3: nama cadangan tetap.
+        $poli = $poli ?? null;
+        $namaDokterObgyn = trim((string) data_get($poli, 'nama_dokter', ''));
 
         if ($namaDokterObgyn === '') {
+            $namaDokterObgyn = trim((string) ($namaDokter ?? ''));
+        }
+
+        if ($namaDokterObgyn === '') {
+            $idDaftarDpjp  = $id_pendaftaran ?? ($pendaftaran->id_pendaftaran ?? null);
+            $barisDaftarDp = $pendaftaran ?? $kunjungan ?? $dataKunjungan ?? null;
+
+            if (!$barisDaftarDp && !empty($idDaftarDpjp)) {
+                $tabelDaftarDp = 'pendaftaran'; // ubah kalau nama tabel pendaftaranmu berbeda
+                if (\Illuminate\Support\Facades\Schema::hasTable($tabelDaftarDp)) {
+                    $kunciDaftarDp = \Illuminate\Support\Facades\Schema::hasColumn($tabelDaftarDp, 'id_pendaftaran') ? 'id_pendaftaran' : 'id';
+                    $barisDaftarDp = \Illuminate\Support\Facades\DB::table($tabelDaftarDp)->where($kunciDaftarDp, $idDaftarDpjp)->first();
+                }
+            }
+
+            $sumberDpjp = array_map(function ($o) {
+                return is_array($o) ? $o : (method_exists($o, 'toArray') ? $o->toArray() : (array) $o);
+            }, array_filter([$barisDaftarDp, $pasien]));
+
+            $ambilDpjp = function (array $kolom) use ($sumberDpjp) {
+                foreach ($sumberDpjp as $row) {
+                    foreach ($kolom as $k) {
+                        $v = $row[$k] ?? null;
+                        if (is_scalar($v) && trim((string) $v) !== '') {
+                            return trim((string) $v);
+                        }
+                    }
+                }
+                return '';
+            };
+
             $namaDokterObgyn = $ambilDpjp([
                 'nama_dokter', 'dokter_pemeriksa', 'nama_dpjp', 'dpjp',
                 'dokter_tujuan', 'dokter_poli', 'dokter_penanggung_jawab', 'dokter',
             ]);
-        }
 
-        if ($namaDokterObgyn === '') {
-            foreach (['dokter.nama_dokter', 'dokter.nama', 'dokter.name', 'user_dokter.nama', 'user_dokter.name'] as $jalurDp) {
-                $v = data_get($barisDaftarDp, $jalurDp);
-                if (is_scalar($v) && trim((string) $v) !== '') {
-                    $namaDokterObgyn = trim((string) $v);
-                    break;
+            if ($namaDokterObgyn === '') {
+                foreach (['dokter.nama_dokter', 'dokter.nama', 'dokter.name', 'user_dokter.nama', 'user_dokter.name'] as $jalurDp) {
+                    $v = data_get($barisDaftarDp, $jalurDp);
+                    if (is_scalar($v) && trim((string) $v) !== '') {
+                        $namaDokterObgyn = trim((string) $v);
+                        break;
+                    }
+                }
+            }
+
+            // Kolom dokter ternyata berisi id (angka) -> cari namanya di tabel dokter / users
+            $idDokterDp = $namaDokterObgyn !== '' && ctype_digit($namaDokterObgyn)
+                ? $namaDokterObgyn
+                : ($namaDokterObgyn === '' ? $ambilDpjp(['id_dokter', 'dokter_id', 'id_user_dokter', 'id_dpjp']) : '');
+
+            if ($idDokterDp !== '') {
+                $namaDokterObgyn = '';
+                foreach (['dokter', 'dokters', 'users'] as $tabelDokterDp) {
+                    if (!\Illuminate\Support\Facades\Schema::hasTable($tabelDokterDp)) continue;
+
+                    $kunciDp = collect(['id_dokter', 'id', 'id_user'])
+                        ->first(fn ($k) => \Illuminate\Support\Facades\Schema::hasColumn($tabelDokterDp, $k));
+                    $kolomNamaDp = collect(['nama_dokter', 'nama', 'name'])
+                        ->first(fn ($k) => \Illuminate\Support\Facades\Schema::hasColumn($tabelDokterDp, $k));
+
+                    if (!$kunciDp || !$kolomNamaDp) continue;
+
+                    $hasilNamaDp = \Illuminate\Support\Facades\DB::table($tabelDokterDp)->where($kunciDp, $idDokterDp)->value($kolomNamaDp);
+                    if (is_scalar($hasilNamaDp) && trim((string) $hasilNamaDp) !== '') {
+                        $namaDokterObgyn = trim((string) $hasilNamaDp);
+                        break;
+                    }
                 }
             }
         }
 
-        // Kolom dokter ternyata berisi id (angka) -> cari namanya di tabel dokter / users
-        $idDokterDp = $namaDokterObgyn !== '' && ctype_digit($namaDokterObgyn)
-            ? $namaDokterObgyn
-            : ($namaDokterObgyn === '' ? $ambilDpjp(['id_dokter', 'dokter_id', 'id_user_dokter', 'id_dpjp']) : '');
-
-        if ($idDokterDp !== '') {
-            $namaDokterObgyn = '';
-            foreach (['dokter', 'dokters', 'users'] as $tabelDokterDp) {
-                if (!\Illuminate\Support\Facades\Schema::hasTable($tabelDokterDp)) continue;
-
-                $kunciDp = collect(['id_dokter', 'id', 'id_user'])
-                    ->first(fn ($k) => \Illuminate\Support\Facades\Schema::hasColumn($tabelDokterDp, $k));
-                $kolomNamaDp = collect(['nama_dokter', 'nama', 'name'])
-                    ->first(fn ($k) => \Illuminate\Support\Facades\Schema::hasColumn($tabelDokterDp, $k));
-
-                if (!$kunciDp || !$kolomNamaDp) continue;
-
-                $hasilNamaDp = \Illuminate\Support\Facades\DB::table($tabelDokterDp)->where($kunciDp, $idDokterDp)->value($kolomNamaDp);
-                if (is_scalar($hasilNamaDp) && trim((string) $hasilNamaDp) !== '') {
-                    $namaDokterObgyn = trim((string) $hasilNamaDp);
-                    break;
-                }
-            }
-        }
-
-        // Cadangan bila dokter di pendaftaran tidak terbaca: dokter tetap Poli Obgyn
+        // Cadangan terakhir bila dokter tidak terbaca dari mana pun
         if ($namaDokterObgyn === '') {
             $namaDokterObgyn = 'dr. Aditya Iqbal M, Sp.OG';
         }
->>>>>>> 60b173d774f62aefc39b7cca1b4227d182f1d6fb
 
         // ---------- HAK AKSES PER ROLE ----------
         $role = auth()->user()->role ?? null;
