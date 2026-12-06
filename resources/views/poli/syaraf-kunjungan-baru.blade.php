@@ -3489,7 +3489,7 @@ siapkanHargaCP();
        ========================================================= */
 
     // Ubah ke true kalau route penyimpanan Kajian Awal sudah siap.
-    const KJ_SIMPAN_KE_DB = false;
+    const KJ_SIMPAN_KE_DB = true;
     const KJ_URL_SIMPAN   = "/poli/syaraf/kajian-awal"; // sesuaikan dengan route kamu
 
     // Pindah antara halaman 1 (kajian + pemeriksaan fisik) dan 2 (status neurologis + tulang belakang)
@@ -4642,30 +4642,65 @@ siapkanHargaCP();
         }
     });
 
-    // =========================================================
-    // PEMBATASAN TAMPILAN PER ROLE
-    // =========================================================
-    (function () {
-        // Kode ICD: hanya pmik / admin yang boleh menghapus
-        if (!BOLEH_ICD) {
-            const css = document.createElement('style');
-            css.textContent = '.kb-aksi-hapus{display:none !important;}';
-            document.head.appendChild(css);
+    
+    /* =========================================================
+       Muat kembali data Kajian Awal yang sudah tersimpan
+       ========================================================= */
+    const KJ_DATA_TERSIMPAN = @json($kajianAwal->data ?? null);
+
+    function kjMuatData(d) {
+        if (!d || typeof d !== 'object') return;
+
+        // TTV (TD, HR, SpO2, Suhu, RR) diisi server dari tabel ttv, jadi dilewati
+        const lewati = ['td', 'hr', 'spo2', 'suhu', 'rr'];
+
+        document.querySelectorAll('#tab-kajian [data-kj]').forEach(function (el) {
+            const k = el.dataset.kj;
+            if (lewati.includes(k) || d[k] === undefined || d[k] === null) return;
+
+            if (el.type === 'checkbox') el.checked = !!d[k];
+            else el.value = d[k];
+        });
+
+        // Radio
+        document.querySelectorAll('#tab-kajian input[type=radio]').forEach(function (r) {
+            const k = r.name.replace(/^kj_/, '');
+            if (d[k] !== undefined && d[k] !== null && r.value === d[k]) r.checked = true;
+        });
+
+        // Pemeriksaan fisik: kolom keterangan aktif bila "Tidak Normal"
+        document.querySelectorAll('#tab-kajian input[type=radio][name^="kj_fisik_"]:checked').forEach(function (r) {
+            const ket = r.closest('tr')?.querySelector('.kj-fisik-ket');
+            if (ket) ket.disabled = r.value !== 'Tidak Normal';
+        });
+
+        // Skala nyeri dan IMT
+        const nyeri = document.getElementById('kj_skala_nyeri');
+        if (nyeri && d.skala_nyeri) {
+            document.getElementById('kj_nyeri_nilai').textContent = '(' + nyeri.value + ')';
+        }
+        kjHitungIMT();
+
+        // Penanda pada gambar anatomi
+        if (Array.isArray(d.penanda_anatomi)) {
+            d.penanda_anatomi.forEach(p => kjPenanda.push(p));
+            kjRenderPenanda();
         }
 
-        // Clinical pathway: hanya dokter, perawat, admin yang boleh mengisi
-        if (!BOLEH_CP) {
-            document.querySelectorAll('#tab-pathway input, #tab-pathway textarea')
-                .forEach(el => { el.disabled = true; });
+        // Kode ICD dan keterangan klinis tulang belakang
+        if (d.tulang_belakang && typeof d.tulang_belakang === 'object') {
+            Object.keys(d.tulang_belakang).forEach(function (w) {
+                const panel = document.querySelector('.kj-dx[data-dx="' + w + '"]');
+                if (!panel) return;
+                const dipilih = [].concat(d.tulang_belakang[w].kode || [], d.tulang_belakang[w].keterangan || []);
+                panel.querySelectorAll('input.kj-cek').forEach(function (cb) {
+                    cb.checked = dipilih.includes(cb.value);
+                });
+            });
+            kjRenderRingkasan();
         }
+    }
 
-        // Resume medis: hanya dokter / admin yang mengedit.
-        if (!BOLEH_RESUME) {
-            document.querySelectorAll('#tab-resume input, #tab-resume textarea, #tab-resume select')
-                .forEach(el => { el.disabled = true; });
-            document.querySelectorAll('#tab-resume .rm-ttd-area').forEach(el => { el.style.pointerEvents = 'none'; });
-            document.querySelectorAll('#tab-resume .rm-ttd-hapus').forEach(el => { el.style.display = 'none'; });
-        }
-    })();
+    kjMuatData(KJ_DATA_TERSIMPAN);
 </script>
 @endsection

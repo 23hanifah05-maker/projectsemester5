@@ -13,6 +13,7 @@ use App\Http\Controllers\TtvController;
 use App\Http\Controllers\AssesmenController;
 use App\Http\Controllers\ClinicalPathwayController;
 use App\Http\Controllers\ResumeMedisController;
+use App\Http\Controllers\KajianAwalController;
 
 /*
 |--------------------------------------------------------------------------
@@ -215,12 +216,17 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
 
 
     // ------------------------------------------------------------------
-    // Clinical Pathway (simpan): dokter, perawat (+ admin)
+    // Clinical Pathway (simpan) + Kajian Awal Poli Saraf (simpan):
+    // dokter, perawat (+ admin)
     // ------------------------------------------------------------------
     Route::middleware('role:dokter,perawat')->group(function () {
 
         Route::post('/poli/syaraf/clinical-pathway', [ClinicalPathwayController::class, 'store'])
             ->name('poli.syaraf.clinical-pathway.store');
+
+        // Kajian Awal Poli Saraf: GCS, Kesadaran, Rehabilitasi, Keluhan Utama
+        Route::post('/poli/syaraf/kajian-awal', [KajianAwalController::class, 'store'])
+            ->name('poli.syaraf.kajian-awal.store');
     });
 
 
@@ -249,19 +255,13 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
     // General Consent (simpan dari halaman Poli Obgyn, Saraf, Jantung, Jiwa):
     // dokter, perawat, pmik (+ admin)
     // ------------------------------------------------------------------
-    Route::middleware('role:dokter,perawat,pmik')->group(function () {
+        Route::middleware('role:perawat,pmik')->group(function () {
 
         Route::post('/poli/obgyn/general-consent/simpan', [PoliController::class, 'simpanGeneralConsent'])
             ->name('poli.obgyn.general-consent.simpan');
 
         Route::post('/poli/syaraf/general-consent/simpan', [PoliController::class, 'simpanGeneralConsent'])
             ->name('poli.syaraf.general-consent.simpan');
-
-        Route::post('/poli/jantung/general-consent/simpan', [PoliController::class, 'simpanGeneralConsent'])
-            ->name('poli.jantung.general-consent.simpan');
-
-        Route::post('/poli/jiwa/general-consent/simpan', [PoliController::class, 'simpanGeneralConsent'])
-            ->name('poli.jiwa.general-consent.simpan');
     });
 
 

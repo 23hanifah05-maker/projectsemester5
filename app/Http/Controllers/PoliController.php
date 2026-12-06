@@ -10,6 +10,7 @@ use App\Models\Pendaftaran;
 use App\Models\Ttv;
 use App\Models\Assesmen;
 use App\Models\InformedConsent;
+use App\Models\KajianAwal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
@@ -150,9 +151,11 @@ class PoliController extends Controller
             'jiwa'    => 'poli.jiwa',
         ];
 
-        $slug = DB::table('poli')
-            ->where('nama_dokter', auth()->user()->username)
-            ->value('slug');
+        $idPoli = auth()->user()->id_poli;
+
+        $slug = $idPoli
+            ? DB::table('poli')->where('id_poli', $idPoli)->value('slug')
+            : null;
 
         return redirect()->route($rute[$slug] ?? 'poli.syaraf');
     }
@@ -389,6 +392,8 @@ class PoliController extends Controller
             'diagnosisTersimpan' => $diagnosisTersimpan,
             'tindakanTersimpan' => $tindakanTersimpan,
             'generalConsent' => $generalConsent,
+            // Kajian Awal (GCS, Kesadaran, Rehabilitasi, Keluhan Utama)
+            'kajianAwal' => KajianAwal::where('kunjungan_id', $pendaftaran->id_pendaftaran)->first(),
             // Hasil radiologi dari rujukan poli ini (tab Radiologi)
             'radiologi' => $this->radiologiKunjungan($pendaftaran),
             'jenisKelamin' => $jenisKelamin,

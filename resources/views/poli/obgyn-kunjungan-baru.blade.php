@@ -867,7 +867,8 @@
         $resumeMedis = $resumeMedis ?? null;
 
         // Nama terang dokter Poli Obgyn (tanda tangan DPJP, informed consent, rujukan, cetak resep)
-        $namaDokterObgyn = 'dr. Aditya Iqbal M, Sp.OG';
+        // DIUBAH: diambil dari tabel poli (kolom nama_dokter); nama di kanan hanya cadangan
+        $namaDokterObgyn = $poli->nama_dokter ?? 'dr. Aditya Iqbal M, Sp.OG';
 
         // ---------- HAK AKSES PER ROLE ----------
         $role = auth()->user()->role ?? null;
@@ -880,6 +881,16 @@
         $bolehResume       = $bolehAssPlan;                                   // edit resume
         $bolehSimpan       = in_array($role, ['admin', 'dokter', 'perawat', 'pmik']);
         $bolehSimpanResume = in_array($role, ['admin', 'dokter', 'pmik']);
+
+        // DIUBAH: dokter yang membuka poli bukan miliknya = hanya lihat (semua hak edit dimatikan).
+        // $hanyaLihat dikirim oleh middleware BatasiPoliDokter.
+        $hanyaLihat = $hanyaLihat ?? false;
+
+        if ($hanyaLihat) {
+            $bolehTtv = $bolehSubjOb = $bolehAssPlan = $bolehDiagnosa = false;
+            $bolehRujuk = $bolehConsent = $bolehResume = false;
+            $bolehSimpan = $bolehSimpanResume = false;
+        }
 
         // PMIK hanya boleh membuka tab Assessment.
         // Tab lain tetap tampil (disamarkan, tidak bisa diklik), tetapi isi formulirnya tidak dirender.
@@ -4248,6 +4259,18 @@
 
         // PMIK: formulir lain tidak dirender, tidak ada yang perlu dibatasi lagi
         if (HANYA_ASSESMEN) return;
+
+        // DIUBAH: General Consent hanya lihat untuk dokter (tidak bisa mengisi atau menyimpan)
+        if (ROLE_USER === 'dokter') {
+            const gc = document.getElementById('consentModal');
+
+            if (gc) {
+                gc.querySelectorAll('input, textarea, select').forEach(el => { el.disabled = true; });
+                gc.querySelectorAll('.gc-ttd-box, .gc-canvas').forEach(el => { el.style.pointerEvents = 'none'; });
+                gc.querySelectorAll('.gc-link, #gc-btn-simpan, #gc-tambah-keluarga, .gc-keluarga-hapus')
+                    .forEach(el => { el.style.display = 'none'; });
+            }
+        }
 
         // Informed consent: selain dokter / admin hanya melihat
         if (!BOLEH_CONSENT) {
