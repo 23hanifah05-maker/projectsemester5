@@ -12,62 +12,22 @@
 @section('content')
 
     @php
-        // ===== DATA DUMMY =====
-        // Dipakai bila controller belum mengirim $pasien dan $riwayat.
-        // Hapus blok ini bila data asli dari database sudah dikirim controller.
-        $pakaiDummy = false;
+        // Data dari controller: $pasien dan $riwayat (data dummy sudah dihapus)
+        $riwayat    = $riwayat ?? collect();
+        $noRmAktif  = data_get($pasien, 'no_rm', $no_rm ?? null);
+        $tglLahirPs = data_get($pasien, 'tgl_lahir');
 
-        if (!isset($pasien) || !isset($riwayat)) {
-            $pakaiDummy = true;
+        $umurPasien = $umur ?? ($tglLahirPs ? \Carbon\Carbon::parse($tglLahirPs)->age . ' tahun' : '-');
 
-            $dummy = [
-                '000041' => ['nama_pasien'=>'Sri Wahyuni','jk'=>'Perempuan','tempat_lahir'=>'Ngawi','tgl_lahir'=>'1985-03-18','no_hp'=>'081345670001',
-                    'riwayat'=>[['2026-11-27','jiwa'],['2026-11-20','saraf'],['2026-11-06','jiwa'],['2026-10-09','jiwa']]],
-                '000042' => ['nama_pasien'=>'Agus Setiawan','jk'=>'Laki-laki','tempat_lahir'=>'Ngawi','tgl_lahir'=>'1992-08-09','no_hp'=>'081345670002',
-                    'riwayat'=>[['2026-11-27','jiwa'],['2026-11-10','jiwa'],['2026-09-29','jantung']]],
-                '000043' => ['nama_pasien'=>'Dewi Anggraini','jk'=>'Perempuan','tempat_lahir'=>'Ngawi','tgl_lahir'=>'1998-01-27','no_hp'=>'081345670003',
-                    'riwayat'=>[['2026-11-27','jiwa'],['2026-11-12','jiwa'],['2026-10-15','obgyn'],['2026-09-03','jiwa']]],
-                '000044' => ['nama_pasien'=>'Rudi Hermawan','jk'=>'Laki-laki','tempat_lahir'=>'Ngawi','tgl_lahir'=>'1979-10-30','no_hp'=>'081345670004',
-                    'riwayat'=>[['2026-11-26','jiwa'],['2026-11-11','saraf']]],
-            ];
-
-            $namaPoliDummy = ['jantung' => 'Jantung', 'jiwa' => 'Jiwa', 'saraf' => 'Saraf', 'obgyn' => 'Obgyn'];
-
-            $kunciRm = isset($no_rm) && isset($dummy[$no_rm]) ? $no_rm : array_key_first($dummy);
-            $d = $dummy[$kunciRm];
-
-            $pasien = (object) [
-                'no_rm'         => $kunciRm,
-                'nama_pasien'   => $d['nama_pasien'],
-                'jenis_kelamin' => $d['jk'],
-                'tempat_lahir'  => $d['tempat_lahir'],
-                'tgl_lahir'     => $d['tgl_lahir'],
-                'no_hp'         => $d['no_hp'],
-            ];
-
-            $riwayat = collect($d['riwayat'])->map(fn ($r, $k) => (object) [
-                'id_pendaftaran' => $k + 1,
-                'tgl_registrasi' => $r[0],
-                'poli'           => (object) ['slug' => $r[1], 'nama_poli' => $namaPoliDummy[$r[1]] ?? $r[1]],
-            ]);
-        }
-
-        $noRmAktif = $pasien->no_rm;
-
-        $umurPasien = $umur ?? (
-            !empty($pasien->tgl_lahir)
-                ? \Carbon\Carbon::parse($pasien->tgl_lahir)->age . ' tahun'
-                : '-'
-        );
-
+        $jkMentah = data_get($pasien, 'jenis_kelamin');
         $jenisKelaminPasien = $jenisKelamin
-            ?? (is_numeric($pasien->jenis_kelamin)
-                ? match ((string) $pasien->jenis_kelamin) {
+            ?? (is_numeric($jkMentah)
+                ? match ((string) $jkMentah) {
                     '1' => 'Laki-laki',
                     '2' => 'Perempuan',
                     default => '-',
                 }
-                : $pasien->jenis_kelamin);
+                : ($jkMentah ?: '-'));
 
         // slug poli -> nama route halaman detail kunjungan
         $routeDetail = [
@@ -76,6 +36,28 @@
             'jantung' => 'poli.jantung.kunjungan.detail',
             'jiwa'    => 'poli.jiwa.kunjungan.detail',
         ];
+
+        // Ambil data hasil radiologi dari satu baris riwayat.
+        // Controller sebaiknya memuat relasi: ->with('poli', 'radiologi')
+        $ambilRadiologi = function ($item) {
+            $rad = data_get($item, 'radiologi') ?? data_get($item, 'hasil_radiologi') ?? $item;
+
+            $pem = data_get($rad, 'pemeriksaan', []);
+            if (is_string($pem)) {
+                $dec = json_decode($pem, true);
+                $pem = is_array($dec) ? $dec : array_filter(array_map('trim', explode(',', $pem)));
+            }
+
+            return [
+                'pemeriksaan' => (array) $pem,
+                'lainnya'     => trim((string) data_get($rad, 'lainnya', '')),
+                'file'        => data_get($rad, 'file_scan'),
+                'hasil'       => (string) data_get($rad, 'hasil', ''),
+            ];
+        };
+
+        $opsiRadiologi = ['Foto Thoraks', 'MRI', 'USG Abdomen', 'Rontgen', 'CT Scan'];
+        $modalRadiologi = [];   // data modal hasil radiologi per baris
     @endphp
 
     <div class="obr-card">
@@ -88,22 +70,20 @@
 
                 <div class="obr-field">
                     <span class="obr-label">No RM</span>
-                    <span class="obr-value">{{ $pasien->no_rm }}</span>
+                    <span class="obr-value">{{ $noRmAktif }}</span>
                 </div>
 
                 <div class="obr-field">
                     <span class="obr-label">Tempat, Tgl Lahir</span>
                     <span class="obr-value">
-                        {{ $pasien->tempat_lahir ?? '-' }},
-                        {{ !empty($pasien->tgl_lahir)
-                            ? \Carbon\Carbon::parse($pasien->tgl_lahir)->format('d-m-Y')
-                            : '-' }}
+                        {{ data_get($pasien, 'tempat_lahir') ?? '-' }},
+                        {{ $tglLahirPs ? \Carbon\Carbon::parse($tglLahirPs)->format('d-m-Y') : '-' }}
                     </span>
                 </div>
 
                 <div class="obr-field">
                     <span class="obr-label">Nama</span>
-                    <span class="obr-value">{{ $pasien->nama_pasien ?? $pasien->nama ?? '-' }}</span>
+                    <span class="obr-value">{{ data_get($pasien, 'nama_pasien') ?? data_get($pasien, 'nama') ?? '-' }}</span>
                 </div>
 
                 <div class="obr-field">
@@ -118,7 +98,7 @@
 
                 <div class="obr-field">
                     <span class="obr-label">No Hp</span>
-                    <span class="obr-value">{{ $pasien->no_hp ?? '-' }}</span>
+                    <span class="obr-value">{{ data_get($pasien, 'no_hp') ?? '-' }}</span>
                 </div>
 
             </div>
@@ -143,6 +123,7 @@
                         @php
                             $tglItem = $item->tgl_registrasi ?? $item->tanggal ?? null;
                             $tanggalKunjungan = $tglItem ? \Carbon\Carbon::parse($tglItem) : null;
+                            $tglTampil = $tanggalKunjungan ? $tanggalKunjungan->format('d-m-Y') : '-';
 
                             $poliItem = $item->poli ?? null;
                             $namaPoli = is_object($poliItem)
@@ -155,35 +136,40 @@
                                 : strtolower(trim(preg_replace('/^poli\s+/i', '', $namaPoli)));
                             if ($slugPoli === 'syaraf') $slugPoli = 'saraf';
 
-                            // SEMENTARA (data dummy): semua kunjungan dibuka di halaman
-                            // assesmen Poli Jiwa, karena id dummy tidak ada di database
-                            // Poli Saraf / Obgyn. Hapus 2 baris ini bila sudah pakai database.
-                            if ($pakaiDummy) $slugPoli = 'jiwa';
+                            $adalahRadiologi = str_contains(strtolower($slugPoli . ' ' . $namaPoli), 'radiologi');
 
-                            $namaRoute = $routeDetail[$slugPoli] ?? null;
-                            $urlDetail = ($namaRoute && \Illuminate\Support\Facades\Route::has($namaRoute))
-                                ? route($namaRoute, [
-                                    'no_rm' => $noRmAktif,
-                                    'id_pendaftaran' => $item->id_pendaftaran ?? ($i + 1),
-                                ])
-                                : null;
+                            $urlDetail = null;
+                            if (!$adalahRadiologi) {
+                                $namaRoute = $routeDetail[$slugPoli] ?? null;
+                                $urlDetail = ($namaRoute && \Illuminate\Support\Facades\Route::has($namaRoute))
+                                    ? route($namaRoute, [
+                                        'no_rm' => $noRmAktif,
+                                        'id_pendaftaran' => $item->id_pendaftaran ?? ($i + 1),
+                                    ])
+                                    : null;
+                            } else {
+                                // Radiologi: hasil dibuka lewat jendela di halaman ini (tidak pindah halaman)
+                                $modalRadiologi[$i] = $ambilRadiologi($item) + ['tanggal' => $tglTampil];
+                            }
                         @endphp
 
                         <tr>
                             <td>{{ $i + 1 }}</td>
 
                             <td>
-                                @if ($urlDetail)
-                                    <a href="{{ $urlDetail }}" class="obr-link">
-                                        {{ $tanggalKunjungan ? $tanggalKunjungan->format('d-m-Y') : '-' }}
-                                    </a>
+                                @if ($adalahRadiologi)
+                                    <a href="#" class="obr-link" data-rad="{{ $i }}">{{ $tglTampil }}</a>
+                                @elseif ($urlDetail)
+                                    <a href="{{ $urlDetail }}" class="obr-link">{{ $tglTampil }}</a>
                                 @else
-                                    {{ $tanggalKunjungan ? $tanggalKunjungan->format('d-m-Y') : '-' }}
+                                    {{ $tglTampil }}
                                 @endif
                             </td>
 
                             <td>
-                                @if ($urlDetail)
+                                @if ($adalahRadiologi)
+                                    <a href="#" class="obr-link" data-rad="{{ $i }}">{{ $namaPoli }}</a>
+                                @elseif ($urlDetail)
                                     <a href="{{ $urlDetail }}" class="obr-link">{{ $namaPoli }}</a>
                                 @else
                                     {{ $namaPoli }}
@@ -200,6 +186,95 @@
             </table>
         </div>
 
+        {{-- JENDELA HASIL RADIOLOGI (hanya untuk dilihat) --}}
+        @foreach ($modalRadiologi as $i => $m)
+            @php
+                $adaFile   = !empty($m['file']);
+                $fileData  = $adaFile && str_starts_with($m['file'], 'data:');
+                $fileGbr   = $adaFile && preg_match('/^data:image\/|\.(jpe?g|png)$/i', $m['file']);
+                $filePdf   = $adaFile && preg_match('/^data:application\/pdf|\.pdf$/i', $m['file']);
+                $adaIsi    = !empty($m['pemeriksaan']) || $m['lainnya'] !== '' || $adaFile || trim($m['hasil']) !== '';
+            @endphp
+
+            <div class="obr-modal" id="radModal{{ $i }}" aria-hidden="true">
+                <div class="obr-modal-box" role="dialog" aria-modal="true" aria-label="Hasil Radiologi">
+                    <div class="obr-modal-head">
+                        <span>Hasil Radiologi &mdash; {{ $m['tanggal'] }}</span>
+                        <button type="button" class="obr-modal-x" data-tutup aria-label="Tutup">&times;</button>
+                    </div>
+
+                    <div class="obr-modal-body">
+                        @unless ($adaIsi)
+                            <div class="obr-rd-kosong">Hasil radiologi belum tersedia.</div>
+                        @endunless
+
+                        <div class="obr-rd-sub">Pemeriksaan Radiologi</div>
+                        <div class="obr-rd-grid">
+                            @foreach ($opsiRadiologi as $opt)
+                                <label class="obr-rd-item">
+                                    <input type="checkbox" disabled {{ in_array($opt, $m['pemeriksaan']) ? 'checked' : '' }}> {{ $opt }}
+                                </label>
+                            @endforeach
+                            <label class="obr-rd-item">
+                                <input type="checkbox" disabled {{ $m['lainnya'] !== '' ? 'checked' : '' }}> Lainnya
+                                <input type="text" value="{{ $m['lainnya'] }}" placeholder="-" readonly disabled>
+                            </label>
+                        </div>
+
+                        <div class="obr-rd-sub">Scan Hasil</div>
+                        <div class="obr-rd-upload">
+                            @if ($adaFile)
+                                @if ($fileGbr)
+                                    <img src="{{ $m['file'] }}" alt="Scan hasil radiologi" class="obr-rd-img">
+                                @elseif ($filePdf)
+                                    <embed src="{{ $m['file'] }}" type="application/pdf" class="obr-rd-pdf">
+                                @endif
+                                <a href="{{ $m['file'] }}" class="obr-link"
+                                   @if ($fileData) download="scan-radiologi-{{ $noRmAktif }}{{ $filePdf ? '.pdf' : '.png' }}" @else target="_blank" rel="noopener" @endif>
+                                    {{ $fileData ? 'Unduh scan hasil' : 'Buka scan hasil' }}
+                                </a>
+                            @else
+                                Belum ada scan hasil.
+                            @endif
+                        </div>
+
+                        <div class="obr-rd-sub">Hasil Pemeriksaan Radiologi</div>
+                        <textarea class="obr-rd-hasil" rows="5" readonly placeholder="Belum ada hasil pemeriksaan radiologi.">{{ $m['hasil'] }}</textarea>
+                    </div>
+                </div>
+            </div>
+        @endforeach
+
     </div>
+
+    <script>
+        (function () {
+            function buka(id) {
+                var m = document.getElementById('radModal' + id);
+                if (!m) return;
+                m.classList.add('tampil');
+                m.setAttribute('aria-hidden', 'false');
+                document.body.classList.add('obr-kunci');
+            }
+            function tutup() {
+                document.querySelectorAll('.obr-modal.tampil').forEach(function (m) {
+                    m.classList.remove('tampil');
+                    m.setAttribute('aria-hidden', 'true');
+                });
+                document.body.classList.remove('obr-kunci');
+            }
+
+            document.querySelectorAll('[data-rad]').forEach(function (a) {
+                a.addEventListener('click', function (e) { e.preventDefault(); buka(a.dataset.rad); });
+            });
+            document.querySelectorAll('[data-tutup]').forEach(function (b) {
+                b.addEventListener('click', tutup);
+            });
+            document.querySelectorAll('.obr-modal').forEach(function (m) {
+                m.addEventListener('mousedown', function (e) { if (e.target === m) tutup(); });
+            });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutup(); });
+        })();
+    </script>
 
 @endsection

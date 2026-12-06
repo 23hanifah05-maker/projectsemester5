@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\Audit;
 use App\Helpers\Mask;
+use App\Models\Assesmen;
 use App\Models\Pendaftaran;
 use App\Models\Poli;
 use Carbon\Carbon;
@@ -177,25 +178,56 @@ class RadiologiController extends Controller
     {
         $waktu = Carbon::parse($r->tgl_registrasi);
 
-        // Asal rujukan = kunjungan poli lain pada HARI YANG SAMA, sebelum pendaftaran radiologi ini.
-        // Tidak ada => pasien datang langsung dari Pendaftaran (Mandiri).
-        $asal = Pendaftaran::with('poli')
-            ->where('no_rm', $r->no_rm)
-            ->where('id_poli', '!=', $poliRadiologi->id_poli)
-            ->whereDate('tgl_registrasi', $waktu->toDateString())
-            ->where('tgl_registrasi', '<=', $r->tgl_registrasi)
-            ->orderByDesc('tgl_registrasi')
-            ->orderByDesc('id_pendaftaran')
-            ->first();
-
-        $namaAsal = $asal && $asal->poli ? 'Poli ' . $asal->poli->nama_poli : 'Mandiri';
-        $dokterPengirim = $asal->dpjp ?? '-';
-
         // Data dari tabel radiologi (permintaan + hasil)
         $data = DB::table('radiologi')
             ->where('id_pendaftaran (f)', $r->id_pendaftaran)
             ->orderByDesc('id_radiologi')
             ->first();
+
+        // Asal rujukan dicatat eksplisit saat rujukan dibuat (kolom id_pendaftaran_asal).
+        // Kosong => pasien datang MANDIRI: tidak ada isian otomatis, hasil hanya di menu Radiologi.
+        $asal = null;
+        if ($data && !empty($data->id_pendaftaran_asal)) {
+            $asal = Pendaftaran::with('poli')
+                ->where('id_pendaftaran', $data->id_pendaftaran_asal)
+                ->first();
+        }
+
+        $rujukan = $asal !== null;
+        $namaAsal = $rujukan && $asal->poli ? 'Poli ' . $asal->poli->nama_poli : 'Mandiri';
+
+        // Sebelum ada hasil: dokter = DPJP poli perujuk. Sesudahnya: yang tersimpan.
+        $sudahAdaInterpretasi = trim((string) ($data->hasil_pemeriksaan ?? '')) !== '';
+        $dpjpAsal = $rujukan ? trim((string) $asal->dpjp) : '';
+
+        $dokterPengirim = (!$sudahAdaInterpretasi && $dpjpAsal !== '')
+            ? $dpjpAsal
+            : (($data->dokter_pengirim ?? '') ?: ($dpjpAsal ?: '-'));
+
+        // Diagnosis & status alergi: pakai yang tersimpan; bila rujukan dan belum ada,
+        // ambil dari asesmen kunjungan poli yang merujuk (Dx utama / Riwayat alergi).
+        $diagnosis = !empty($data->diagnosis_masuk) ? $data->diagnosis_masuk : null;
+        $alergi = !empty($data->status_alergi) ? $data->status_alergi : null;
+
+        if ($rujukan && (!$diagnosis || !$alergi)) {
+            $asesmenAsal = Assesmen::where('id_pendaftaran', $asal->id_pendaftaran)->first();
+
+            if (!$diagnosis) {
+                $dx = trim((string) ($asesmenAsal->dx_utama ?? ''));
+                if ($dx === '' && $asesmenAsal) {
+                    $dx = DB::table('detail_diagnosis')
+                        ->join('kode_diagnosis', 'detail_diagnosis.id_kode10', '=', 'kode_diagnosis.id_icd10')
+                        ->where('detail_diagnosis.id_assesmen', $asesmenAsal->id_assesmen)
+                        ->get(['kode_diagnosis.icd_10', 'kode_diagnosis.diagnosa'])
+                        ->map(fn ($d) => $d->icd_10 . ' - ' . $d->diagnosa)
+                        ->implode('; ');
+                }
+                $diagnosis = $dx !== '' ? mb_substr($dx, 0, 255) : null;
+            }
+            if (!$alergi) {
+                $alergi = $this->statusAlergiDariTeks($asesmenAsal->riwayat_alergi ?? null);
+            }
+        }
 
         $ceklist = $this->pecah($data->jenis_periksa ?? '');
         $jenis = $this->pecah($data->jenis_pemeriksaan ?? '');
@@ -236,6 +268,10 @@ class RadiologiController extends Controller
             'dokter_pengirim' => $dokterPengirim,
             'ceklist' => $ceklist,
             'nomor_permintaan' => $nomor,
+            // Hanya terisi bila berasal dari rujukan poli (form terisi otomatis)
+            'rujukan' => $rujukan,
+            'diagnosis_masuk' => $rujukan ? $diagnosis : null,
+            'status_alergi' => $rujukan ? $alergi : null,
         ];
 
         $belumAdaHasil = $interpretasi === '' && empty($scan);
@@ -253,10 +289,10 @@ class RadiologiController extends Controller
             'nomor_permintaan' => $nomor,
             'tanggal' => $waktuMinta->toDateString(),
             'jam' => $waktuMinta->format('H:i'),
-            'dokter_pengirim' => $data->dokter_pengirim ?? $dokterPengirim,
+            'dokter_pengirim' => $dokterPengirim,
             'prioritas' => $data->prioritas ?? null,
-            'diagnosis_masuk' => $data->diagnosis_masuk ?? null,
-            'status_alergi' => $data->status_alergi ?? null,
+            'diagnosis_masuk' => $diagnosis,
+            'status_alergi' => $alergi,
             'ceklist' => $ceklist,
             'jenis' => $jenis,
             'scan' => $scan,
@@ -264,6 +300,21 @@ class RadiologiController extends Controller
         ];
 
         return $baris;
+    }
+
+    /**
+     * Riwayat alergi (teks bebas dari asesmen) => 'Ya' / 'Tidak'.
+     * Kosong => null (tidak diasumsikan; petugas memilih sendiri).
+     */
+    private function statusAlergiDariTeks($teks): ?string
+    {
+        $teks = trim((string) $teks);
+
+        if ($teks === '') {
+            return null;
+        }
+
+        return preg_match('/^(tidak|tdk|tanpa|nihil|none|-)/i', $teks) ? 'Tidak' : 'Ya';
     }
 
     private function pecah($teks): array
@@ -288,7 +339,7 @@ class RadiologiController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'id_pendaftaran'   => ['required', 'integer', 'exists:pendaftaran,id_pendaftaran'],
+            'id_pendaftaran'   => ['nullable', 'integer', 'exists:pendaftaran,id_pendaftaran'],
             'no_rm'            => ['required', 'string', 'max:50'],
             'ceklist'          => ['required', 'array', 'min:1'],
             'ceklist.*'        => ['string', 'max:100'],
@@ -310,10 +361,27 @@ class RadiologiController extends Controller
 
         $poliRadiologi = Poli::where('slug', 'radiologi')->firstOrFail();
 
-        $pendaftaran = Pendaftaran::where('id_pendaftaran', $data['id_pendaftaran'])
-            ->where('no_rm', $data['no_rm'])
-            ->where('id_poli', $poliRadiologi->id_poli)
-            ->first();
+        // Bila halaman tidak mengirim id kunjungan, pakai kunjungan radiologi pasien ini
+        // yang HARI INI dan belum selesai (pasien mandiri maupun rujukan).
+        $idPendaftaran = $data['id_pendaftaran'] ?? null;
+
+        if (!$idPendaftaran) {
+            $idPendaftaran = Pendaftaran::where('no_rm', $data['no_rm'])
+                ->where('id_poli', $poliRadiologi->id_poli)
+                ->whereDate('tgl_registrasi', today())
+                ->where(function ($q) {
+                    $q->whereNull('status_periksa')->orWhere('status_periksa', '!=', 'selesai');
+                })
+                ->orderByDesc('id_pendaftaran')
+                ->value('id_pendaftaran');
+        }
+
+        $pendaftaran = $idPendaftaran
+            ? Pendaftaran::where('id_pendaftaran', $idPendaftaran)
+                ->where('no_rm', $data['no_rm'])
+                ->where('id_poli', $poliRadiologi->id_poli)
+                ->first()
+            : null;
 
         if (!$pendaftaran) {
             return response()->json([

@@ -591,9 +591,11 @@
     };
 
     // ---------- Isi otomatis dari rujukan (dipanggil index setelah rfReset) ----------
-    // Ceklist, dokter pengirim, dan nomor permintaan diambil dari data rujukan.
+    // HANYA untuk pasien yang berasal dari rujukan poli: ceklist, dokter pengirim,
+    // nomor permintaan, diagnosis masuk, dan status alergi terisi sendiri.
+    // Pasien MANDIRI: form dibiarkan kosong (diisi petugas).
     window.rfIsi = function (r) {
-        if (!r) return;
+        if (!r || !r.rujukan) return;
 
         const pilihan = Array.from(step1.querySelectorAll('input[name="ceklist"]'));
         const lainnya = [];
@@ -609,8 +611,14 @@
             lainnyaTeks.value = lainnya.join(', ');
         }
 
-        if (r.dokter_pengirim && r.dokter_pengirim !== '-') $('rfDokter').value = r.dokter_pengirim;
         if (r.nomor_permintaan) $('rfNomor').value = r.nomor_permintaan;
+        if (r.dokter_pengirim && r.dokter_pengirim !== '-') $('rfDokter').value = r.dokter_pengirim;
+        if (r.diagnosis_masuk) $('rfDiagnosis').value = r.diagnosis_masuk;
+
+        if (r.status_alergi) {
+            const cb = step1.querySelector('input[name="rfAlergi"][value="' + r.status_alergi + '"]');
+            if (cb) cb.checked = true;
+        }
     };
 
     // ---------- Simpan ----------

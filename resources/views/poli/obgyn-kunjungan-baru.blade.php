@@ -1043,8 +1043,8 @@
     {{-- TAB ASSESSMENT --}}
     <div id="tab-assessment" class="ob-tab-content active">
 
-        <div class="ob-vitals-box">
-            <div class="ob-vitals-grid">
+        <div class="ob-vitals-box" style="display:flex; align-items:center; gap:24px;">
+            <div class="ob-vitals-grid" style="flex:1; min-width:0;">
                 @foreach ($vitalFields as [$label, $name, $unit, $placeholder])
                     <div class="ob-vital-row">
                         <label>{{ $label }}</label>
@@ -1091,6 +1091,13 @@
                 @endforeach
 
             </div>
+
+            @if ($bolehSubjOb)
+                <div style="flex:0 0 auto; padding-right:8px;">
+                    <input type="checkbox" id="chkVital" title="Centang untuk memasukkan TTV ke Objective"
+                           style="width:18px; height:18px; margin:0; accent-color:#b81d24; cursor:pointer;">
+                </div>
+            @endif
         </div>
 
         <hr class="ob-divider">
@@ -1309,24 +1316,20 @@
 
             <div class="ob-upload-box">
                 @if ($radFile)
-                    @if (preg_match('/\.(jpe?g|png)$/i', $radFile))
-                        <a href="{{ $radFile }}" target="_blank" rel="noopener">
-                            <img
-                                src="{{ $radFile }}"
-                                alt="Scan hasil radiologi"
-                                class="ob-scan-img"
-                            >
-                        </a>
+                    @php
+                        $radDataUrl = str_starts_with($radFile, 'data:');
+                        $radGambar  = preg_match('/^data:image\/|\.(jpe?g|png)$/i', $radFile);
+                        $radPdf     = preg_match('/^data:application\/pdf|\.pdf$/i', $radFile);
+                    @endphp
+                    @if ($radGambar)
+                        <img src="{{ $radFile }}" alt="Scan hasil radiologi" class="ob-scan-img">
+                    @elseif ($radPdf)
+                        <embed src="{{ $radFile }}" type="application/pdf" style="width:100%;height:420px;margin-bottom:10px">
                     @endif
 
-                    <a
-                        href="{{ $radFile }}"
-                        target="_blank"
-                        rel="noopener"
-                        class="ob-scan-link"
-                    >
-                        <i class="fa-solid fa-up-right-from-square"></i>
-                        Buka scan hasil
+                    <a href="{{ $radFile }}" class="ob-scan-link"
+                       @if ($radDataUrl) download="scan-radiologi{{ $radPdf ? '.pdf' : '.png' }}" @else target="_blank" rel="noopener" @endif>
+                        <i class="fa-solid fa-download"></i> {{ $radDataUrl ? 'Unduh scan hasil' : 'Buka scan hasil' }}
                     </a>
                 @else
                     Belum ada scan hasil.
@@ -2475,10 +2478,18 @@
 
         let teksDx = daftarDx.join('; ');
 
-        // 3) jika belum ada, pakai isi kolom A (Assessment) di SOAP
+        // 3) jika belum ada, pakai isian Dx Utama (lalu Dx Sekunder) di kolom A, tanpa labelnya
         if (!teksDx) {
-            const asesmen = document.querySelector('[name="assessment"]');
-            teksDx = asesmen ? asesmen.value.trim() : '';
+            const isi = id => (document.getElementById(id)?.value ?? '').trim();
+            teksDx = isi('sf-assessment-0') || isi('sf-assessment-1');
+        }
+
+        // Data lama yang hanya tersimpan gabungan: buang label "Dx Utama:" / "Dx Sekunder:"
+        if (!teksDx) {
+            teksDx = (document.querySelector('[name="assessment"]')?.value ?? '')
+                .replace(/Dx\s*(Utama|Sekunder)\s*:\s*/gi, '')
+                .trim()
+                .replace(/\n+/g, '; ');
         }
 
         rjDx.value = teksDx;
@@ -3239,54 +3250,76 @@
     // Data TTV ditarik ke kolom "Pemeriksaan Tanda Vital" (kolom O pertama).
     // Centang berubah (class "aktif") hanya setelah di-klik.
     // ===========================================================
-    function isiObjektifDariVital() {
+    function bangunTeksVital() {
         const bagian = [];
 
-        document.querySelectorAll(
-            '.ob-vitals-grid .ob-vital-row'
-        ).forEach(function (row) {
+        document.querySelectorAll('.ob-vitals-grid .ob-vital-row').forEach(function (row) {
             const labelEl = row.querySelector('label');
             const inputEl = row.querySelector('input');
-
             if (!labelEl || !inputEl) return;
 
-            const label = labelEl.textContent.trim();
             let nilai = inputEl.value.trim();
+            if (nilai === '') return;
 
-            if (inputEl.type === 'date' && nilai !== '') {
+            if (inputEl.type === 'date') {
                 const [tahun, bulan, hari] = nilai.split('-');
                 nilai = `${hari}-${bulan}-${tahun}`;
             }
 
-            const unitEl = row.querySelector('.ob-vital-unit');
-            const unit = unitEl ? unitEl.textContent.trim() : '';
-
-            if (nilai !== '') {
-                bagian.push(
-                    label + ': ' + nilai + (unit ? ' ' + unit : '')
-                );
-            }
+            const unit = row.querySelector('.ob-vital-unit')?.textContent.trim() ?? '';
+            bagian.push(labelEl.textContent.trim() + ': ' + nilai + (unit ? ' ' + unit : ''));
         });
 
-        if (bagian.length === 0) {
+        return bagian.join(', ');
+    }
+
+    function isiObjektifTtv(teks) {
+        const kolom = document.getElementById('sf-objective-0');
+        if (!kolom) return;
+
+        kolom.value = teks;
+        gabungSoap(kolom.closest('.ob-soap-group'));
+        kolom.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    // Dicentang: TTV masuk ke O. Centang dilepas: kolomnya dikosongkan.
+    document.getElementById('chkVital')?.addEventListener('change', function () {
+        if (!this.checked) {
+            isiObjektifTtv('');
+            return;
+        }
+
+        const teks = bangunTeksVital();
+
+        if (teks === '') {
+            this.checked = false;
             alert('Isi minimal satu tanda vital terlebih dahulu.');
             return;
         }
 
-        const teks = bagian.join(', ');
-        const kolomTtv = document.getElementById('sf-objective-0');
+        isiObjektifTtv(teks);
+    });
 
-        if (!kolomTtv) return;
+    // TTV yang sudah tersimpan langsung tampil di O saat halaman dibuka.
+    // Dijalankan setelah semua skrip siap, sehingga tidak mengganggu pengisian data tersimpan.
+    window.addEventListener('load', function () {
+        const cek = document.getElementById('chkVital');
+        const kolom = document.getElementById('sf-objective-0');
+        const teks = bangunTeksVital();
 
-        kolomTtv.value = teks;
-        gabungSoap(kolomTtv.closest('.ob-soap-group'));
+        if (!cek || !kolom || !teks) return;
 
-        // Centang aktif HANYA setelah di-klik
-        const tombolCentang = document.getElementById('btnCentangVital');
-        if (tombolCentang) tombolCentang.classList.add('aktif');
+        if (kolom.value.trim() === '' || kolom.value.trim() === teks) {
+            kolom.value = teks;
+            cek.checked = true;
+        }
+    });
 
-        kolomTtv.focus();
-    }
+    // Selama masih dicentang, perubahan TTV ikut memperbarui O
+    document.addEventListener('input', function (e) {
+        if (!e.target.closest('.ob-vitals-grid')) return;
+        if (document.getElementById('chkVital')?.checked) isiObjektifTtv(bangunTeksVital());
+    });
 
     // ===========================================================
     // PENCARIAN ICD DARI DATABASE

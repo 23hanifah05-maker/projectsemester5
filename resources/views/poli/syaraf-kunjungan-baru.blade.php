@@ -1445,13 +1445,19 @@
             <div class="rd-sub">Scan Hasil</div>
             <div class="rd-upload">
                 @if ($radFile)
-                    @if (preg_match('/\.(jpe?g|png)$/i', $radFile))
-                        <a href="{{ $radFile }}" target="_blank" rel="noopener">
-                            <img src="{{ $radFile }}" alt="Scan hasil radiologi" class="rd-scan-img">
-                        </a>
+                    @php
+                        $radDataUrl = str_starts_with($radFile, 'data:');
+                        $radGambar  = preg_match('/^data:image\/|\.(jpe?g|png)$/i', $radFile);
+                        $radPdf     = preg_match('/^data:application\/pdf|\.pdf$/i', $radFile);
+                    @endphp
+                    @if ($radGambar)
+                        <img src="{{ $radFile }}" alt="Scan hasil radiologi" class="rd-scan-img">
+                    @elseif ($radPdf)
+                        <embed src="{{ $radFile }}" type="application/pdf" style="width:100%;height:420px;margin-bottom:10px;border-radius:6px">
                     @endif
-                    <a href="{{ $radFile }}" target="_blank" rel="noopener" class="rd-scan-link">
-                        <i class="fa-solid fa-up-right-from-square"></i> Buka scan hasil
+                    <a href="{{ $radFile }}" class="rd-scan-link"
+                       @if ($radDataUrl) download="scan-radiologi-{{ $pasien->no_rm ?? '' }}{{ $radPdf ? '.pdf' : '.png' }}" @else target="_blank" rel="noopener" @endif>
+                        <i class="fa-solid fa-download"></i> {{ $radDataUrl ? 'Unduh scan hasil' : 'Buka scan hasil' }}
                     </a>
                 @else
                     Belum ada scan hasil.
@@ -2707,10 +2713,16 @@
                         String(d.getDate()).padStart(2, '0');
         }
 
-        // Diagnosa rujukan otomatis dari diagnosa penyakit di form Assessment
-        document.getElementById('rjDiagnosa').value = diagnosaTerpilih.penyakit
+        // Diagnosa rujukan otomatis:
+        // 1) kode ICD penyakit yang sudah dipilih (bila sudah dikode PMIK), atau
+        // 2) isian Dx Utama di SOAP bagian A (Assessment) bila ICD belum dikode
+        let teksDx = diagnosaTerpilih.penyakit
             .map(item => kodeDenganSimbol(item) + ' — ' + item.nama)
             .join('; ');
+
+        if (!teksDx) teksDx = teksDxUtamaSOAP();
+
+        document.getElementById('rjDiagnosa').value = teksDx;
 
         document.body.classList.add('mode-rujukan');
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2752,7 +2764,7 @@
 
         if (!NO_RM_PASIEN) return alert('Data pasien tidak ditemukan.');
         if (!tujuan) return alert('Pilih poli tujuan rujukan terlebih dahulu.');
-        if (!diagnosa) return alert('Isi diagnosis pasien terlebih dahulu.');
+        if (!diagnosa) return alert('Isi diagnosis pasien terlebih dahulu (Kode ICD penyakit atau Dx Utama di SOAP).');
         if (!alasan) return alert('Isi alasan rujuk terlebih dahulu.');
         if (!tanggal) return alert('Isi tanggal rujukan terlebih dahulu.');
         if (!csrfToken) return alert('Token keamanan tidak ditemukan. Muat ulang halaman.');
@@ -4463,4 +4475,4 @@
         }
     })();
 </script>
-@endsection
+@endsection 
