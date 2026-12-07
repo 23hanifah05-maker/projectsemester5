@@ -12,7 +12,7 @@ return new class extends Migration
         // Salin data dari kolom lama ke kolom yang benar.
         DB::statement("
             UPDATE radiologi
-            SET id_pendaftaran = `id_pendaftaran (f)`
+            SET id_pendaftaran = `id_pendaftaran`
             WHERE id_pendaftaran IS NULL
             OR id_pendaftaran = 0
         ");
@@ -31,7 +31,7 @@ return new class extends Migration
 
         DB::statement("
             UPDATE radiologi
-            SET `id_pendaftaran (f)` = id_pendaftaran
+            SET `id_pendaftaran` = id_pendaftaran
         ");
     }
 };

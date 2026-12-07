@@ -1044,6 +1044,12 @@
         $bolehSimpan       = in_array($role, ['admin', 'dokter', 'perawat', 'pmik']);
         $bolehSimpanResume = in_array($role, ['admin', 'dokter', 'pmik']);
 
+                // Mode lihat: dokter membuka poli lain
+        if (!empty($hanyaLihat)) {
+            $bolehTtv = $bolehSubjOb = $bolehAssPlan = $bolehDiagnosa = false;
+            $bolehRujuk = $bolehConsent = $bolehResume = $bolehSimpan = $bolehSimpanResume = false;
+        }
+
         // DIUBAH: dokter yang membuka poli bukan miliknya = hanya lihat (semua hak edit dimatikan).
         // $hanyaLihat dikirim oleh middleware BatasiPoliDokter.
         $hanyaLihat = $hanyaLihat ?? false;

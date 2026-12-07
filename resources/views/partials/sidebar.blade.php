@@ -10,10 +10,8 @@
     .sidebar {
         width: var(--sidebar-width);
         height: 100vh;
-        background: linear-gradient(
-            var(--overlay-color),
-            var(--overlay-color)
-        ), url("{{ asset('images/background-login.jpeg') }}");
+        background: linear-gradient(var(--overlay-color), var(--overlay-color)),
+            url("{{ asset('images/background-login.jpeg') }}");
         background-size: cover;
         background-position: center;
         background-repeat: no-repeat;
@@ -30,14 +28,9 @@
         overflow-x: hidden;
     }
 
-    .sidebar.hide {
-        transform: translateX(-100%);
-    }
+    .sidebar.hide { transform: translateX(-100%); }
 
-    .sidebar::-webkit-scrollbar {
-        width: 4px;
-    }
-
+    .sidebar::-webkit-scrollbar { width: 4px; }
     .sidebar::-webkit-scrollbar-thumb {
         background: rgba(255, 255, 255, 0.3);
         border-radius: 4px;
@@ -80,9 +73,7 @@
         margin: 0;
     }
 
-    .sidebar-menu li {
-        margin-bottom: 6px;
-    }
+    .sidebar-menu li { margin-bottom: 6px; }
 
     .sidebar-menu li a {
         color: white;
@@ -96,10 +87,7 @@
         transition: all 0.2s;
     }
 
-    .sidebar-menu li a i.icon-main {
-        width: 22px;
-        font-size: 16px;
-    }
+    .sidebar-menu li a i.icon-main { width: 22px; font-size: 16px; }
 
     .sidebar-menu li a:hover,
     .sidebar-menu li a.active {
@@ -108,23 +96,11 @@
         box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
     }
 
-    .sidebar-menu li a.active i.icon-main {
-        color: #a31515;
-    }
+    .sidebar-menu li a.active i.icon-main { color: #a31515; }
 
-    .has-dropdown > a {
-        justify-content: space-between;
-    }
-
-    .has-dropdown > a .left-content {
-        display: flex;
-        align-items: center;
-    }
-
-    .dropdown-icon {
-        font-size: 11px !important;
-        transition: transform 0.3s;
-    }
+    .has-dropdown > a { justify-content: space-between; }
+    .has-dropdown > a .left-content { display: flex; align-items: center; }
+    .dropdown-icon { font-size: 11px !important; transition: transform 0.3s; }
 
     .sidebar-menu li a.expanded {
         background-color: white;
@@ -134,13 +110,9 @@
     }
 
     .sidebar-menu li a.expanded i.icon-main,
-    .sidebar-menu li a.expanded .dropdown-icon {
-        color: #a31515;
-    }
+    .sidebar-menu li a.expanded .dropdown-icon { color: #a31515; }
 
-    .sidebar-menu li a.expanded .dropdown-icon {
-        transform: rotate(180deg);
-    }
+    .sidebar-menu li a.expanded .dropdown-icon { transform: rotate(180deg); }
 
     .submenu {
         list-style: none;
@@ -153,14 +125,8 @@
         margin: 0;
     }
 
-    .submenu.show {
-        display: block;
-    }
-
-    .submenu li {
-        margin-bottom: 0;
-        border-bottom: 1px solid rgba(255,255,255,0.1);
-    }
+    .submenu.show { display: block; }
+    .submenu li { margin-bottom: 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
 
     .submenu li a {
         padding: 8px 12px 8px 35px;
@@ -174,15 +140,9 @@
         gap: 10px;
     }
 
-    .submenu li a i {
-        width: 16px;
-        text-align: center;
-    }
+    .submenu li a i { width: 16px; text-align: center; }
 
-    .submenu li a:hover {
-        background: rgba(255, 255, 255, 0.2) !important;
-        color: white !important;
-    }
+    .submenu li a:hover { background: rgba(255, 255, 255, 0.2) !important; color: white !important; }
 
     .sidebar-menu .submenu li a.active {
         background: rgba(255, 255, 255, 0.3) !important;
@@ -213,14 +173,9 @@
         font-weight: 600;
     }
 
-    .sidebar-footer a:hover {
-        opacity: 0.8;
-    }
+    .sidebar-footer a:hover { opacity: 0.8; }
 
-    /* =====================================================
-       POPUP KONFIRMASI LOGOUT
-    ===================================================== */
-
+    /* POPUP KONFIRMASI LOGOUT */
     #logoutPopup {
         display: none;
         position: fixed;
@@ -240,18 +195,8 @@
         border-top: 5px solid #d12027;
     }
 
-    #logoutPopup h3 {
-        margin: 5px 0 10px;
-        color: #d12027;
-        font-size: 20px;
-        font-weight: 700;
-    }
-
-    #logoutPopup p {
-        margin: 0 0 22px;
-        color: #555;
-        font-size: 14px;
-    }
+    #logoutPopup h3 { margin: 5px 0 10px; color: #d12027; font-size: 20px; font-weight: 700; }
+    #logoutPopup p { margin: 0 0 22px; color: #555; font-size: 14px; }
 
     #logoutPopup button {
         border: none;
@@ -264,57 +209,26 @@
         margin: 0 5px;
     }
 
-    #logoutPopup .btn-batal {
-        background: #eeeeee;
-        color: #555;
-    }
-
-    #logoutPopup .btn-batal:hover {
-        background: #dddddd;
-    }
-
-    #logoutPopup .btn-keluar {
-        background: #d12027;
-        color: #ffffff;
-    }
-
-    #logoutPopup .btn-keluar:hover {
-        background: #b51b21;
-    }
+    #logoutPopup .btn-batal { background: #eeeeee; color: #555; }
+    #logoutPopup .btn-batal:hover { background: #dddddd; }
+    #logoutPopup .btn-keluar { background: #d12027; color: #ffffff; }
+    #logoutPopup .btn-keluar:hover { background: #b51b21; }
 </style>
 
-
-<!-- =====================================================
-     STRUKTUR SIDEBAR
-===================================================== -->
-
 @php
-    // Data user yang sedang login
-    $user = auth()->user();
-    $role = $user->role;
-    $idPoli = (int) ($user->id_poli ?? 0);
+    $role = auth()->user()->role;
 
-    // Admin, perawat, dan PMIK dapat melihat semua poli
-    $bolehLihatSemuaPoli = in_array($role, [
-        'admin',
-        'perawat',
-        'pmik'
-    ]);
+    $isSyaraf  = request()->is('poli/syaraf*') || request()->is('poli/saraf*');
+    $isObgyn   = request()->is('poli/obgyn*');
+    $isJantung = request()->is('poli/jantung*');
+    $isJiwa    = request()->is('poli/jiwa*');
+    $poliOpen  = $isSyaraf || $isObgyn || $isJantung || $isJiwa;
 
-    // Dokter hanya melihat menu poli miliknya
-    $tampilkanMenuPoli = $bolehLihatSemuaPoli
-        || ($role === 'dokter' && in_array($idPoli, [1, 2, 3, 4]));
-
-    // Radiologi untuk admin, role radiologi, dan dokter poli Radiologi
-    $tampilkanRadiologi = in_array($role, ['admin', 'radiologi'])
-        || ($role === 'dokter' && $idPoli === 5);
+    $pengaturanOpen = request()->is('pengaturan*');
 @endphp
 
-
 <div class="sidebar" id="mySidebar">
-
     <div>
-
         <div class="sidebar-header">
             <img src="{{ asset('images/logo.png') }}" alt="Logo">
             <h3>KLINIK UTAMA<br>MERAH PUTIH</h3>
@@ -326,386 +240,164 @@
 
             {{-- Dashboard: semua role --}}
             <li>
-                <a href="{{ route('dashboard') }}"
-                   class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
-
-                    <div class="left-content">
-                        <i class="fa-solid fa-house icon-main"></i>
-                        Dashboard
-                    </div>
-
+                <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                    <div class="left-content"><i class="fa-solid fa-house icon-main"></i> Dashboard</div>
                 </a>
             </li>
 
-
-            {{-- Pendaftaran: admin dan PMIK --}}
+            {{-- Pendaftaran: admin, pmik --}}
             @if(in_array($role, ['admin', 'pmik']))
-
             <li>
-                <a href="{{ route('pendaftaran.index') }}"
-                   class="{{ request()->routeIs('pendaftaran*') ? 'active' : '' }}">
-
-                    <div class="left-content">
-                        <i class="fa-solid fa-address-book icon-main"></i>
-                        Pendaftaran
-                    </div>
-
+                <a href="{{ route('pendaftaran.index') }}" class="{{ request()->routeIs('pendaftaran*') ? 'active' : '' }}">
+                    <div class="left-content"><i class="fa-solid fa-address-book icon-main"></i> Pendaftaran</div>
                 </a>
             </li>
-
             @endif
 
-
-            {{-- =================================================
-                 MENU POLI
-                 Admin, perawat, PMIK: semua poli
-                 Dokter: hanya poli miliknya
-            ================================================== --}}
-
-            @if($tampilkanMenuPoli)
-
-            @php
-                $isSyaraf = request()->routeIs('poli.syaraf*')
-                    || request()->is('*syaraf*');
-
-                $isObgyn = request()->routeIs('poli.obgyn*')
-                    || request()->is('*obgyn*');
-
-                $isJantung = request()->routeIs('poli.jantung*')
-                    || request()->is('*jantung*');
-
-                $isJiwa = request()->routeIs('poli.jiwa*')
-                    || request()->is('*jiwa*');
-
-                $poliOpen = $isSyaraf
-                    || $isObgyn
-                    || $isJantung
-                    || $isJiwa
-                    || request()->routeIs('poli.*');
-            @endphp
-
+            {{-- Poli: SEMUA poli selalu tampil untuk admin, dokter, perawat, pmik --}}
+            @if(in_array($role, ['admin', 'dokter', 'perawat', 'pmik']))
             <li class="has-dropdown">
-
-                <a href="#"
-                   id="btnPoli"
-                   class="{{ $poliOpen ? 'expanded' : '' }}">
-
+                <a href="#" id="btnPoli" class="{{ $poliOpen ? 'expanded' : '' }}">
                     <div class="left-content">
-                        <i class="fa-solid fa-stethoscope icon-main"></i>
-                        Poli
+                        <i class="fa-solid fa-stethoscope icon-main"></i> Poli
                     </div>
-
                     <i class="fa-solid fa-chevron-down dropdown-icon"></i>
-
                 </a>
 
-                <ul class="submenu {{ $poliOpen ? 'show' : '' }}"
-                    id="menuPoli">
-
-                    {{-- Poli Saraf --}}
-                    @if($bolehLihatSemuaPoli || $idPoli === 1)
-
+                <ul class="submenu {{ $poliOpen ? 'show' : '' }}" id="menuPoli">
                     <li>
-                        <a href="{{ route('poli.syaraf') }}"
-                           class="{{ $isSyaraf ? 'active' : '' }}">
-
-                            <i class="fa-solid fa-brain"></i>
-                            Poli Syaraf
-
+                        <a href="{{ route('poli.syaraf') }}" class="{{ $isSyaraf ? 'active' : '' }}">
+                            <i class="fa-solid fa-brain"></i> Poli Syaraf
                         </a>
                     </li>
 
-                    @endif
-
-
-                    {{-- Poli Obgyn --}}
-                    @if($bolehLihatSemuaPoli || $idPoli === 2)
-
                     <li>
-                        <a href="{{ route('poli.obgyn') }}"
-                           class="{{ $isObgyn ? 'active' : '' }}">
-
-                            <i class="fa-solid fa-person-dress"></i>
-                            Poli Obgyn
-
+                        <a href="{{ route('poli.obgyn') }}" class="{{ $isObgyn ? 'active' : '' }}">
+                            <i class="fa-solid fa-person-dress"></i> Poli Obgyn
                         </a>
                     </li>
 
-                    @endif
-
-
-                    {{-- Poli Jantung --}}
-                    @if($bolehLihatSemuaPoli || $idPoli === 3)
-
                     <li>
-                        <a href="{{ route('poli.jantung') }}"
-                           class="{{ $isJantung ? 'active' : '' }}">
-
-                            <i class="fa-solid fa-heart-pulse"></i>
-                            Poli Jantung
-
+                        <a href="{{ route('poli.jantung') }}" class="{{ $isJantung ? 'active' : '' }}">
+                            <i class="fa-solid fa-heart-pulse"></i> Poli Jantung
                         </a>
                     </li>
 
-                    @endif
-
-
-                    {{-- Poli Jiwa --}}
-                    @if($bolehLihatSemuaPoli || $idPoli === 4)
-
                     <li>
-                        <a href="{{ route('poli.jiwa') }}"
-                           class="{{ $isJiwa ? 'active' : '' }}">
-
-                            <i class="fa-solid fa-head-side-virus"></i>
-                            Poli Jiwa
-
+                        <a href="{{ route('poli.jiwa') }}" class="{{ $isJiwa ? 'active' : '' }}">
+                            <i class="fa-solid fa-head-side-virus"></i> Poli Jiwa
                         </a>
                     </li>
-
-                    @endif
-
                 </ul>
-
             </li>
-
             @endif
 
-
-            {{-- =================================================
-                 MENU RADIOLOGI
-                 Admin, role radiologi, dokter id_poli 5
-            ================================================== --}}
-
-            @if($tampilkanRadiologi)
-
+            {{-- Radiologi: admin, radiologi --}}
+            @if(in_array($role, ['admin', 'radiologi']))
             <li>
-                <a href="{{ route('radiologi.index') }}"
-                   class="{{ request()->routeIs('radiologi*') ? 'active' : '' }}">
-
+                <a href="{{ route('radiologi.index') }}" class="{{ request()->routeIs('radiologi*') ? 'active' : '' }}">
                     <div class="left-content">
-                        <i class="fa-solid fa-radiation icon-main"></i>
-                        Radiologi
+                        <i class="fa-solid fa-radiation icon-main"></i> Radiologi
                     </div>
-
                 </a>
             </li>
-
             @endif
-
 
             {{-- Audit Trail: admin saja --}}
             @if($role === 'admin')
-
             <li>
-                <a href="{{ route('audit-trail.index') }}"
-                   class="{{ request()->routeIs('audit-trail*') ? 'active' : '' }}">
-
+                <a href="{{ route('audit-trail.index') }}" class="{{ request()->routeIs('audit-trail*') ? 'active' : '' }}">
                     <div class="left-content">
-                        <i class="fa-solid fa-clock-rotate-left icon-main"></i>
-                        Audit Trail
+                        <i class="fa-solid fa-clock-rotate-left icon-main"></i> Audit Trail
                     </div>
-
                 </a>
             </li>
-
             @endif
 
-
-            {{-- =================================================
-                 PENGATURAN: ADMIN DAN PMIK
-            ================================================== --}}
-
+            {{-- Pengaturan: admin, pmik --}}
             @if(in_array($role, ['admin', 'pmik']))
+            <li class="has-dropdown">
+                <a href="#" id="btnPengaturan" class="{{ $pengaturanOpen ? 'expanded' : '' }}">
+                    <div class="left-content">
+                        <i class="fa-solid fa-gear icon-main"></i> Pengaturan
+                    </div>
+                    <i class="fa-solid fa-chevron-down dropdown-icon"></i>
+                </a>
 
-                @php
-                    $pengaturanOpen = request()->is('pengaturan/*');
-                @endphp
-
-                <li class="has-dropdown">
-
-                    <a href="#"
-                       id="btnPengaturan"
-                       class="{{ $pengaturanOpen ? 'expanded' : '' }}">
-
-                        <div class="left-content">
-                            <i class="fa-solid fa-gear icon-main"></i>
-                            Pengaturan
-                        </div>
-
-                        <i class="fa-solid fa-chevron-down dropdown-icon"></i>
-
-                    </a>
-
-                    <ul class="submenu {{ $pengaturanOpen ? 'show' : '' }}"
-                        id="menuPengaturan">
-
-                        <li>
-                            <a href="{{ url('/pengaturan/integrasi-satusehat') }}"
-                               class="{{ request()->is('pengaturan/integrasi-satusehat*') ? 'active' : '' }}">
-
-                                <i class="fa-solid fa-plug"></i>
-                                Integrasi SATUSEHAT
-
-                            </a>
-                        </li>
-
-                    </ul>
-
-                </li>
-
+                <ul class="submenu {{ $pengaturanOpen ? 'show' : '' }}" id="menuPengaturan">
+                    <li>
+                        <a href="{{ route('pengaturan.integrasi-satusehat.index') }}"
+                           class="{{ request()->is('pengaturan/integrasi-satusehat*') ? 'active' : '' }}">
+                            <i class="fa-solid fa-link"></i> Integrasi SatuSehat
+                        </a>
+                    </li>
+                </ul>
+            </li>
             @endif
 
         </ul>
-
     </div>
 
-
-    {{-- =====================================================
-         KELUAR: SEMUA ROLE
-    ====================================================== --}}
-
+    {{-- Keluar: semua role --}}
     <div class="sidebar-footer">
-
         <hr>
 
-        <form id="logoutForm"
-              method="POST"
-              action="{{ route('logout') }}">
-
+        <form id="logoutForm" method="POST" action="{{ route('logout') }}">
             @csrf
 
             <button
                 type="button"
                 onclick="showLogoutPopup()"
-                style="background:none; border:none; padding:0; cursor:pointer; width:100%;">
-
+                style="background:none; border:none; padding:0; cursor:pointer; width:100%;"
+            >
                 <a href="#" onclick="event.preventDefault();">
-                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                    Keluar
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Keluar
                 </a>
-
             </button>
-
         </form>
-
     </div>
-
 </div>
 
-
-<!-- =====================================================
-     POPUP LOGOUT
-===================================================== -->
-
+<!-- POPUP LOGOUT (di luar sidebar agar muncul di atas halaman) -->
 <div id="logoutPopup">
-
     <div class="logout-popup-box">
-
         <h3>Konfirmasi Keluar</h3>
+        <p>Apakah Anda yakin ingin keluar dari sistem?</p>
 
-        <p>
-            Apakah Anda yakin ingin keluar dari sistem?
-        </p>
-
-        <button
-            type="button"
-            class="btn-batal"
-            onclick="closeLogoutPopup()">
-
-            Batal
-
-        </button>
-
-        <button
-            type="button"
-            class="btn-keluar"
-            onclick="confirmLogout()">
-
-            Keluar
-
-        </button>
-
+        <button type="button" class="btn-batal" onclick="closeLogoutPopup()">Batal</button>
+        <button type="button" class="btn-keluar" onclick="confirmLogout()">Keluar</button>
     </div>
-
 </div>
-
-
-<!-- =====================================================
-     JAVASCRIPT SIDEBAR
-===================================================== -->
 
 <script>
+    // Dropdown menu (Poli & Pengaturan). Dicek dulu supaya tidak error di role lain.
+    [['btnPoli', 'menuPoli'], ['btnPengaturan', 'menuPengaturan']].forEach(function (p) {
+        const tombol = document.getElementById(p[0]);
+        const menu = document.getElementById(p[1]);
+        if (!tombol || !menu) return;
 
-    // Dropdown Poli
-    const btnPoli = document.getElementById('btnPoli');
-
-    if (btnPoli) {
-
-        btnPoli.addEventListener('click', function(e) {
-
+        tombol.addEventListener('click', function (e) {
             e.preventDefault();
-
-            document.getElementById('menuPoli')
-                .classList.toggle('show');
-
+            menu.classList.toggle('show');
             this.classList.toggle('expanded');
-
         });
+    });
 
-    }
-
-
-    // Dropdown Pengaturan
-    const btnPengaturan = document.getElementById('btnPengaturan');
-
-    if (btnPengaturan) {
-
-        btnPengaturan.addEventListener('click', function(e) {
-
-            e.preventDefault();
-
-            document.getElementById('menuPengaturan')
-                .classList.toggle('show');
-
-            this.classList.toggle('expanded');
-
-        });
-
-    }
-
-
-    // Toggle Sidebar
     function toggleSidebar() {
-
         const sidebar = document.getElementById('mySidebar');
-
         sidebar.classList.toggle('hide');
-
         document.body.classList.toggle('sidebar-collapsed');
-
     }
 
-
-    // Popup Logout
     function showLogoutPopup() {
-
         document.getElementById('logoutPopup').style.display = 'block';
-
     }
-
 
     function closeLogoutPopup() {
-
         document.getElementById('logoutPopup').style.display = 'none';
-
     }
-
 
     function confirmLogout() {
-
         document.getElementById('logoutForm').submit();
-
     }
-
 </script>

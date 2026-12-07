@@ -181,9 +181,9 @@ class RadiologiController extends Controller
 
         // Data dari tabel radiologi (permintaan + hasil)
         $data = DB::table('radiologi')
-        ->where('id_pendaftaran', $r->id_pendaftaran)
-        ->orderByDesc('id_radiologi')
-        ->first();
+            ->where('id_pendaftaran', $r->id_pendaftaran)
+            ->orderByDesc('id_radiologi')
+            ->first();
 
         // Asal rujukan dicatat eksplisit saat rujukan dibuat (kolom id_pendaftaran_asal).
         // Kosong => pasien datang MANDIRI: tidak ada isian otomatis, hasil hanya di menu Radiologi.
@@ -336,6 +336,9 @@ class RadiologiController extends Controller
      *   `radiologi.file_scan` agar tab Radiologi di Poli tetap bisa menampilkannya.
      * - Status kunjungan radiologi menjadi 'selesai'.
      * - Respons membawa `baris` terbaru, sehingga halaman langsung menampilkan Hasil.
+     *
+     * Bila gagal, penyebab asli selalu dicatat di storage/logs/laravel.log.
+     * Saat APP_DEBUG=true, pesan penyebab juga ditampilkan di layar supaya mudah dilacak.
      */
     public function store(Request $request): JsonResponse
     {
@@ -418,6 +421,7 @@ class RadiologiController extends Controller
 
         $files = array_values($request->file('scan', []));
 
+        // ---------- 1. Simpan ke database ----------
         try {
             DB::transaction(function () use ($data, $ceklist, $files, $pendaftaran, $ada) {
                 $nilai = [
@@ -456,22 +460,41 @@ class RadiologiController extends Controller
                 $pendaftaran->status_periksa = 'selesai';
                 $pendaftaran->save();
             });
-
-            Audit::catat('Menyimpan hasil radiologi', 'Radiologi', $pendaftaran->no_rm);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Hasil radiologi berhasil disimpan.',
-                'baris'   => $this->barisRiwayat($pendaftaran->fresh(), $poliRadiologi),
-            ]);
         } catch (\Throwable $e) {
+            // Penyebab asli tercatat di storage/logs/laravel.log
             report($e);
+
+            $pesan = 'Hasil radiologi gagal disimpan. Periksa storage/logs/laravel.log.';
+
+            if (config('app.debug')) {
+                $pesan = 'Gagal menyimpan: ' . Str::limit($e->getMessage(), 300);
+            }
 
             return response()->json([
                 'success' => false,
-                'message' => 'Hasil radiologi gagal disimpan. Periksa storage/logs/laravel.log.',
+                'message' => $pesan,
             ], 500);
         }
+
+        // ---------- 2. Data sudah tersimpan; langkah di bawah tidak boleh membuat "gagal" ----------
+        try {
+            Audit::catat('Menyimpan hasil radiologi', 'Radiologi', $pendaftaran->no_rm);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        $baris = null;
+        try {
+            $baris = $this->barisRiwayat($pendaftaran->fresh(), $poliRadiologi);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Hasil radiologi berhasil disimpan.',
+            'baris'   => $baris,
+        ]);
     }
 
     /**

@@ -1,7 +1,11 @@
 @php
     // true  = formulir tampil langsung di dalam halaman/tab (Poli Saraf, Obgyn, dst.)
     // false = formulir tampil sebagai popup (halaman Pendaftaran)
-    $inline = $inline ?? false;
+    $inline = $inline ?? false;    
+        // Dokter hanya melihat General Consent. Yang boleh mengisi: admin, perawat, pmik.
+    $gcBolehIsi = in_array(auth()->user()->role ?? null, ['admin', 'perawat', 'pmik'])
+        && empty($hanyaLihat);
+    
 
     $butir = [
         [
@@ -992,6 +996,7 @@
 
     // true = formulir tampil langsung di dalam tab (tanpa popup utama)
     const GC_INLINE = @json($inline);
+        const GC_BOLEH_ISI = @json($gcBolehIsi);
 
     const GC_MAKS_KELUARGA = 4;
 
@@ -1847,12 +1852,30 @@
 
         }
 
-        // Mode inline: langsung isi data pasien saat halaman dibuka.
-        if (GC_INLINE) {
+                if (GC_INLINE) {
             window.bukaConsent(window.GC_DATA_PASIEN || {});
 
             // Setelah canvas dan data pasien siap, isi formulir dari database.
             gcIsiConsentTersimpan(GC_DATA_TERSIMPAN);
+
+            // Dokter / mode lihat: formulir hanya dilihat, tidak bisa diubah.
+            if (@json(!$gcBolehIsi)) {
+                const paper = document.getElementById('consentPaper');
+
+                if (paper) {
+                    paper.querySelectorAll('input, textarea, select').forEach(function (el) {
+                        el.disabled = true;
+                    });
+
+                    paper.querySelectorAll('.gc-link, #gc-btn-simpan, .gc-keluarga-hapus').forEach(function (el) {
+                        el.style.display = 'none';
+                    });
+
+                    paper.querySelectorAll('.gc-ttd-box').forEach(function (el) {
+                        el.style.pointerEvents = 'none';
+                    });
+                }
+            }
         }
 
     });
