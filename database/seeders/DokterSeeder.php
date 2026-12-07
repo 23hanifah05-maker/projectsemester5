@@ -19,12 +19,12 @@ class DokterSeeder extends Seeder
             });
         }
 
-        $dokter = [
-            ['id_user' => 7,  'username' => 'dr. Ratna Wijayanti',     'password' => 'Ratna@719204', 'slug' => 'saraf'],
-            ['id_user' => 8,  'username' => 'dr. Aditya Iqbal M',      'password' => 'Aditya@58213', 'slug' => 'obgyn'],
-            ['id_user' => 9,  'username' => 'dr. Bagus Fitriadi',      'password' => 'Bagus@402917', 'slug' => 'jantung'],
-            ['id_user' => 10, 'username' => 'dr. Devi Anggraeni P',    'password' => 'Devi@9371024', 'slug' => 'jiwa'],
-            ['id_user' => 11, 'username' => 'Dr. Spesialis Radiologi', 'password' => 'Radio@264819', 'slug' => 'radiologi'],
+               $dokter = [
+            ['id_user' => 7,  'username' => 'dr. Ratna Wijayanti',  'password' => 'Ratna@1234567',    'slug' => 'saraf'],
+            ['id_user' => 8,  'username' => 'dr. Aditya Iqbal M',   'password' => 'Aditya@1234567',   'slug' => 'obgyn'],
+            ['id_user' => 9,  'username' => 'dr. Bagus Fitriadi',   'password' => 'Bagus@1234567',    'slug' => 'jantung'],
+            ['id_user' => 10, 'username' => 'dr. Devi Anggraeni P', 'password' => 'Devi@1234567',     'slug' => 'jiwa'],
+            ['id_user' => 11, 'username' => 'dr. Ichwanul Aminin',  'password' => 'Ichwanul@1234567', 'slug' => 'radiologi'],
         ];
 
         foreach ($dokter as $d) {
