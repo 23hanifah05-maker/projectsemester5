@@ -34,7 +34,7 @@ return new class extends Migration
                 'password' => '$2y$12$vGyNx/4nHscoVj6kU606Ue5XGSsEE2LF9UFBzi1gtbd297n8BUcAO',
             ],
             11 => [
-                'username' => 'dr. Ichwanul Aminin, Sp.Rad',
+                'username' => 'dr. Ichwanul Aminin',
                 'password' => '$2y$12$jYyoUAnUGNry4LkxNcAMMeuIyxipHQ9hfKer0hjHzJ/OA9KI.TtgW',
             ],
         ];
