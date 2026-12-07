@@ -19,6 +19,7 @@ class Pasien extends Model
     protected $fillable = [
         'no_rm',
         'nik',
+        'ihs_number',
         'nama_pasien',
         'tempat_lahir',
         'tgl_lahir',

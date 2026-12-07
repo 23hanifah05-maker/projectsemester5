@@ -86,6 +86,36 @@ class SatuSehatService
     }
 
     /**
+     * Mengambil Patient berdasarkan IHS Number.
+     */
+    public function getPatientByIhsNumber(string $ihsNumber): array
+    {
+        if (!preg_match('/^P[0-9]+$/', $ihsNumber)) {
+            throw new RuntimeException(
+                'Format IHS Number Patient tidak valid.'
+            );
+        }
+
+        $url = rtrim(
+            config('services.satusehat.base_url'),
+            '/'
+        ) . '/Patient/' . rawurlencode($ihsNumber);
+
+        $response = Http::withToken($this->getAccessToken())
+            ->accept('application/fhir+json')
+            ->get($url);
+
+        if (!$response->successful()) {
+            throw new RuntimeException(
+                'Pengambilan Patient gagal. HTTP: '
+                . $response->status()
+            );
+        }
+
+        return $response->json();
+    }
+
+    /**
      * Mencari Practitioner berdasarkan NIK.
      */
     public function searchPractitionerByNik(string $nik): array
@@ -116,6 +146,37 @@ class SatuSehatService
                     'issue.0.details.text',
                     'Kesalahan tidak diketahui.'
                 )
+            );
+        }
+
+        return $response->json();
+    }
+
+    /**
+     * Mengambil Practitioner berdasarkan IHS Number.
+     * Format IHS Number mengikuti data Practitioner Sandbox.
+     */
+    public function getPractitionerByIhsNumber(string $ihsNumber): array
+    {
+        if (!preg_match('/^[0-9]+$/', $ihsNumber)) {
+            throw new RuntimeException(
+                'Format IHS Number Practitioner harus berupa angka.'
+            );
+        }
+
+        $url = rtrim(
+            config('services.satusehat.base_url'),
+            '/'
+        ) . '/Practitioner/' . rawurlencode($ihsNumber);
+
+        $response = Http::withToken($this->getAccessToken())
+            ->accept('application/fhir+json')
+            ->get($url);
+
+        if (!$response->successful()) {
+            throw new RuntimeException(
+                'Pengambilan Practitioner gagal. HTTP: '
+                . $response->status()
             );
         }
 
