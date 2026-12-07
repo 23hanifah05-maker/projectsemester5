@@ -241,6 +241,12 @@
                 </a>
             @endif
 
+                        @if (session('error'))
+                <div style="margin:0 0 16px;padding:12px 16px;background:#fbe9e9;border:1px solid #f0cccc;border-left:4px solid #d12027;border-radius:8px;color:#a31515;font-size:13px;">
+                    {{ session('error') }}
+                </div>
+            @endif
+
             @yield('content')
         </section>
     </main>
