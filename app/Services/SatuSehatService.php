@@ -48,7 +48,6 @@ class SatuSehatService
         );
     }
 
-
     /**
      * Mencari Patient berdasarkan NIK.
      */
@@ -85,7 +84,6 @@ class SatuSehatService
 
         return $response->json();
     }
-
 
     /**
      * Mencari Practitioner berdasarkan NIK.
@@ -124,7 +122,6 @@ class SatuSehatService
         return $response->json();
     }
 
-
     /**
      * Mengirim Bundle Transaction ke SATUSEHAT.
      */
@@ -143,6 +140,29 @@ class SatuSehatService
         return $response;
     }
 
+    /**
+     * Mengirim resource Encounter ke SATUSEHAT.
+     */
+    public function sendEncounter(array $encounter)
+    {
+        if (($encounter['resourceType'] ?? null) !== 'Encounter') {
+            throw new RuntimeException(
+                'Resource yang dikirim harus bertipe Encounter.'
+            );
+        }
+
+        $url = rtrim(
+            config('services.satusehat.base_url'),
+            '/'
+        ) . '/Encounter';
+
+        $response = Http::withToken($this->getAccessToken())
+            ->accept('application/fhir+json')
+            ->contentType('application/fhir+json')
+            ->post($url, $encounter);
+
+        return $response;
+    }
 
     /**
      * Menyimpan riwayat integrasi SATUSEHAT.

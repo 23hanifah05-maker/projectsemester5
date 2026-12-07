@@ -46,6 +46,28 @@
     @endif
 
 
+{{-- NOTIFIKASI PEMETAAN PASIEN --}}
+
+@if (session('mapping_success'))
+    <div class="connection-alert success">
+        <i class="fa-solid fa-circle-check"></i>
+        <div>
+            <strong>{{ session('mapping_success') }}</strong>
+        </div>
+    </div>
+@endif
+
+@if (session('mapping_error'))
+    <div class="connection-alert error">
+        <i class="fa-solid fa-circle-xmark"></i>
+        <div>
+            <strong>{{ session('mapping_error') }}</strong>
+        </div>
+    </div>
+@endif
+
+
+
     {{-- STATUS KONEKSI SATUSEHAT --}}
 
     @if (auth()->user()->role === 'admin')
@@ -81,6 +103,141 @@
 
     @endif
 
+
+{{-- PEMETAAN PASIEN LOKAL --}}
+
+<div class="satusehat-card">
+
+    <h3 class="satusehat-title">
+        <i class="fa-solid fa-link"></i>
+        Pemetaan Pasien Lokal
+    </h3>
+
+    <p style="font-size: 13px; color: #777; margin-bottom: 18px;">
+        Hubungkan data pasien dari database klinik dengan Patient
+        yang telah terdaftar di SATUSEHAT Sandbox berdasarkan NIK
+        dan kecocokan identitas.
+    </p>
+
+    @if (auth()->user()->role === 'admin')
+
+        <div class="table-wrap">
+
+            <table class="satusehat-table">
+
+                <thead>
+                    <tr>
+                        <th>No.</th>
+                        <th>No. Rekam Medis</th>
+                        <th>Nama Pasien</th>
+                        <th>Status Pemetaan</th>
+                        <th>IHS Number</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @forelse ($pasienLokal as $index => $pasien)
+
+                        @php
+                            $mapping = $pemetaanPasien->get($pasien->no_rm);
+                            $sudahDipetakan = $mapping
+                                && $mapping->status === 'sudah_dipetakan'
+                                && $mapping->ihs_number;
+                        @endphp
+
+                        <tr>
+
+                            <td>{{ $index + 1 }}</td>
+
+                            <td>{{ $pasien->no_rm }}</td>
+
+                            <td>{{ $pasien->nama_pasien }}</td>
+
+                            <td>
+                                @if ($sudahDipetakan)
+                                    <span class="status-badge berhasil">
+                                        Sudah Dipetakan
+                                    </span>
+                                @else
+                                    <span class="status-badge tertunda">
+                                        Belum Dipetakan
+                                    </span>
+                                @endif
+                            </td>
+
+                            <td>
+                                {{ $mapping->ihs_number ?? '-' }}
+                            </td>
+
+                            <td>
+                                @if (!$sudahDipetakan)
+
+                                    <form
+                                        action="{{ route('pengaturan.integrasi-satusehat.map-patient') }}"
+                                        method="POST"
+                                        onsubmit="return confirm('Petakan pasien {{ addslashes($pasien->nama_pasien) }} ke SATUSEHAT menggunakan NIK yang tersimpan di database?')"
+                                    >
+                                        @csrf
+
+                                        <input
+                                            type="hidden"
+                                            name="no_rm"
+                                            value="{{ $pasien->no_rm }}"
+                                        >
+
+                                        <button
+                                            type="submit"
+                                            class="btn-detail"
+                                            style="border: none; cursor: pointer;"
+                                        >
+                                            <i class="fa-solid fa-link"></i>
+                                            Petakan
+                                        </button>
+                                    </form>
+
+                                @else
+
+                                    <span style="font-size: 12px; color: #16834a;">
+                                        <i class="fa-solid fa-check-circle"></i>
+                                        Terhubung
+                                    </span>
+
+                                @endif
+                            </td>
+
+                        </tr>
+
+                    @empty
+
+                        <tr>
+                            <td colspan="6" class="empty">
+                                Belum ada data pasien lokal.
+                            </td>
+                        </tr>
+
+                    @endforelse
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    @else
+
+        <div class="connection-alert success">
+            <i class="fa-solid fa-eye"></i>
+            <div>
+                <strong>Mode hanya melihat</strong>
+                <p>Pengguna PMIK dapat melihat informasi pemetaan pasien.</p>
+            </div>
+        </div>
+
+    @endif
+
+</div>
 
     {{-- PENCARIAN PATIENT SANDBOX --}}
 

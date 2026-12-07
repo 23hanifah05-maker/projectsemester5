@@ -373,4 +373,13 @@ Route::post(
 )
     ->middleware('role:admin')
     ->name('pengaturan.integrasi-satusehat.practitioner-search');
+
+
+Route::post(
+    '/pengaturan/integrasi-satusehat/petakan-patient',
+    [SatuSehatLogController::class, 'mapLocalPatient']
+)
+    ->middleware('role:admin')
+    ->name('pengaturan.integrasi-satusehat.map-patient');
+
 });

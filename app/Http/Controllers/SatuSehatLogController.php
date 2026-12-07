@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Pasien;
 use App\Models\SatuSehatLog;
+use App\Models\SatuSehatPatient;
 use App\Services\SatuSehatService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 class SatuSehatLogController extends Controller
 {
@@ -21,9 +24,23 @@ class SatuSehatLogController extends Controller
         $gagal = SatuSehatLog::where('status', 'gagal')->count();
         $tertunda = SatuSehatLog::where('status', 'tertunda')->count();
 
+        // Mengambil pasien lokal dan status pemetaannya.
+        $pasienLokal = Pasien::orderBy('nama_pasien')->get();
+
+        $pemetaanPasien = SatuSehatPatient::all()
+            ->keyBy('no_rm');
+
         return view(
             'pengaturan.integrasi-satusehat.index',
-            compact('logs', 'total', 'berhasil', 'gagal', 'tertunda')
+            compact(
+                'logs',
+                'total',
+                'berhasil',
+                'gagal',
+                'tertunda',
+                'pasienLokal',
+                'pemetaanPasien'
+            )
         );
     }
 
@@ -102,7 +119,7 @@ class SatuSehatLogController extends Controller
 
 
     /**
-     * Mencari Patient berdasarkan NIK Sandbox.
+     * Mencari Patient berdasarkan NIK Sandbox secara manual.
      */
     public function searchPatient(
         Request $request,
@@ -113,14 +130,9 @@ class SatuSehatLogController extends Controller
         ]);
 
         try {
-            // Memanggil pencarian Patient melalui service
-            $bundle = $service->searchPatientByNik(
-                $request->nik
-            );
+            $bundle = $service->searchPatientByNik($request->nik);
 
-            // Mengambil daftar Patient dari FHIR Bundle
             $entries = $bundle['entry'] ?? [];
-
             $patients = [];
 
             foreach ($entries as $entry) {
@@ -147,12 +159,10 @@ class SatuSehatLogController extends Controller
 
             $jumlah = $bundle['total'] ?? count($patients);
 
-            // Mengambil IHS ID jika hanya ditemukan satu Patient
             $ihsId = count($patients) === 1
                 ? $patients[0]['id']
                 : null;
 
-            // Menyimpan log pencarian tanpa NIK lengkap
             SatuSehatLog::create([
                 'resource_type' => 'Patient',
                 'local_id' => 'PENCARIAN-PATIENT',
@@ -176,8 +186,6 @@ class SatuSehatLogController extends Controller
                 ]);
 
         } catch (\Throwable $e) {
-
-            // Mencatat kegagalan pencarian
             SatuSehatLog::create([
                 'resource_type' => 'Patient',
                 'local_id' => 'PENCARIAN-PATIENT',
@@ -201,6 +209,225 @@ class SatuSehatLogController extends Controller
 
 
     /**
+     * Memetakan pasien lokal ke Patient SATUSEHAT.
+     */
+    public function mapLocalPatient(
+        Request $request,
+        SatuSehatService $service
+    ) {
+        $validated = $request->validate([
+            'no_rm' => ['required', 'exists:pasien,no_rm'],
+        ]);
+
+        $pasien = Pasien::findOrFail($validated['no_rm']);
+
+        try {
+            if (
+                !$pasien->nik ||
+                !preg_match('/^[0-9]{16}$/', $pasien->nik)
+            ) {
+                throw new \RuntimeException(
+                    'NIK pasien lokal tidak valid. Pemetaan tidak dapat dilakukan.'
+                );
+            }
+
+            if (!$pasien->tgl_lahir) {
+                throw new \RuntimeException(
+                    'Tanggal lahir pasien lokal belum tersedia.'
+                );
+            }
+
+            // Mencari Patient berdasarkan nama, tanggal lahir, dan NIK.
+            $token = $service->getAccessToken();
+
+            $response = Http::withToken($token)
+                ->accept('application/fhir+json')
+                ->get(
+                    rtrim(config('services.satusehat.base_url'), '/') . '/Patient',
+                    [
+                        'name' => $pasien->nama_pasien,
+                        'birthdate' => $pasien->tgl_lahir->format('Y-m-d'),
+                        'identifier' => 'https://fhir.kemkes.go.id/id/nik|' . $pasien->nik,
+                    ]
+                );
+
+            if (!$response->successful()) {
+                throw new \RuntimeException(
+                    'Pencarian Patient gagal. HTTP Status: '
+                    . $response->status()
+                );
+            }
+
+            $bundle = $response->json();
+
+            $entries = $bundle['entry'] ?? [];
+            $patients = [];
+
+            foreach ($entries as $entry) {
+                $resource = $entry['resource'] ?? [];
+
+                if (($resource['resourceType'] ?? '') === 'Patient') {
+                    $patients[] = $resource;
+                }
+            }
+
+            // Memastikan hanya ada satu hasil pencarian.
+            if (count($patients) === 0) {
+                throw new \RuntimeException(
+                    'Patient tidak ditemukan di SATUSEHAT Sandbox.'
+                );
+            }
+
+            if (count($patients) !== 1) {
+                throw new \RuntimeException(
+                    'Ditemukan lebih dari satu Patient. Pemetaan dibatalkan untuk menghindari kesalahan identitas.'
+                );
+            }
+
+            $patient = $patients[0];
+
+            // Memastikan NIK pada resource sesuai dengan pasien lokal.
+            $nikCocok = collect($patient['identifier'] ?? [])
+                ->contains(function ($identifier) use ($pasien) {
+                    return
+                        ($identifier['system'] ?? '') ===
+                            'https://fhir.kemkes.go.id/id/nik'
+                        && ($identifier['value'] ?? '') === $pasien->nik;
+                });
+
+            // Mengambil nama dari resource FHIR.
+            $humanName = $patient['name'][0] ?? [];
+
+            $namaSandbox = $humanName['text']
+                ?? trim(implode(' ', array_filter(array_merge(
+                    $humanName['given'] ?? [],
+                    [$humanName['family'] ?? '']
+                ))));
+
+            // Membandingkan nama tanpa membedakan kapitalisasi.
+            $namaCocok = Str::lower(Str::squish($namaSandbox))
+                === Str::lower(Str::squish($pasien->nama_pasien));
+
+            // Membandingkan tanggal lahir.
+            $tanggalLahirSandbox = $patient['birthDate'] ?? null;
+
+            $tanggalLahirLokal = $pasien->tgl_lahir->format('Y-m-d');
+
+            $tanggalLahirCocok =
+                $tanggalLahirSandbox !== null
+                && $tanggalLahirSandbox === $tanggalLahirLokal;
+
+            // Pada data lokal: 1 = laki-laki, 2 = perempuan.
+            $genderLokal = match ((string) $pasien->jenis_kelamin) {
+                '1' => 'male',
+                '2' => 'female',
+                default => null,
+            };
+
+            $genderCocok = $genderLokal !== null
+                && ($patient['gender'] ?? null) === $genderLokal;
+
+            if (
+                !$nikCocok ||
+                !$namaCocok ||
+                !$tanggalLahirCocok ||
+                !$genderCocok
+            ) {
+                throw new \RuntimeException(
+                    'Identitas pasien lokal tidak cocok dengan data Patient SATUSEHAT. Pemetaan dibatalkan.'
+                );
+            }
+
+            $ihsId = $patient['id'] ?? null;
+
+            if (!$ihsId) {
+                throw new \RuntimeException(
+                    'IHS Number tidak ditemukan pada resource Patient.'
+                );
+            }
+
+            // Mencegah satu IHS Number dipetakan ke dua nomor RM.
+            $mappingLain = SatuSehatPatient::where(
+                'ihs_number',
+                $ihsId
+            )
+                ->where('no_rm', '!=', $pasien->no_rm)
+                ->exists();
+
+            if ($mappingLain) {
+                throw new \RuntimeException(
+                    'IHS Number tersebut sudah terhubung dengan pasien lokal lain.'
+                );
+            }
+
+            $mapping = SatuSehatPatient::firstOrNew([
+                'no_rm' => $pasien->no_rm,
+            ]);
+
+            // Mencegah pemetaan lama tertimpa oleh identitas berbeda.
+            if (
+                $mapping->exists &&
+                $mapping->ihs_number &&
+                $mapping->ihs_number !== $ihsId
+            ) {
+                throw new \RuntimeException(
+                    'Pasien lokal sudah memiliki pemetaan IHS Number yang berbeda. Periksa pemetaan sebelumnya.'
+                );
+            }
+
+            $mapping->ihs_number = $ihsId;
+            $mapping->status = 'sudah_dipetakan';
+            $mapping->save();
+
+            $service->saveLog(
+                'Patient',
+                $pasien->no_rm,
+                $ihsId,
+                'berhasil',
+                200,
+                'Pemetaan Patient berhasil. Identitas pasien cocok.',
+                [
+                    'resourceType' => 'Patient',
+                    'patient_id' => $ihsId,
+                    'nama' => $namaSandbox,
+                    'tanggal_lahir' => $tanggalLahirSandbox,
+                    'gender' => $patient['gender'] ?? null,
+                ]
+            );
+
+            return redirect()
+                ->route('pengaturan.integrasi-satusehat.index')
+                ->with(
+                    'mapping_success',
+                    'Pasien ' . $pasien->nama_pasien
+                    . ' berhasil dipetakan ke SATUSEHAT. IHS Number: '
+                    . $ihsId
+                );
+
+        } catch (\Throwable $e) {
+            $service->saveLog(
+                'Patient',
+                $pasien->no_rm,
+                null,
+                'gagal',
+                null,
+                $e->getMessage(),
+                [
+                    'keterangan' => 'Pemetaan Patient lokal gagal.',
+                ]
+            );
+
+            return redirect()
+                ->route('pengaturan.integrasi-satusehat.index')
+                ->with(
+                    'mapping_error',
+                    $e->getMessage()
+                );
+        }
+    }
+
+
+    /**
      * Mencari Practitioner berdasarkan NIK Sandbox.
      */
     public function searchPractitioner(
@@ -212,14 +439,11 @@ class SatuSehatLogController extends Controller
         ]);
 
         try {
-            // Memanggil pencarian Practitioner melalui service
             $bundle = $service->searchPractitionerByNik(
                 $request->nik
             );
 
-            // Mengambil daftar Practitioner dari FHIR Bundle
             $entries = $bundle['entry'] ?? [];
-
             $practitioners = [];
 
             foreach ($entries as $entry) {
@@ -249,12 +473,10 @@ class SatuSehatLogController extends Controller
 
             $jumlah = $bundle['total'] ?? count($practitioners);
 
-            // Mengambil IHS ID jika hanya ditemukan satu Practitioner
             $ihsId = count($practitioners) === 1
                 ? $practitioners[0]['id']
                 : null;
 
-            // Menyimpan log pencarian tanpa NIK lengkap
             SatuSehatLog::create([
                 'resource_type' => 'Practitioner',
                 'local_id' => 'PENCARIAN-PRACTITIONER',
@@ -281,8 +503,6 @@ class SatuSehatLogController extends Controller
                 ]);
 
         } catch (\Throwable $e) {
-
-            // Mencatat kegagalan pencarian
             SatuSehatLog::create([
                 'resource_type' => 'Practitioner',
                 'local_id' => 'PENCARIAN-PRACTITIONER',
