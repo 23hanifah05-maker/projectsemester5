@@ -10,6 +10,7 @@ use App\Models\Pendaftaran;
 use App\Models\Ttv;
 use App\Models\Assesmen;
 use App\Models\InformedConsent;
+use App\Models\KajianAwal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
@@ -150,9 +151,11 @@ class PoliController extends Controller
             'jiwa'    => 'poli.jiwa',
         ];
 
-        $slug = DB::table('poli')
-            ->where('nama_dokter', auth()->user()->username)
-            ->value('slug');
+        $idPoli = auth()->user()->id_poli;
+
+        $slug = $idPoli
+            ? DB::table('poli')->where('id_poli', $idPoli)->value('slug')
+            : null;
 
         return redirect()->route($rute[$slug] ?? 'poli.syaraf');
     }
@@ -389,6 +392,8 @@ class PoliController extends Controller
             'diagnosisTersimpan' => $diagnosisTersimpan,
             'tindakanTersimpan' => $tindakanTersimpan,
             'generalConsent' => $generalConsent,
+            // Kajian Awal (GCS, Kesadaran, Rehabilitasi, Keluhan Utama)
+            'kajianAwal' => KajianAwal::where('kunjungan_id', $pendaftaran->id_pendaftaran)->first(),
             // Hasil radiologi dari rujukan poli ini (tab Radiologi)
             'radiologi' => $this->radiologiKunjungan($pendaftaran),
             'jenisKelamin' => $jenisKelamin,
@@ -791,7 +796,7 @@ class PoliController extends Controller
     private function radiologiKunjungan(Pendaftaran $pendaftaran): ?array
     {
         $baris = DB::table('radiologi')
-            ->where('id_pendaftaran_asal', $pendaftaran->id_pendaftaran)
+            ->where('id_pendaftaran', $pendaftaran->id_pendaftaran)
             ->orderByDesc('id_radiologi')
             ->first();
 
@@ -821,7 +826,7 @@ class PoliController extends Controller
             }
 
             $baris = DB::table('radiologi')
-                ->where('id_pendaftaran (f)', $item->id_pendaftaran)
+                ->where('id_pendaftaran', $item->id_pendaftaran)
                 ->whereNotNull('id_pendaftaran_asal')
                 ->orderByDesc('id_radiologi')
                 ->first();
@@ -895,7 +900,7 @@ class PoliController extends Controller
         }
 
         $idRadiologi = DB::table('radiologi')->insertGetId([
-            'id_pendaftaran (f)' => $pendaftaranRadiologi->id_pendaftaran,
+            'id_pendaftaran' => $pendaftaranRadiologi->id_pendaftaran,
             'id_pendaftaran_asal' => $pendaftaranAsal->id_pendaftaran,
             'jenis_periksa' => collect($jenisRadiologi)->implode(', '),
             'file_scan' => '',

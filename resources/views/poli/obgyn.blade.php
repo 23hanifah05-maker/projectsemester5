@@ -14,6 +14,29 @@
 
     <style>
         /* =====================================================
+           KOLOM NIK: dilebarkan agar NIK tidak turun ke baris bawah
+           (kolom ke-4 pada tabel daftar pasien)
+           ===================================================== */
+        .table-pendaftaran th:nth-child(4),
+        .table-pendaftaran td:nth-child(4) {
+            width: 240px;
+            min-width: 240px;
+            white-space: nowrap;
+        }
+
+        /* Kolom No dipersempit sesuai isinya */
+        .table-pendaftaran th:nth-child(1),
+        .table-pendaftaran td:nth-child(1) {
+            width: 60px;
+            min-width: 60px;
+            max-width: 60px;
+            padding-left: 8px !important;
+            padding-right: 8px !important;
+            text-align: center !important;
+            white-space: nowrap;
+        }
+
+        /* =====================================================
            STATUS PASIEN: 2 BULATAN
            Kuning = selesai koding (kode ICD sudah disimpan)
            Hijau  = selesai pelayanan (SOAP / Assessment sudah disimpan)
@@ -173,9 +196,9 @@
                     <tr class="row-pasien" data-pasien='@json($item)'
                         data-url="{{ route('poli.obgyn.kunjungan', $item->no_rm) }}"
                         title="Klik untuk melihat riwayat kunjungan">
-                    <td>{{ $index + 1 }}</td>
-                    <td>{{ $item->no_rm }}</td>
-                    <td>{{ $item->nama_pasien }}</td>
+                        <td>{{ $index + 1 }}</td>
+                        <td>{{ $item->no_rm }}</td>
+                        <td>{{ $item->nama_pasien }}</td>
 
                         {{-- NIK disamarkan: 4 digit awal tampil, sisanya X --}}
                         <td>{{ \App\Helpers\Mask::nik($item->nik, 4, 'X') }}</td>

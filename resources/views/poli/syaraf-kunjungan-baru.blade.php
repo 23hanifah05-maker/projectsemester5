@@ -103,6 +103,17 @@
             display: none !important;
         }
 
+        /* Nama terang dokter di bawah kotak tanda tangan DPJP */
+        .rm-ttd-nama {
+            width: 100%;
+            margin: 6px 0 0;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.3;
+            color: #222;
+        }
+
         .rm-ttd-hapus {
             display: inline-block;
             margin: 4px 0 0;
@@ -623,6 +634,9 @@
 
         $tglKunjungan = request()->route('tanggal');
 
+        // Nama terang dokter Poli Syaraf (tanda tangan DPJP Resume Medis dan cetakan)
+        $namaDokterSyaraf = 'dr. Ratna Wijayanti, Sp.S';
+
         // Status General Consent kunjungan ini (Resume Medis terkunci sampai terisi)
         $generalConsent = $generalConsent ?? \App\Models\GeneralConsent::where(
             'id_pendaftaran',
@@ -759,7 +773,7 @@
         <div class="cetak-footer">
             <p>Ngawi, <span id="resep-tanggal"></span></p>
             <div class="cetak-signature">
-                <p>dr. Poli Syaraf</p>
+                <p>{{ $namaDokterSyaraf }}</p>
             </div>
         </div>
     </div>
@@ -819,7 +833,7 @@
         <div class="cetak-footer">
             <p>Ngawi, <span id="cp-tanggal"></span></p>
             <div class="cetak-signature">
-                <p>dr. Poli Syaraf</p>
+                <p>{{ $namaDokterSyaraf }}</p>
             </div>
         </div>
     </div>
@@ -1647,8 +1661,9 @@
          ========================================================= --}}
     @php
         // Kolom kiri: 6 blok
+        // "Assesmen" terisi otomatis dari SOAP bagian S (Subjective)
         $rmBlokKiri = [
-            ['keluhan',     'Keluhan Saat Masuk',                    'Tuliskan keluhan saat masuk...'],
+            ['keluhan',     'Assesmen',                              'Terisi otomatis dari SOAP bagian S...'],
             ['kesadaran',   'Tingkat Kesadaran Pasien Masuk',        ''],
             ['fisik',       'Pemeriksaan Fisik (Objektif)',          ''],
             ['penunjang',   'Pemeriksaan Penunjang (Radiologi/Lab)', ''],
@@ -1657,10 +1672,11 @@
         ];
 
         // Kolom kanan (atas): Tindakan, Terapi, Instruksi
+        // "Instruksi atau Rencana Tindak Lanjut" terisi otomatis dari SOAP bagian P (kolom Rencana Tindak Lanjut)
         $rmBlokKananAtas = [
             ['tindakan',  'Tindakan Sesuai ICD-9-CM',             ''],
             ['terapi',    'Terapi Obat yang Diberikan',           ''],
-            ['instruksi', 'Instruksi atau Rencana Tindak Lanjut', ''],
+            ['instruksi', 'Instruksi atau Rencana Tindak Lanjut', 'Terisi otomatis dari SOAP bagian P (Rencana Tindak Lanjut)...'],
         ];
 
         $rmEdukasi = [
@@ -1694,7 +1710,64 @@
         );
 
         // Data opsional dari controller (boleh null). Sesuaikan nama variabelnya.
-        $rm = $resumeMedis ?? null;
+
+        // ---------- Identitas otomatis dari data pasien & pendaftaran ----------
+        // Pendaftaran diambil dari database lewat $id_pendaftaran; yang pertama terisi dipakai.
+        $rowPendaftaran = $pendaftaran ?? $kunjungan ?? $dataKunjungan ?? null;
+        if (!$rowPendaftaran && !empty($id_pendaftaran)) {
+            $tabelDaftar = 'pendaftaran';
+            if (\Illuminate\Support\Facades\Schema::hasTable($tabelDaftar)) {
+                $kolomKunci = \Illuminate\Support\Facades\Schema::hasColumn($tabelDaftar, 'id_pendaftaran') ? 'id_pendaftaran' : 'id';
+                $rowPendaftaran = \Illuminate\Support\Facades\DB::table($tabelDaftar)->where($kolomKunci, $id_pendaftaran)->first();
+            }
+        }
+        $sumberIdentitas = array_map(function ($o) {
+            return is_array($o) ? $o : (method_exists($o, 'toArray') ? $o->toArray() : (array) $o);
+        }, array_filter([$rowPendaftaran, $pasien ?? null]));
+
+        $ambilIdentitas = function (array $kolom) use ($sumberIdentitas) {
+            foreach ($sumberIdentitas as $row) {
+                foreach ($kolom as $k) {
+                    $v = $row[$k] ?? null;
+                    if (is_scalar($v) && trim((string) $v) !== '') {
+                        return trim((string) $v);
+                    }
+                }
+            }
+            return '';
+        };
+
+        $kolomIdentitas = [
+            'alamat'        => ['alamat', 'alamat_lengkap', 'alamat_pasien'],
+            'kelurahan'     => ['kelurahan', 'desa', 'kel', 'kelurahan_desa'],
+            'kecamatan'     => ['kecamatan', 'kec'],
+            'kota'          => ['kota', 'kabupaten', 'kota_kabupaten', 'kab_kota', 'kabupaten_kota'],
+            'provinsi'      => ['provinsi', 'prov'],
+            'kode_pos'      => ['kode_pos', 'kodepos', 'kd_pos'],
+            'pembayaran'    => ['pembayaran', 'jenis_pembayaran', 'cara_bayar', 'jenis_bayar', 'penjamin', 'jaminan', 'jenis_pasien', 'tipe_pasien', 'cara_pembayaran', 'metode_pembayaran'],
+            'tgl_kunjungan' => ['tgl_kunjungan', 'tanggal_kunjungan', 'tgl_daftar', 'tanggal_daftar', 'tgl_pendaftaran', 'tanggal_pendaftaran', 'tgl_periksa', 'tanggal', 'created_at'],
+            'pj_nama'       => ['pj_nama', 'nama_pj', 'penanggung_jawab', 'nama_penanggung_jawab', 'penanggungjawab', 'nama_penanggungjawab', 'pj', 'nama_wali', 'nama_keluarga'],
+            'pj_hubungan'   => ['pj_hubungan', 'hubungan_pj', 'hub_pj', 'hubungan_penanggung_jawab', 'hubungan_penanggungjawab', 'hubungan_keluarga', 'hubungan'],
+            'pj_jk'         => ['pj_jk', 'jk_pj', 'pj_jenis_kelamin', 'jenis_kelamin_pj'],
+            'pj_hp'         => ['pj_hp', 'hp_pj', 'no_hp_pj', 'pj_no_hp', 'no_hp_penanggung_jawab', 'hp_penanggung_jawab', 'telp_pj', 'no_telp_pj', 'telp_penanggung_jawab', 'no_telp_penanggung_jawab'],
+        ];
+        $identitas = [];
+        foreach ($kolomIdentitas as $kunci => $kolom) {
+            $identitas[$kunci] = $ambilIdentitas($kolom);
+        }
+        $identitas['kode_pos'] = substr(preg_replace('/\D/', '', $identitas['kode_pos']), 0, 5);
+        $jkPj = strtolower($identitas['pj_jk']);
+        $identitas['pj_jk'] = in_array($jkPj, ['l', 'laki-laki', 'laki laki', 'laki', 'pria', 'male', 'm'], true) ? 'Laki-laki'
+            : (in_array($jkPj, ['p', 'perempuan', 'wanita', 'female', 'f'], true) ? 'Perempuan' : '');
+        try {
+            $identitas['tgl_kunjungan'] = $identitas['tgl_kunjungan'] !== ''
+                ? \Carbon\Carbon::parse($identitas['tgl_kunjungan'])->format('Y-m-d') : '';
+        } catch (\Throwable $e) {
+            $identitas['tgl_kunjungan'] = '';
+        }
+
+        // Resume tersimpan dari database (tabel resume_medis)
+        $rm = $resumeMedis ?? \App\Http\Controllers\ResumeMedisController::ambil($id_pendaftaran ?? ($pendaftaran->id_pendaftaran ?? null));
         $pj = $penanggungJawab ?? null;
     @endphp
 
@@ -1705,27 +1778,27 @@
             <div class="rm-top-col">
                 <div class="rm-row rm-top-align">
                     <label for="rm_alamat">Alamat</label>
-                    <textarea id="rm_alamat" data-rm="alamat" rows="3">{{ data_get($rm, 'alamat', $pasien->alamat ?? '') }}</textarea>
+                    <textarea id="rm_alamat" data-rm="alamat" rows="3">{{ data_get($rm, 'alamat', $identitas['alamat']) }}</textarea>
                 </div>
 
                 <div class="rm-offset">
                     <div class="rm-two">
-                        <input type="text" data-rm="kelurahan" placeholder="Kelurahan / Desa" value="{{ data_get($rm, 'kelurahan', '') }}">
-                        <input type="text" data-rm="kecamatan" placeholder="Kecamatan" value="{{ data_get($rm, 'kecamatan', '') }}">
+                        <input type="text" data-rm="kelurahan" placeholder="Kelurahan / Desa" value="{{ data_get($rm, 'kelurahan', $identitas['kelurahan']) }}">
+                        <input type="text" data-rm="kecamatan" placeholder="Kecamatan" value="{{ data_get($rm, 'kecamatan', $identitas['kecamatan']) }}">
                     </div>
                     <div class="rm-two">
-                        <input type="text" data-rm="kota" placeholder="Kota / Kabupaten" value="{{ data_get($rm, 'kota', '') }}">
-                        <input type="text" data-rm="provinsi" placeholder="Provinsi" value="{{ data_get($rm, 'provinsi', '') }}">
+                        <input type="text" data-rm="kota" placeholder="Kota / Kabupaten" value="{{ data_get($rm, 'kota', $identitas['kota']) }}">
+                        <input type="text" data-rm="provinsi" placeholder="Provinsi" value="{{ data_get($rm, 'provinsi', $identitas['provinsi']) }}">
                     </div>
                 </div>
 
                 <div class="rm-row">
                     <label for="rm_kodepos">Kode Pos</label>
-                    <input type="text" id="rm_kodepos" data-rm="kode_pos" inputmode="numeric" maxlength="5" value="{{ data_get($rm, 'kode_pos', '') }}">
+                    <input type="text" id="rm_kodepos" data-rm="kode_pos" inputmode="numeric" maxlength="5" value="{{ data_get($rm, 'kode_pos', $identitas['kode_pos']) }}">
                 </div>
                 <div class="rm-row">
                     <label for="rm_bayar">Pembayaran</label>
-                    <input type="text" id="rm_bayar" data-rm="pembayaran" placeholder="mis. BPJS / Umum" value="{{ data_get($rm, 'pembayaran', '') }}">
+                    <input type="text" id="rm_bayar" data-rm="pembayaran" placeholder="mis. BPJS / Umum" value="{{ data_get($rm, 'pembayaran', $identitas['pembayaran']) }}">
                 </div>
             </div>
 
@@ -1733,7 +1806,7 @@
                 <div class="rm-row">
                     <label for="rm_tgl_kunjungan">Tgl. Kunjungan</label>
                     <input type="date" id="rm_tgl_kunjungan" data-rm="tgl_kunjungan"
-                           value="{{ data_get($rm, 'tgl_kunjungan', $tglKunjungan ? \Carbon\Carbon::parse($tglKunjungan)->format('Y-m-d') : '') }}">
+                           value="{{ data_get($rm, 'tgl_kunjungan', $tglKunjungan ? \Carbon\Carbon::parse($tglKunjungan)->format('Y-m-d') : $identitas['tgl_kunjungan']) }}">
                 </div>
                 <div class="rm-row">
                     <label for="rm_tgl_keluar">Tgl. Keluar</label>
@@ -1744,17 +1817,17 @@
                     <div class="rm-pj-title">Penanggung Jawab</div>
                     <div class="rm-pj-body">
                         <div class="rm-pj-item"><span class="rm-pj-label">Nama</span>:
-                            <input type="text" data-rm="pj_nama" value="{{ data_get($pj, 'nama', '') }}"></div>
+                            <input type="text" data-rm="pj_nama" value="{{ data_get($pj, 'nama', data_get($rm, 'pj_nama', $identitas['pj_nama'])) }}"></div>
                         <div class="rm-pj-item"><span class="rm-pj-label">Hubungan</span>:
-                            <input type="text" data-rm="pj_hubungan" value="{{ data_get($pj, 'hubungan', '') }}"></div>
+                            <input type="text" data-rm="pj_hubungan" value="{{ data_get($pj, 'hubungan', data_get($rm, 'pj_hubungan', $identitas['pj_hubungan'])) }}"></div>
                         <div class="rm-pj-item"><span class="rm-pj-label">Jenis Kelamin</span>:
                             <select data-rm="pj_jk">
                                 <option value=""></option>
-                                <option value="Laki-laki" {{ data_get($pj, 'jenis_kelamin') === 'Laki-laki' ? 'selected' : '' }}>Laki-laki</option>
-                                <option value="Perempuan" {{ data_get($pj, 'jenis_kelamin') === 'Perempuan' ? 'selected' : '' }}>Perempuan</option>
+                                <option value="Laki-laki" {{ data_get($pj, 'jenis_kelamin', data_get($rm, 'pj_jk', $identitas['pj_jk'])) === 'Laki-laki' ? 'selected' : '' }}>Laki-laki</option>
+                                <option value="Perempuan" {{ data_get($pj, 'jenis_kelamin', data_get($rm, 'pj_jk', $identitas['pj_jk'])) === 'Perempuan' ? 'selected' : '' }}>Perempuan</option>
                             </select></div>
                         <div class="rm-pj-item"><span class="rm-pj-label">No. HP</span>:
-                            <input type="text" data-rm="pj_hp" inputmode="tel" value="{{ data_get($pj, 'no_hp', '') }}"></div>
+                            <input type="text" data-rm="pj_hp" inputmode="tel" value="{{ data_get($pj, 'no_hp', data_get($rm, 'pj_hp', $identitas['pj_hp'])) }}"></div>
                     </div>
                 </div>
             </div>
@@ -1809,7 +1882,7 @@
                         <label class="rm-judul">Edukasi</label>
                         <div class="rm-edukasi">
                             @foreach ($rmEdukasi as $item)
-                                <label><input type="checkbox" name="rm_edukasi[]" value="{{ $item }}"> {{ $item }}</label>
+                                <label><input type="checkbox" name="rm_edukasi[]" value="{{ $item }}" {{ in_array($item, data_get($rm, 'edukasi', []) ?: [], true) ? 'checked' : '' }}> {{ $item }}</label>
                             @endforeach
                         </div>
 
@@ -1850,6 +1923,7 @@
                      aria-label="Klik untuk membubuhkan tanda tangan DPJP">
                     <img id="ttdDpjpPreview" class="rm-ttd-preview" alt="Pratinjau tanda tangan DPJP" hidden>
                 </div>
+                <div class="rm-ttd-nama" id="namaDpjp">{{ $namaDokterSyaraf }}</div>
                 <button type="button" class="rm-ttd-hapus" onclick="hapusTtdDpjpTersimpan()">Hapus tanda tangan</button>
             </div>
             <div class="rm-waktu">
@@ -1959,7 +2033,7 @@
                     </div>
                     <div class="rj-field">
                         <label>Dokter Pengirim</label>
-                        <input type="text" id="rjDokter" value="dr. Ratna Wijayanti, Sp.S" readonly>
+                        <input type="text" id="rjDokter" value="{{ $namaDokterSyaraf }}" readonly>
                     </div>
                     <div class="rj-field">
                         <label>Tanggal Rujuk</label>
@@ -2040,6 +2114,9 @@
     const BOLEH_CP       = @json($bolehCp);
     const BOLEH_RESUME   = @json($bolehResume);
     const BOLEH_SIMPAN   = @json($bolehSimpan);
+
+    // Nama terang dokter DPJP Poli Syaraf
+    const NAMA_DPJP = @json($namaDokterSyaraf);
 
     // true bila user hanya boleh membuka tab Assessment (PMIK).
     // Tab lain tetap tampil tetapi disamarkan; formulirnya tidak dirender oleh server,
@@ -2334,6 +2411,100 @@
         const el = document.getElementById('cpTotal');
         if (el) el.value = total ? total.toLocaleString('id-ID') : '';
     }
+
+    // ===== Clinical Pathway: daftar harga (data simulasi) =====
+// Kunci harus sama persis dengan teks pilihan di tabel.
+const CP_HARGA = {
+    // Pemeriksaan Fisik
+    'Pemeriksaan tanda vital': 25000,
+    'Inspeksi postur tulang belakang dan gerakan aktif volumna vertebralis': 75000,
+    'Pemeriksaan motorik, reflek, dan sensorik dermatom': 100000,
+
+    // Pemeriksaan Penunjang
+    'Magnetic Resonance Imaging (MRI)': 1500000,
+    'Computerized Tomography (CT Scan)': 1200000,
+    'Foto polos lumbosakral (rontgen / X-ray)': 250000,
+
+    // Farmakologis
+    'Antipiretik': 15000,
+    'Analgesik Adjuvan': 45000,
+    'NSAID oral': 35000,
+    'Muscle Relaxant': 40000,
+    'Cairan IV kristaloid': 60000,
+
+    // Fisioterapi
+    'Terapi lampu hangat (Infra Red)': 50000,
+    'Stimulasi Listrik (TENS)': 85000
+};
+
+// Harga tetap untuk pilihan "lainnya" (yang diketik sendiri)
+const CP_HARGA_LAINNYA = 50000;
+
+function rupiah(n) {
+    return n.toLocaleString('id-ID');
+}
+
+// Hitung tarif satu baris dari semua item yang dicentang
+function hitungTarifBaris(tr) {
+    const tarif = tr ? tr.querySelector('.cp-tarif') : null;
+    if (!tarif) return; // baris tanpa tarif (Edukasi, Asesmen, dll.)
+
+    let total = 0;
+
+    tr.querySelectorAll('label.cp-check').forEach(function (label) {
+        const cb = label.querySelector('input[type=checkbox]');
+        if (!cb || !cb.checked) return;
+
+        const lain = label.querySelector('.cp-lain-teks');
+        total += lain
+            ? CP_HARGA_LAINNYA
+            : (CP_HARGA[label.textContent.trim()] ?? 0);
+    });
+
+    tarif.value = total ? rupiah(total) : '';
+    hitungTotalCP();
+}
+
+// Setup awal: tampilkan harga di tiap pilihan, kunci kolom tarif
+function siapkanHargaCP() {
+    document.querySelectorAll('#tab-pathway tr.cp-row').forEach(function (tr) {
+        const tarif = tr.querySelector('.cp-tarif');
+        if (!tarif) return;
+
+        tarif.readOnly = true;
+        tarif.placeholder = 'otomatis';
+
+        tr.querySelectorAll('label.cp-check').forEach(function (label) {
+            if (label.querySelector('.cp-lain-teks')) return;
+            const harga = CP_HARGA[label.textContent.trim()];
+            if (harga) label.dataset.harga = 'Rp ' + rupiah(harga);
+        });
+
+        hitungTarifBaris(tr);
+    });
+}
+
+// Hitung ulang saat centang berubah atau isian "lainnya" diketik
+document.addEventListener('change', function (e) {
+    if (e.target.matches('#tab-pathway input[type=checkbox]')) {
+        hitungTarifBaris(e.target.closest('tr.cp-row'));
+    }
+});
+
+document.addEventListener('input', function (e) {
+    if (e.target.matches('#tab-pathway .cp-lain-teks')) {
+        hitungTarifBaris(e.target.closest('tr.cp-row'));
+    }
+});
+
+// Baris "lainnya" yang dikosongkan lalu dihapus: hitung ulang juga
+document.addEventListener('focusout', function (e) {
+    if (!e.target.classList || !e.target.classList.contains('cp-lain-teks')) return;
+    const tr = e.target.closest('tr.cp-row');
+    setTimeout(function () { hitungTarifBaris(tr); }, 0);
+});
+
+siapkanHargaCP();
 
     // ===== Clinical Pathway: kolom Waktu terisi otomatis saat baris diisi =====
     function jamSekarang() {
@@ -3319,7 +3490,7 @@
        ========================================================= */
 
     // Ubah ke true kalau route penyimpanan Kajian Awal sudah siap.
-    const KJ_SIMPAN_KE_DB = false;
+    const KJ_SIMPAN_KE_DB = true;
     const KJ_URL_SIMPAN   = "/poli/syaraf/kajian-awal"; // sesuaikan dengan route kamu
 
     // Pindah antara halaman 1 (kajian + pemeriksaan fisik) dan 2 (status neurologis + tulang belakang)
@@ -3895,8 +4066,9 @@
        ========================================================= */
 
     // Ubah ke true bila route penyimpanan Resume Medis sudah siap.
-    const RM_SIMPAN_KE_DB = false;
-    const RM_URL_SIMPAN   = "/poli/syaraf/resume-medis"; // sesuaikan dengan route kamu
+    const RM_SIMPAN_KE_DB = true;
+    const RM_URL_SIMPAN   = @json(\Illuminate\Support\Facades\Route::has('poli.resume.store') ? route('poli.resume.store', 'syaraf') : url('/poli/resume-medis/syaraf'));
+    const RM_TERSIMPAN    = @json(\App\Http\Controllers\ResumeMedisController::ambil($id_pendaftaran ?? ($pendaftaran->id_pendaftaran ?? null)));
 
     // Contoh data SNOMED CT (lokal). Ganti dengan fetch ke API/endpoint pencarian kamu
     // di dalam rmCariKode() bila sudah ada.
@@ -4069,11 +4241,16 @@
         if (e.target === this) rmTutupModal();
     });
 
-    // ----- Isi otomatis dari SOAP / diagnosa / tindakan (seperti Obgyn) -----
+    // ----- Isi otomatis Resume Medis dari SOAP / diagnosa / tindakan -----
     // Selama belum diketik manual, isinya ikut diperbarui tiap tab Resume dibuka.
     // Setelah diketik manual, tidak ditimpa lagi.
+    //   Assesmen                          <- SOAP bagian S
+    //   Pemeriksaan Fisik                 <- SOAP bagian O
+    //   Terapi Obat                       <- SOAP bagian P, hanya kolom Resep Obat
+    //   Instruksi / Rencana Tindak Lanjut <- SOAP bagian P, hanya kolom Rencana Tindak Lanjut
+    //   Dx Utama/Sekunder                 <- SOAP bagian A; bila sudah dikode PMIK, kodenya ditambahkan
     const FIELD_RESUME_OTOMATIS = [
-        'rm_keluhan', 'rm_fisik', 'rm_terapi',
+        'rm_keluhan', 'rm_fisik', 'rm_terapi', 'rm_instruksi',
         'rm_dx_utama', 'rm_dx_sekunder', 'rm_tindakan'
     ];
 
@@ -4087,12 +4264,25 @@
     });
 
     function isiResumeOtomatis() {
+        // Gabungan satu bagian SOAP (S / O)
         const dariSoap = nama => (
             document.querySelector('textarea[name="' + nama + '"]')?.value ?? ''
         ).trim();
 
+        // Isi satu kolom SOAP tertentu (mis. resep_obat, dx_utama)
+        const dariKolom = nama => (
+            document.querySelector('textarea[data-soap-field="' + nama + '"]')?.value ?? ''
+        ).trim();
+
         // Kode + simbol dagger/asterisk (bila ada) + nama
         const teksKode = item => kodeDenganSimbol(item) + ' — ' + (item.nama ?? '');
+
+        // Diagnosa dari bagian A; bila sudah dikode, kodenya ditambahkan di belakangnya
+        const gabungDx = function (teksA, daftarKode) {
+            const kode = daftarKode.map(teksKode).join('; ');
+            if (kode === '') return teksA;
+            return teksA !== '' ? teksA + ' (' + kode + ')' : kode;
+        };
 
         const isi = (id, nilai) => {
             const el = document.getElementById(id);
@@ -4109,9 +4299,11 @@
 
         isi('rm_keluhan', dariSoap('subjective'));
         isi('rm_fisik', dariSoap('objective'));
-        isi('rm_terapi', dariSoap('plan'));
-        isi('rm_dx_utama', penyakit.length ? teksKode(penyakit[0]) : '');
-        isi('rm_dx_sekunder', penyakit.slice(1).map(teksKode).join('\n'));
+        isi('rm_terapi', dariKolom('resep_obat'));
+        // Instruksi / Rencana Tindak Lanjut: hanya kolom "Rencana Tindak Lanjut" di bagian P
+        isi('rm_instruksi', dariKolom('rencana_tindak_lanjut'));
+        isi('rm_dx_utama', gabungDx(dariKolom('dx_utama'), penyakit.slice(0, 1)));
+        isi('rm_dx_sekunder', gabungDx(dariKolom('dx_sekunder'), penyakit.slice(1)));
         isi('rm_tindakan', tindakan.map(teksKode).join('\n'));
     }
 
@@ -4266,6 +4458,30 @@
         if (e.key === 'Escape') tutupModalTtdDpjp();
     });
 
+    // ----- Muat kode SNOMED, tanda tangan & nama penanda tangan yang sudah tersimpan -----
+    (function () {
+        const r = RM_TERSIMPAN;
+        if (!r) return;
+
+        const sn = r.snomed;
+        if (sn && !Array.isArray(sn) && typeof sn === 'object') {
+            Object.keys(sn).forEach(function (kolom) {
+                rmKode[kolom] = Array.isArray(sn[kolom]) ? sn[kolom] : [];
+                rmRenderKode(kolom);
+            });
+        }
+
+        if (r.ttd_dpjp) {
+            ttdDpjpData = r.ttd_dpjp;
+            ttdDpjpTerisi = true;
+            perbaruiPratinjauTtdDpjp();
+            if (r.ttd_nama) {
+                const nm = document.getElementById('namaDpjp');
+                if (nm) nm.textContent = r.ttd_nama;
+            }
+        }
+    })();
+
     // ----- Data form Resume Medis -----
     function kumpulkanDataRM() {
         isiResumeOtomatis();
@@ -4283,16 +4499,97 @@
         // Tanda tangan DPJP
         data.ttd_dpjp = ttdDpjpTerisi ? ttdDpjpData : null;
 
+        // Nama terang dokter DPJP
+        data.nama_dpjp = (document.getElementById('namaDpjp')?.textContent ?? '').trim();
+
         return data;
     }
 
     let timerSimpanRM = null;
+
+    // Semua bagian Resume Medis wajib terisi sebelum boleh disimpan.
+    // Bila ada bagian yang memang boleh kosong, hapus barisnya dari daftar ini.
+    const RM_WAJIB = [
+        ['alamat', 'Alamat'],
+        ['kelurahan', 'Kelurahan / Desa'],
+        ['kecamatan', 'Kecamatan'],
+        ['kota', 'Kota / Kabupaten'],
+        ['provinsi', 'Provinsi'],
+        ['kode_pos', 'Kode Pos'],
+        ['pembayaran', 'Pembayaran'],
+        ['tgl_kunjungan', 'Tgl. Kunjungan'],
+        ['tgl_keluar', 'Tgl. Keluar'],
+        ['pj_nama', 'Penanggung Jawab: Nama'],
+        ['pj_hubungan', 'Penanggung Jawab: Hubungan'],
+        ['pj_jk', 'Penanggung Jawab: Jenis Kelamin'],
+        ['pj_hp', 'Penanggung Jawab: No. HP'],
+        ['keluhan', 'Assesmen'],
+        ['kesadaran', 'Tingkat Kesadaran Pasien Masuk'],
+        ['fisik', 'Pemeriksaan Fisik (Objektif)'],
+        ['penunjang', 'Pemeriksaan Penunjang'],
+        ['dx_utama', 'Diagnosa Utama / Akhir'],
+        ['dx_sekunder', 'Diagnosa Sekunder'],
+        ['tindakan', 'Tindakan Sesuai ICD-9-CM'],
+        ['terapi', 'Terapi Obat yang Diberikan'],
+        ['instruksi', 'Instruksi atau Rencana Tindak Lanjut'],
+        ['prognosis', 'Prognosis'],
+        ['kondisi_keluar', 'Kondisi Saat Meninggalkan Klinik'],
+        ['cara_keluar', 'Cara Keluar'],
+        ['tanggal_ttd', 'Tanggal (tanda tangan)'],
+        ['jam_ttd', 'Jam (tanda tangan)']
+    ];
+
+    function periksaRMLengkap() {
+        isiResumeOtomatis();
+
+        const kosong = [];
+        let pertama = null;
+
+        RM_WAJIB.forEach(function ([kunci, label]) {
+            const el = document.querySelector('#tab-resume [data-rm="' + kunci + '"]');
+            if (!el) return;
+
+            const belum = el.value.trim() === '';
+            el.style.borderColor = belum ? '#c8102e' : '';
+
+            if (belum) {
+                kosong.push(label);
+                if (!pertama) pertama = el;
+            }
+        });
+
+        if (!document.querySelector('#tab-resume input[name="rm_edukasi[]"]:checked')) {
+            kosong.push('Edukasi (pilih minimal satu)');
+        }
+
+        if (!ttdDpjpTerisi) kosong.push('Tanda tangan DPJP');
+
+        const namaDokter = (document.getElementById('namaDpjp')?.textContent ?? '').trim();
+        if (!namaDokter && !NAMA_DPJP) kosong.push('Nama dokter DPJP');
+
+        if (kosong.length) {
+            alert('Resume Medis belum dapat disimpan. Lengkapi bagian berikut:\n- ' + kosong.join('\n- '));
+            if (pertama) pertama.focus();
+            return false;
+        }
+
+        return true;
+    }
+
+    // Garis merah hilang begitu bagian yang kosong diisi
+    document.querySelectorAll('#tab-resume [data-rm]').forEach(function (el) {
+        ['input', 'change'].forEach(function (ev) {
+            el.addEventListener(ev, function () { el.style.borderColor = ''; });
+        });
+    });
 
     async function simpanRM() {
         if (!NO_RM_PASIEN) {
             alert('Data pasien tidak ditemukan.');
             return;
         }
+
+        if (!periksaRMLengkap()) return;
 
         const data = kumpulkanDataRM();
         const tombol = document.getElementById('btnSimpanRM');
@@ -4449,30 +4746,65 @@
         }
     });
 
-    // =========================================================
-    // PEMBATASAN TAMPILAN PER ROLE
-    // =========================================================
-    (function () {
-        // Kode ICD: hanya pmik / admin yang boleh menghapus
-        if (!BOLEH_ICD) {
-            const css = document.createElement('style');
-            css.textContent = '.kb-aksi-hapus{display:none !important;}';
-            document.head.appendChild(css);
+    
+    /* =========================================================
+       Muat kembali data Kajian Awal yang sudah tersimpan
+       ========================================================= */
+    const KJ_DATA_TERSIMPAN = @json($kajianAwal->data ?? null);
+
+    function kjMuatData(d) {
+        if (!d || typeof d !== 'object') return;
+
+        // TTV (TD, HR, SpO2, Suhu, RR) diisi server dari tabel ttv, jadi dilewati
+        const lewati = ['td', 'hr', 'spo2', 'suhu', 'rr'];
+
+        document.querySelectorAll('#tab-kajian [data-kj]').forEach(function (el) {
+            const k = el.dataset.kj;
+            if (lewati.includes(k) || d[k] === undefined || d[k] === null) return;
+
+            if (el.type === 'checkbox') el.checked = !!d[k];
+            else el.value = d[k];
+        });
+
+        // Radio
+        document.querySelectorAll('#tab-kajian input[type=radio]').forEach(function (r) {
+            const k = r.name.replace(/^kj_/, '');
+            if (d[k] !== undefined && d[k] !== null && r.value === d[k]) r.checked = true;
+        });
+
+        // Pemeriksaan fisik: kolom keterangan aktif bila "Tidak Normal"
+        document.querySelectorAll('#tab-kajian input[type=radio][name^="kj_fisik_"]:checked').forEach(function (r) {
+            const ket = r.closest('tr')?.querySelector('.kj-fisik-ket');
+            if (ket) ket.disabled = r.value !== 'Tidak Normal';
+        });
+
+        // Skala nyeri dan IMT
+        const nyeri = document.getElementById('kj_skala_nyeri');
+        if (nyeri && d.skala_nyeri) {
+            document.getElementById('kj_nyeri_nilai').textContent = '(' + nyeri.value + ')';
+        }
+        kjHitungIMT();
+
+        // Penanda pada gambar anatomi
+        if (Array.isArray(d.penanda_anatomi)) {
+            d.penanda_anatomi.forEach(p => kjPenanda.push(p));
+            kjRenderPenanda();
         }
 
-        // Clinical pathway: hanya dokter, perawat, admin yang boleh mengisi
-        if (!BOLEH_CP) {
-            document.querySelectorAll('#tab-pathway input, #tab-pathway textarea')
-                .forEach(el => { el.disabled = true; });
+        // Kode ICD dan keterangan klinis tulang belakang
+        if (d.tulang_belakang && typeof d.tulang_belakang === 'object') {
+            Object.keys(d.tulang_belakang).forEach(function (w) {
+                const panel = document.querySelector('.kj-dx[data-dx="' + w + '"]');
+                if (!panel) return;
+                const dipilih = [].concat(d.tulang_belakang[w].kode || [], d.tulang_belakang[w].keterangan || []);
+                panel.querySelectorAll('input.kj-cek').forEach(function (cb) {
+                    cb.checked = dipilih.includes(cb.value);
+                });
+            });
+            kjRenderRingkasan();
         }
+    }
 
-        // Resume medis: hanya dokter / admin yang mengedit.
-        if (!BOLEH_RESUME) {
-            document.querySelectorAll('#tab-resume input, #tab-resume textarea, #tab-resume select')
-                .forEach(el => { el.disabled = true; });
-            document.querySelectorAll('#tab-resume .rm-ttd-area').forEach(el => { el.style.pointerEvents = 'none'; });
-            document.querySelectorAll('#tab-resume .rm-ttd-hapus').forEach(el => { el.style.display = 'none'; });
-        }
-    })();
+    kjMuatData(KJ_DATA_TERSIMPAN);
 </script>
-@endsection 
+@endsection

@@ -3,6 +3,9 @@
     #viewForm .rf-field label { flex: 0 0 140px; }
     #viewForm .rf-field input { background: #fff; }
 
+    /* ----- Nomor permintaan otomatis (terkunci) ----- */
+    #viewForm .rf-item input[readonly] { background: #f5f5f5; color: #555; cursor: not-allowed; }
+
     /* ----- Validasi ----- */
     #viewForm .rf-error-box { outline: 1px solid #e00000; outline-offset: 4px; border-radius: 4px; }
     #viewForm .rf-msg-error { margin: 6px 0 0; font-size: 11px; color: #e00000; }
@@ -209,16 +212,7 @@
                     </div>
                     <div class="rf-item">
                         <label for="rfDiagnosis">Diagnosis Masuk<span class="rf-req">*</span></label>
-                        <input type="text" id="rfDiagnosis" list="rfDaftarDiagnosis" placeholder="Cari diagnosis..." autocomplete="off">
-                        <datalist id="rfDaftarDiagnosis">
-                            <option value="Pneumonia">
-                            <option value="Tuberkulosis paru">
-                            <option value="Fraktur">
-                            <option value="Cedera kepala">
-                            <option value="Batu ginjal">
-                            <option value="Nyeri perut">
-                            <option value="Efusi pleura">
-                        </datalist>
+                        <input type="text" id="rfDiagnosis" placeholder="Tuliskan diagnosis..." autocomplete="off">
                     </div>
                     <div class="rf-item">
                         <label>Status Alergi<span class="rf-req">*</span></label>
@@ -316,6 +310,16 @@
 
     let berkas = []; // { file, nama, url, gambar }
 
+    // Pasien mandiri: Dokter Pengirim & Diagnosis Masuk tidak wajib (otomatis "-")
+    let pasienMandiri = false;
+    function aturWajibMandiri(mandiri) {
+        pasienMandiri = mandiri;
+        ['rfDokter', 'rfDiagnosis'].forEach(function (id) {
+            const bintang = document.querySelector('label[for="' + id + '"] .rf-req');
+            if (bintang) bintang.style.display = mandiri ? 'none' : '';
+        });
+    }
+
     // ---------- Util ----------
     function toast(pesan, jenis) {
         const el = document.createElement('div');
@@ -333,6 +337,49 @@
 
     function nilaiDicentang(name) {
         return Array.from(step1.querySelectorAll('input[name="' + name + '"]:checked')).map(function (el) { return el.value; });
+    }
+
+    // ---------- Nomor permintaan otomatis (pasien mandiri) ----------
+    // Format: RAD-YYYYMMDD-001, lanjut dari nomor tertinggi hari ini.
+    // Nomor yang sudah dikeluarkan diingat per kunjungan, jadi tidak ganti-ganti
+    // saat form yang sama dibuka ulang, dan tidak kembar antar pasien.
+    const nomorDikeluarkan = {};
+
+    function nomorBerikutnya(kunci) {
+        if (nomorDikeluarkan[kunci]) return nomorDikeluarkan[kunci];
+
+        const awalan = 'RAD-' + String(window.RADIOLOGI_HARI_INI || '').replace(/-/g, '') + '-';
+        let maks = 0;
+        const terpakai = {}; // semua nomor yang sudah ada (mandiri maupun rujukan, format apa pun)
+
+        function cek(no) {
+            no = String(no || '');
+            if (!no) return;
+            terpakai[no] = true;
+            if (no.indexOf(awalan) !== 0) return;
+            const n = parseInt(no.slice(awalan.length), 10);
+            if (n > maks) maks = n;
+        }
+
+        document.querySelectorAll('.row-pasien').forEach(function (row) {
+            let d;
+            try { d = JSON.parse(row.getAttribute('data-pasien')); } catch (e) { return; }
+            (d.riwayat || []).forEach(function (r) {
+                cek(r.nomor_permintaan);
+                if (r.hasil) cek(r.hasil.nomor_permintaan);
+            });
+        });
+        Object.keys(nomorDikeluarkan).forEach(function (k) { cek(nomorDikeluarkan[k]); });
+
+        // Naikkan terus sampai benar-benar belum dipakai nomor mana pun (termasuk nomor rujukan)
+        let baru;
+        do {
+            maks++;
+            baru = awalan + String(maks).padStart(3, '0');
+        } while (terpakai[baru]);
+
+        nomorDikeluarkan[kunci] = baru;
+        return baru;
     }
 
     // ---------- Stepper ----------
@@ -361,14 +408,20 @@
             return false;
         }
 
-        // Semua isian permintaan wajib diisi
+        // Pasien mandiri: Dokter Pengirim & Diagnosis Masuk yang kosong diisi "-"
+        if (pasienMandiri) {
+            if ($('rfDokter').value.trim() === '') $('rfDokter').value = '-';
+            if ($('rfDiagnosis').value.trim() === '') $('rfDiagnosis').value = '-';
+        }
+
+        // Isian permintaan wajib diisi (kecuali Dokter Pengirim & Diagnosis Masuk untuk pasien mandiri)
         const wajib = [
             ['rfNomor', 'Nomor Permintaan', $('rfNomor').value.trim() !== ''],
             ['rfTanggal', 'Tanggal Permintaan', $('rfTanggal').value !== ''],
             ['rfJam', 'Jam Permintaan', $('rfJam').value !== ''],
-            ['rfDokter', 'Dokter Pengirim', $('rfDokter').value.trim() !== ''],
+            ['rfDokter', 'Dokter Pengirim', pasienMandiri || $('rfDokter').value.trim() !== ''],
             ['rfGrupPrioritas', 'Prioritas Pemeriksaan', !!step1.querySelector('input[name="rfPrioritas"]:checked')],
-            ['rfDiagnosis', 'Diagnosis Masuk', $('rfDiagnosis').value.trim() !== ''],
+            ['rfDiagnosis', 'Diagnosis Masuk', pasienMandiri || $('rfDiagnosis').value.trim() !== ''],
             ['rfGrupAlergi', 'Status Alergi', !!step1.querySelector('input[name="rfAlergi"]:checked')]
         ];
 
@@ -581,7 +634,9 @@
         ].forEach(function (id) { tandaiError(id, false); });
 
         const sekarang = new Date();
+        aturWajibMandiri(false);
         $('rfNomor').value = '';
+        $('rfNomor').readOnly = false;
         $('rfTanggal').value = sekarang.getFullYear() + '-' + pad(sekarang.getMonth() + 1) + '-' + pad(sekarang.getDate());
         $('rfJam').value = pad(sekarang.getHours()) + ':' + pad(sekarang.getMinutes());
         $('rfDokter').value = '';
@@ -590,12 +645,32 @@
         $('rfBtnSimpan').disabled = false;
     };
 
-    // ---------- Isi otomatis dari rujukan (dipanggil index setelah rfReset) ----------
-    // HANYA untuk pasien yang berasal dari rujukan poli: ceklist, dokter pengirim,
-    // nomor permintaan, diagnosis masuk, dan status alergi terisi sendiri.
-    // Pasien MANDIRI: form dibiarkan kosong (diisi petugas).
+    // ---------- Isi otomatis (dipanggil index setelah rfReset) ----------
+    // Pasien MANDIRI (tanpa rujukan): Nomor Permintaan dibuat otomatis berurutan
+    //   (RAD-YYYYMMDD-001, -002, ...), isian lain dibiarkan kosong (diisi petugas).
+    // Pasien RUJUKAN poli: ceklist, dokter pengirim, nomor permintaan,
+    //   diagnosis masuk, dan status alergi terisi sendiri dari rujukan.
     window.rfIsi = function (r) {
-        if (!r || !r.rujukan) return;
+        if (!r) return;
+
+        // ----- Pasien mandiri -----
+        if (!r.rujukan) {
+            aturWajibMandiri(true);
+            const kunci = $('r-no-rm').value + '|' + (r.id_pendaftaran || r.tgl);
+            // Bila server mengirim nomor_permintaan, nomor dari server yang dipakai
+            $('rfNomor').value = r.nomor_permintaan || nomorBerikutnya(kunci);
+            $('rfNomor').readOnly = true;
+            // Tidak ada dokter pengirim / diagnosis dari rujukan => "-" (boleh diubah)
+            $('rfDokter').value = '-';
+            $('rfDiagnosis').value = '-';
+            return;
+        }
+
+        // ----- Pasien rujukan: nomor dari rujukan, terkunci -----
+        aturWajibMandiri(false);
+        const kunciRujukan = $('r-no-rm').value + '|' + (r.id_pendaftaran || r.tgl);
+        $('rfNomor').value = r.nomor_permintaan || nomorBerikutnya(kunciRujukan);
+        $('rfNomor').readOnly = true;
 
         const pilihan = Array.from(step1.querySelectorAll('input[name="ceklist"]'));
         const lainnya = [];
@@ -611,7 +686,6 @@
             lainnyaTeks.value = lainnya.join(', ');
         }
 
-        if (r.nomor_permintaan) $('rfNomor').value = r.nomor_permintaan;
         if (r.dokter_pengirim && r.dokter_pengirim !== '-') $('rfDokter').value = r.dokter_pengirim;
         if (r.diagnosis_masuk) $('rfDiagnosis').value = r.diagnosis_masuk;
 

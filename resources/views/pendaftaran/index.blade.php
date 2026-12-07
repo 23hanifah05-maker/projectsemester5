@@ -87,8 +87,8 @@
     </form>
 
     {{-- TABEL MASTER DATA PASIEN --}}
-    <div style="width: 100%; overflow-x: auto;">
-        <table class="table-pendaftaran">
+    <div class="table-wrap">
+        <table class="table-pendaftaran table-master">
 
             <thead>
                 <tr>
@@ -204,7 +204,7 @@
                     <tr
                         class="row-pasien"
                         data-pasien="{{ json_encode($dataDetail, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) }}"
-                        title="Klik dua kali untuk melihat detail"
+                        title="Klik untuk melihat riwayat kunjungan"
                     >
                         <td>{{ $index + 1 }}</td>
 
@@ -349,6 +349,86 @@
     </div>
 </div>
 
+{{-- MODAL RIWAYAT KUNJUNGAN --}}
+<div class="custom-modal-overlay" id="riwayatModal">
+    <div class="custom-modal-box modal-kunjungan">
+
+        <div class="custom-modal-header">
+            <h3>Riwayat Kunjungan Pasien</h3>
+            <button type="button" class="custom-modal-close" onclick="tutupRiwayat()">&times;</button>
+        </div>
+
+        <div class="custom-modal-body">
+            <div><b>No. RM</b> : <span id="rw-norm"></span></div>
+            <div style="margin-bottom:10px;"><b>Nama</b> : <span id="rw-nama"></span></div>
+
+            <div class="table-wrap">
+                <table class="table-pendaftaran table-riwayat">
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Tgl. Registrasi</th>
+                            <th>Poli</th>
+                            <th>Dokter</th>
+                            <th>Pembayaran</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rw-body"></tbody>
+                </table>
+            </div>
+
+            {{-- Panel edit kunjungan --}}
+            <div class="box" id="rw-edit-box" style="display:none; margin-top:14px;">
+                <div class="box-title">Edit Kunjungan</div>
+                <input type="hidden" id="rw-edit-id">
+
+                <div class="row">
+                    <label for="rw-edit-poli">Poli</label>
+                    <select id="rw-edit-poli">
+                        <option value="">-- Pilih Poli --</option>
+                        <option value="saraf">Poli Saraf</option>
+                        <option value="obgyn">Poli Obgyn</option>
+                        <option value="jantung">Poli Jantung</option>
+                        <option value="jiwa">Poli Jiwa</option>
+                        <option value="radiologi">Radiologi</option>
+                    </select>
+                </div>
+
+                <div class="row">
+                    <label for="rw-edit-dokter">Dokter</label>
+                    <input type="text" id="rw-edit-dokter" readonly class="input-terkunci">
+                </div>
+
+                <div class="row">
+                    <label for="rw-edit-bayar">Pembayaran</label>
+                    <select id="rw-edit-bayar">
+                        <option value="bpjs">BPJS</option>
+                        <option value="umum">Umum</option>
+                        <option value="asuransi">Asuransi swasta</option>
+                    </select>
+                </div>
+
+                <div class="row" id="rw-row-bpjs" style="display:none;">
+                    <label for="rw-edit-bpjs">No. BPJS</label>
+                    <input type="text" id="rw-edit-bpjs" inputmode="numeric" maxlength="13"
+                           oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; gap:10px;">
+                    <button type="button" class="btn-modal btn-modal-secondary" onclick="batalEditRiwayat()">Batal</button>
+                    <button type="button" class="btn-modal btn-modal-primary" id="rw-simpan" onclick="simpanEditRiwayat()">Simpan</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="custom-modal-footer">
+            <button type="button" class="btn-modal btn-modal-secondary" onclick="tutupRiwayat()">Tutup</button>
+        </div>
+
+    </div>
+</div>
+
 {{-- MODAL TAMBAH KUNJUNGAN --}}
 <div class="custom-modal-overlay" id="kunjunganModal">
     <div class="custom-modal-box modal-kunjungan">
@@ -479,7 +559,7 @@
                             {{-- No. BPJS: hanya tampil jika pembayaran = BPJS --}}
                             <div class="row" id="kj-row-no-bpjs" style="display:none;">
                                 <label for="kj-no-bpjs">No. BPJS</label>
-                                <input type="text" name="no_bpjs" id="kj-no-bpjs"
+                                <input type="text" name="nomor_bpjs" id="kj-no-bpjs"
                                        inputmode="numeric" maxlength="13"
                                        oninput="formatBpjsKj(this)">
                                 <small class="err" id="kjNoBpjsError"></small>
@@ -836,6 +916,206 @@ function closePasienModal() {
     document.getElementById('pasienModal').classList.remove('show');
 }
 
+/* ===== RIWAYAT KUNJUNGAN (klik baris pasien) ===== */
+let riwayatNoRm = '';
+let riwayatBerubah = false;
+let riwayatData = [];
+
+const headerJson = {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    'X-Requested-With': 'XMLHttpRequest',
+    'X-CSRF-TOKEN': "{{ csrf_token() }}"
+};
+
+const urlRiwayat = noRm =>
+    "{{ url('pendaftaran') }}/" + encodeURIComponent(noRm) + "/kunjungan";
+
+const urlKunjunganId = id =>
+    "{{ url('pendaftaran/kunjungan') }}/" + id;
+
+const esc = t => String(t ?? '-').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
+
+function labelBayar(b) {
+    b = String(b || '').toLowerCase();
+    return b === 'bpjs' ? 'BPJS'
+        : b === 'umum' ? 'Umum'
+        : b.includes('asuransi') ? 'Asuransi swasta'
+        : (b || '-');
+}
+
+function bukaRiwayat(row) {
+    let d;
+
+    try {
+        d = JSON.parse(row.getAttribute('data-pasien'));
+    } catch (e) {
+        alert('Data pasien gagal dibaca.');
+        return;
+    }
+
+    riwayatNoRm = d.no_rm;
+    riwayatBerubah = false;
+
+    document.getElementById('rw-norm').textContent = d.no_rm || '-';
+    document.getElementById('rw-nama').textContent = d.nama_pasien || '-';
+
+    batalEditRiwayat();
+    document.getElementById('riwayatModal').classList.add('show');
+    muatRiwayat();
+}
+
+async function muatRiwayat() {
+    const body = document.getElementById('rw-body');
+    body.innerHTML = '<tr><td colspan="6" class="td-kosong">Memuat...</td></tr>';
+
+    try {
+        const res = await fetch(urlRiwayat(riwayatNoRm), { headers: headerJson });
+        const json = await res.json();
+
+        if (!res.ok || !json.success) {
+            throw new Error(json.message || 'HTTP ' + res.status);
+        }
+
+        riwayatData = json.data;
+
+        if (!riwayatData.length) {
+            body.innerHTML =
+                '<tr><td colspan="6" class="td-kosong">Belum ada riwayat kunjungan.</td></tr>';
+            return;
+        }
+
+        body.innerHTML = riwayatData.map((k, i) => `
+            <tr>
+                <td>${i + 1}</td>
+                <td>${formatTanggal(k.tgl_registrasi)}</td>
+                <td>${esc(k.nama_poli)}</td>
+                <td>${esc(k.dpjp)}</td>
+                <td>${esc(labelBayar(k.jenis_pembayaran))}${k.nomor_bpjs ? ' (' + esc(k.nomor_bpjs) + ')' : ''}</td>
+                <td class="aksi-cell">
+                    <button type="button" class="btn-aksi" title="Edit Kunjungan"
+                            onclick="editRiwayat(${k.id_pendaftaran})">✎</button>
+                    <button type="button" class="btn-aksi" title="Hapus Kunjungan"
+                            onclick="hapusRiwayat(${k.id_pendaftaran})">🗑</button>
+                </td>
+            </tr>`).join('');
+    } catch (err) {
+        body.innerHTML =
+            `<tr><td colspan="6" class="td-kosong">Riwayat kunjungan gagal dimuat: ${esc(err.message)}</td></tr>`;
+    }
+}
+
+function editRiwayat(id) {
+    const k = riwayatData.find(x => x.id_pendaftaran == id);
+    if (!k) return;
+
+    document.getElementById('rw-edit-id').value = id;
+    document.getElementById('rw-edit-poli').value = k.poli_slug || '';
+    document.getElementById('rw-edit-dokter').value = k.dpjp || '';
+
+    const b = String(k.jenis_pembayaran || '').toLowerCase();
+    document.getElementById('rw-edit-bayar').value =
+        b === 'bpjs' ? 'bpjs' : b === 'umum' ? 'umum' : 'asuransi';
+
+    document.getElementById('rw-edit-bpjs').value = k.nomor_bpjs || '';
+    aturBpjsRiwayat();
+
+    document.getElementById('rw-edit-box').style.display = '';
+}
+
+function batalEditRiwayat() {
+    document.getElementById('rw-edit-box').style.display = 'none';
+}
+
+function aturBpjsRiwayat() {
+    const bpjs = document.getElementById('rw-edit-bayar').value === 'bpjs';
+    document.getElementById('rw-row-bpjs').style.display = bpjs ? '' : 'none';
+
+    if (!bpjs) document.getElementById('rw-edit-bpjs').value = '';
+}
+
+async function simpanEditRiwayat() {
+    const id = document.getElementById('rw-edit-id').value;
+    const poli = document.getElementById('rw-edit-poli').value;
+    const bayar = document.getElementById('rw-edit-bayar').value;
+    const bpjs = document.getElementById('rw-edit-bpjs').value.trim();
+
+    if (!poli) {
+        alert('Pilih poli terlebih dahulu.');
+        return;
+    }
+
+    if (bayar === 'bpjs' && !/^\d{13}$/.test(bpjs)) {
+        alert('Nomor BPJS harus 13 digit angka.');
+        return;
+    }
+
+    const tombol = document.getElementById('rw-simpan');
+    tombol.disabled = true;
+
+    try {
+        const res = await fetch(urlKunjunganId(id), {
+            method: 'PUT',
+            headers: headerJson,
+            body: JSON.stringify({
+                poli: poli,
+                dokter: document.getElementById('rw-edit-dokter').value,
+                pembayaran: bayar,
+                nomor_bpjs: bayar === 'bpjs' ? bpjs : null
+            })
+        });
+
+        const json = await res.json();
+
+        if (!res.ok || !json.success) {
+            const pesan = Object.values(json.errors || {}).flat().join('\n');
+            throw new Error(pesan || json.message || 'Gagal menyimpan.');
+        }
+
+        riwayatBerubah = true;
+        batalEditRiwayat();
+        await muatRiwayat();
+    } catch (err) {
+        alert('Perubahan belum tersimpan: ' + err.message);
+    } finally {
+        tombol.disabled = false;
+    }
+}
+
+async function hapusRiwayat(id) {
+    if (!confirm('Hapus kunjungan ini? Data pemeriksaan pada kunjungan ini juga ikut terhapus.')) {
+        return;
+    }
+
+    try {
+        const res = await fetch(urlKunjunganId(id), {
+            method: 'DELETE',
+            headers: headerJson
+        });
+
+        const json = await res.json();
+
+        if (!res.ok || !json.success) {
+            throw new Error(json.message || 'Gagal menghapus kunjungan.');
+        }
+
+        riwayatBerubah = true;
+        batalEditRiwayat();
+        await muatRiwayat();
+    } catch (err) {
+        alert(err.message);
+    }
+}
+
+function tutupRiwayat() {
+    document.getElementById('riwayatModal').classList.remove('show');
+
+    // Segarkan tabel utama bila ada perubahan
+    if (riwayatBerubah) window.location.reload();
+}
+
 /* ===== TAMBAH KUNJUNGAN ===== */
 const dokterPerPoliKj = {
     saraf: 'dr. Ratna Wijayanti, Sp.S',
@@ -856,6 +1136,18 @@ document.addEventListener('DOMContentLoaded', function () {
     // Tampilkan/sembunyikan No. BPJS saat metode pembayaran diganti
     const bayar = document.getElementById('kj-pembayaran');
     if (bayar) bayar.addEventListener('change', aturNoBpjsKj);
+
+    // Modal riwayat: poli -> dokter otomatis, pembayaran -> No. BPJS
+    const rwPoli = document.getElementById('rw-edit-poli');
+    if (rwPoli) {
+        rwPoli.addEventListener('change', function () {
+            document.getElementById('rw-edit-dokter').value =
+                dokterPerPoliKj[rwPoli.value] || '';
+        });
+    }
+
+    const rwBayar = document.getElementById('rw-edit-bayar');
+    if (rwBayar) rwBayar.addEventListener('change', aturBpjsRiwayat);
 });
 
 function formatHpKj(input) {
@@ -947,7 +1239,7 @@ function bukaConsentDariKunjungan() {
 function validasiKunjungan(form) {
     // No. BPJS wajib 13 digit kalau pembayaran = BPJS
     if (form.elements['pembayaran'].value === 'bpjs' &&
-        !/^\d{13}$/.test(form.elements['no_bpjs'].value)) {
+        !/^\d{13}$/.test(form.elements['nomor_bpjs'].value)) {
         alert('Nomor BPJS harus 13 digit angka.');
         document.getElementById('kj-no-bpjs').focus();
         return false;
@@ -1180,21 +1472,11 @@ async function simpanEdit() {
     tombol.textContent = 'Menyimpan...';
 
     try {
-        console.log('No. RM:', noRm);
-        console.log(
-            'URL update:',
-            "{{ url('pendaftaran') }}/" + encodeURIComponent(noRm)
-        );
         const response = await fetch(
             "{{ url('pendaftaran') }}/" + encodeURIComponent(noRm),
             {
                 method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': "{{ csrf_token() }}"
-                },
+                headers: headerJson,
                 body: JSON.stringify(payload)
             }
         );
@@ -1248,12 +1530,7 @@ async function hapusPasien(button) {
             "{{ url('pendaftaran') }}/" + encodeURIComponent(noRm),
             {
                 method: 'DELETE',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': "{{ csrf_token() }}"
-                }
+                headers: headerJson
             }
         );
 
@@ -1279,17 +1556,21 @@ async function hapusPasien(button) {
     }
 }
 
-document.addEventListener('dblclick', function(event) {
+// Klik baris pasien (di luar kolom aksi) -> tampilkan riwayat kunjungan
+document.addEventListener('click', function (event) {
     const row = event.target.closest('.row-pasien');
-    if (!row) return;
+    if (!row || event.target.closest('.aksi-cell')) return;
 
-    const tombolDetail = row.querySelector('.btn-aksi');
-    if (tombolDetail) bukaDetail(tombolDetail);
+    bukaRiwayat(row);
 });
 
 document.addEventListener('click', function(event) {
     if (event.target === document.getElementById('pasienModal')) {
         closePasienModal();
+    }
+
+    if (event.target === document.getElementById('riwayatModal')) {
+        tutupRiwayat();
     }
 
     if (event.target === document.getElementById('kunjunganModal')) {
@@ -1304,6 +1585,7 @@ document.addEventListener('click', function(event) {
 document.addEventListener('keydown', function(event) {
     if (event.key === 'Escape') {
         closePasienModal();
+        tutupRiwayat();
         tutupKunjungan();
         tutupEdit();
     }

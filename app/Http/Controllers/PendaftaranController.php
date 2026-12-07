@@ -181,11 +181,13 @@ class PendaftaranController extends Controller
             'kabupaten' => 'required|string',
             'provinsi' => 'required|string|max:100',
             'kode_pos' => 'required|digits_between:1,10',
+            'negara' => 'required|string|max:100',
 
             'pj_nama' => 'required|string|max:100',
             'pj_hubungan' => 'required|string|max:20',
             'pj_jenis_kelamin' => 'required|integer|between:0,4',
             'pj_no_hp' => 'required|string|max:13',
+            'pj_alamat' => 'required|string',
 
             'poli' => 'required|string|exists:poli,slug',
             'dokter' => 'required|string|max:100',
@@ -195,11 +197,11 @@ class PendaftaranController extends Controller
                 Rule::in(['umum', 'asuransi', 'bpjs']),
             ],
             'nomor_bpjs' => [
-    'nullable',
-    'required_if:pembayaran,bpjs',
-    'string',
-    'digits_between:1,13',
-],
+                'nullable',
+                'required_if:pembayaran,bpjs',
+                'string',
+                'digits_between:1,13',
+            ],
 
             'general_consent' => 'required|in:1',
 
@@ -286,10 +288,12 @@ class PendaftaranController extends Controller
                 'provinsi' => $validated['provinsi'],
                 'kecamatan' => $validated['kecamatan'],
                 'kode_pos' => $validated['kode_pos'],
+                'negara' => $validated['negara'],
                 'pj_nama' => $validated['pj_nama'],
                 'pj_hubungan' => $validated['pj_hubungan'],
                 'pj_jenis_kelamin' => $validated['pj_jenis_kelamin'],
                 'pj_no_hp' => $pjNoHp,
+                'pj_alamat' => $validated['pj_alamat'],
             ]);
 
             $pendaftaran = Pendaftaran::create([
@@ -446,6 +450,143 @@ class PendaftaranController extends Controller
         return redirect()
             ->route('pendaftaran.index')
             ->with('success', 'Kunjungan baru berhasil disimpan.');
+    }
+
+    /**
+     * Mengambil seluruh riwayat kunjungan (semua poli) milik satu pasien.
+     * Dipakai modal "Riwayat Kunjungan Pasien" di master data.
+     */
+    public function riwayatKunjungan($no_rm)
+    {
+        Pasien::where('no_rm', $no_rm)->firstOrFail();
+
+        $data = DB::table('pendaftaran as p')
+            ->leftJoin('poli as po', 'po.id_poli', '=', 'p.id_poli')
+            ->where('p.no_rm', $no_rm)
+            ->orderByDesc('p.id_pendaftaran')
+            ->select(
+                'p.id_pendaftaran',
+                'p.tgl_registrasi',
+                'p.dpjp',
+                'p.jenis_pembayaran',
+                'p.nomor_bpjs',
+                'po.slug as poli_slug',
+                'po.nama_poli'
+            )
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $data,
+        ]);
+    }
+
+    /**
+     * Mengubah satu kunjungan (poli, dokter, pembayaran, no. BPJS).
+     */
+    public function updateKunjungan(Request $request, $id)
+    {
+        $kunjungan = Pendaftaran::where('id_pendaftaran', $id)->firstOrFail();
+
+        $validated = $request->validate([
+            'poli' => 'required|string|exists:poli,slug',
+            'dokter' => 'required|string|max:100',
+
+            'pembayaran' => [
+                'required',
+                Rule::in(['umum', 'asuransi', 'bpjs']),
+            ],
+            'nomor_bpjs' => [
+                'nullable',
+                'required_if:pembayaran,bpjs',
+                'string',
+                'digits_between:1,13',
+            ],
+        ]);
+
+        $dataPoli = Poli::where('slug', $validated['poli'])->firstOrFail();
+
+        $jenisPembayaran = match ($validated['pembayaran']) {
+            'umum' => 'umum',
+            'asuransi' => 'asuransi swasta',
+            'bpjs' => 'BPJS',
+        };
+
+        $kunjungan->update([
+            'id_poli' => $dataPoli->id_poli,
+            'dpjp' => $validated['dokter'],
+            'jenis_pembayaran' => $jenisPembayaran,
+            'nomor_bpjs' => $validated['pembayaran'] === 'bpjs'
+                ? $validated['nomor_bpjs']
+                : null,
+        ]);
+
+        Audit::catat(
+            'Mengubah kunjungan #' . $id . ' menjadi ' . $dataPoli->nama_poli
+                . ' (' . $jenisPembayaran . ')',
+            'Pendaftaran',
+            $kunjungan->no_rm
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kunjungan berhasil diperbarui.',
+        ]);
+    }
+
+    /**
+     * Menghapus satu kunjungan (mis. pasien tidak jadi berobat).
+     * Data pasien dan kunjungan lain tidak ikut terhapus.
+     */
+    public function destroyKunjungan($id)
+    {
+        $kunjungan = Pendaftaran::where('id_pendaftaran', $id)->firstOrFail();
+        $noRm = $kunjungan->no_rm;
+
+        try {
+            DB::transaction(function () use ($id, $kunjungan) {
+                // Hapus semua baris di tabel yang ber-FK ke pendaftaran(id_pendaftaran)
+                $relasi = DB::table('information_schema.KEY_COLUMN_USAGE')
+                    ->where('TABLE_SCHEMA', DB::getDatabaseName())
+                    ->where('REFERENCED_TABLE_NAME', 'pendaftaran')
+                    ->where('REFERENCED_COLUMN_NAME', 'id_pendaftaran')
+                    ->select('TABLE_NAME', 'COLUMN_NAME')
+                    ->get();
+
+                foreach ($relasi as $rel) {
+                    DB::table($rel->TABLE_NAME)
+                        ->where($rel->COLUMN_NAME, $id)
+                        ->delete();
+                }
+
+                $kunjungan->delete();
+            });
+
+            // Hapus file General Consent milik kunjungan ini saja
+            $folder = 'general_consent/' . $noRm;
+
+            Storage::disk('public')->delete([
+                $folder . '/ttd_pemberi_' . $id . '.png',
+                $folder . '/ttd_pasien_' . $id . '.png',
+                $folder . '/data_' . $id . '.json',
+            ]);
+
+            Audit::catat(
+                'Menghapus kunjungan #' . $id,
+                'Pendaftaran',
+                $noRm
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Kunjungan berhasil dihapus.',
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menghapus kunjungan: ' . $e->getMessage(),
+            ], 422);
+        }
     }
 
     /**

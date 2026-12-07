@@ -12,7 +12,8 @@ use App\Http\Controllers\AuditTrailController;
 use App\Http\Controllers\TtvController;
 use App\Http\Controllers\AssesmenController;
 use App\Http\Controllers\ClinicalPathwayController;
-use App\Http\Controllers\ResumeMedisSementaraController;
+use App\Http\Controllers\ResumeMedisController;
+use App\Http\Controllers\KajianAwalController;
 
 /*
 |--------------------------------------------------------------------------
@@ -25,8 +26,8 @@ use App\Http\Controllers\ResumeMedisSementaraController;
 |             di tabel poli), poli lain menampilkan 403.
 | perawat   : edit TTV, S, O, clinical pathway.
 |             Hanya LIHAT: A, P, ICD, rujukan, informed consent, resume, radiologi.
-| pmik      : edit pendaftaran dan kode ICD (+ SNOMED).
-|             Hanya LIHAT: riwayat kunjungan, SOAP, resume.
+| pmik      : edit pendaftaran dan kode ICD (+ SNOMED), resume.
+|             Hanya LIHAT: riwayat kunjungan, SOAP.
 | radiologi : dashboard dan halaman radiologi.
 |
 | General Consent (halaman Poli Obgyn, Saraf, Jantung, dan Jiwa): dokter,
@@ -80,9 +81,21 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
             Route::get('/create', [PendaftaranController::class, 'create'])->name('create');
             Route::post('/', [PendaftaranController::class, 'store'])->name('store');
 
-            // Tambah kunjungan baru untuk pasien yang sudah terdaftar
+            // Riwayat kunjungan pasien (JSON), tambah kunjungan baru
+            Route::get('/{no_rm}/kunjungan', [PendaftaranController::class, 'riwayatKunjungan'])
+                ->name('kunjungan.riwayat');
+
             Route::post('/{no_rm}/kunjungan', [PendaftaranController::class, 'storeKunjungan'])
                 ->name('kunjungan.store');
+
+            // Edit & hapus satu kunjungan (berdasarkan id_pendaftaran)
+            Route::put('/kunjungan/{id}', [PendaftaranController::class, 'updateKunjungan'])
+                ->whereNumber('id')
+                ->name('kunjungan.update');
+
+            Route::delete('/kunjungan/{id}', [PendaftaranController::class, 'destroyKunjungan'])
+                ->whereNumber('id')
+                ->name('kunjungan.destroy');
 
             Route::get('/{id}', [PendaftaranController::class, 'show'])->name('show');
             Route::get('/{id}/edit', [PendaftaranController::class, 'edit'])->name('edit');
@@ -203,12 +216,17 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
 
 
     // ------------------------------------------------------------------
-    // Clinical Pathway (simpan): dokter, perawat (+ admin)
+    // Clinical Pathway (simpan) + Kajian Awal Poli Saraf (simpan):
+    // dokter, perawat (+ admin)
     // ------------------------------------------------------------------
     Route::middleware('role:dokter,perawat')->group(function () {
 
         Route::post('/poli/syaraf/clinical-pathway', [ClinicalPathwayController::class, 'store'])
             ->name('poli.syaraf.clinical-pathway.store');
+
+        // Kajian Awal Poli Saraf: GCS, Kesadaran, Rehabilitasi, Keluhan Utama
+        Route::post('/poli/syaraf/kajian-awal', [KajianAwalController::class, 'store'])
+            ->name('poli.syaraf.kajian-awal.store');
     });
 
 
@@ -237,32 +255,27 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
     // General Consent (simpan dari halaman Poli Obgyn, Saraf, Jantung, Jiwa):
     // dokter, perawat, pmik (+ admin)
     // ------------------------------------------------------------------
-    Route::middleware('role:dokter,perawat,pmik')->group(function () {
+        Route::middleware('role:perawat,pmik')->group(function () {
 
         Route::post('/poli/obgyn/general-consent/simpan', [PoliController::class, 'simpanGeneralConsent'])
             ->name('poli.obgyn.general-consent.simpan');
 
         Route::post('/poli/syaraf/general-consent/simpan', [PoliController::class, 'simpanGeneralConsent'])
             ->name('poli.syaraf.general-consent.simpan');
-
-        // BARU: General Consent Poli Jantung & Poli Jiwa
-        Route::post('/poli/jantung/general-consent/simpan', [PoliController::class, 'simpanGeneralConsent'])
-            ->name('poli.jantung.general-consent.simpan');
-
-        Route::post('/poli/jiwa/general-consent/simpan', [PoliController::class, 'simpanGeneralConsent'])
-            ->name('poli.jiwa.general-consent.simpan');
     });
 
 
     // ------------------------------------------------------------------
-    // Resume Medis Jantung & Jiwa (SEMENTARA ke session, belum database):
+    // Resume Medis SEMUA POLI (DATABASE, tabel resume_medis):
     // dokter, pmik (+ admin). Perawat hanya LIHAT.
+    // URL tetap di bawah /poli/{poli}/ supaya BatasiPoliDokter tetap berlaku.
+    // Penyimpanan: 1 id_pendaftaran = 1 resume (update kalau sudah ada).
     // ------------------------------------------------------------------
     Route::middleware('role:dokter,pmik')->group(function () {
 
-        Route::post('/poli/{poli}/resume-medis-sementara', [ResumeMedisSementaraController::class, 'store'])
-            ->whereIn('poli', ['jantung', 'jiwa'])
-            ->name('poli.resume-sementara.store');
+        Route::post('/poli/{poli}/resume-medis', [ResumeMedisController::class, 'store'])
+            ->whereIn('poli', ['obgyn', 'syaraf', 'jantung', 'jiwa'])
+            ->name('poli.resume.store');
     });
 
 
@@ -337,49 +350,54 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
     });
 
     // INTEGRASI SATUSEHAT
-Route::middleware('role:admin,pmik')
-    ->prefix('pengaturan')
-    ->name('pengaturan.')
-    ->group(function () {
+    Route::middleware('role:admin,pmik')
+        ->prefix('pengaturan')
+        ->name('pengaturan.')
+        ->group(function () {
 
-        Route::get('/integrasi-satusehat', [SatuSehatLogController::class, 'index'])
-            ->name('integrasi-satusehat.index');
+            Route::get('/integrasi-satusehat', [SatuSehatLogController::class, 'index'])
+                ->name('integrasi-satusehat.index');
 
-        Route::get('/integrasi-satusehat/{id}', [SatuSehatLogController::class, 'show'])
-            ->whereNumber('id')
-            ->name('integrasi-satusehat.show');
+            Route::get('/integrasi-satusehat/{id}', [SatuSehatLogController::class, 'show'])
+                ->whereNumber('id')
+                ->name('integrasi-satusehat.show');
 
-    });
+        });
 
-// UJI KONEKSI SATUSEHAT (KHUSUS ADMIN)
-Route::post(
-    '/pengaturan/integrasi-satusehat/uji-koneksi',
-    [SatuSehatLogController::class, 'testConnection']
-)
-    ->middleware('role:admin')
-    ->name('pengaturan.integrasi-satusehat.test');
-// PENCARIAN PATIENT SATUSEHAT (KHUSUS ADMIN)
-Route::post(
-    '/pengaturan/integrasi-satusehat/cari-patient',
-    [SatuSehatLogController::class, 'searchPatient']
-)
-    ->middleware('role:admin')
-    ->name('pengaturan.integrasi-satusehat.patient-search');
-
-// PENCARIAN PRACTITIONER SATUSEHAT (KHUSUS ADMIN)
-Route::post(
-    '/pengaturan/integrasi-satusehat/cari-practitioner',
-    [SatuSehatLogController::class, 'searchPractitioner']
-)
-    ->middleware('role:admin')
-    ->name('pengaturan.integrasi-satusehat.practitioner-search');
+    // UJI KONEKSI SATUSEHAT (KHUSUS ADMIN)
+    Route::post(
+        '/pengaturan/integrasi-satusehat/uji-koneksi',
+        [SatuSehatLogController::class, 'testConnection']
+    )
+        ->middleware('role:admin')
+        ->name('pengaturan.integrasi-satusehat.test');
 
 
-Route::post(
-    '/pengaturan/integrasi-satusehat/petakan-patient',
-    [SatuSehatLogController::class, 'mapLocalPatient']
-)
-    ->middleware('role:admin')
-    ->name('pengaturan.integrasi-satusehat.map-patient');
+    // PENCARIAN PATIENT SATUSEHAT (KHUSUS ADMIN)
+    Route::post(
+        '/pengaturan/integrasi-satusehat/cari-patient',
+        [SatuSehatLogController::class, 'searchPatient']
+    )
+        ->middleware('role:admin')
+        ->name('pengaturan.integrasi-satusehat.patient-search');
+
+
+    // PENCARIAN PRACTITIONER SATUSEHAT (KHUSUS ADMIN)
+    Route::post(
+        '/pengaturan/integrasi-satusehat/cari-practitioner',
+        [SatuSehatLogController::class, 'searchPractitioner']
+    )
+        ->middleware('role:admin')
+        ->name('pengaturan.integrasi-satusehat.practitioner-search');
+
+
+    // PEMETAAN PATIENT SATUSEHAT (KHUSUS ADMIN)
+    Route::post(
+        '/pengaturan/integrasi-satusehat/petakan-patient',
+        [SatuSehatLogController::class, 'mapLocalPatient']
+    )
+        ->middleware('role:admin')
+        ->name('pengaturan.integrasi-satusehat.map-patient');
 
 });
+

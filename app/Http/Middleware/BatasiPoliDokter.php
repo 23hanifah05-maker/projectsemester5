@@ -12,6 +12,13 @@ class BatasiPoliDokter
 {
     private const DAFTAR_POLI = ['saraf', 'obgyn', 'jantung', 'jiwa'];
 
+    private const RUTE_POLI = [
+        'saraf'   => 'poli.syaraf',
+        'obgyn'   => 'poli.obgyn',
+        'jantung' => 'poli.jantung',
+        'jiwa'    => 'poli.jiwa',
+    ];
+
     public function handle(Request $request, Closure $next)
     {
         $user = Auth::user();
@@ -20,10 +27,11 @@ class BatasiPoliDokter
             return $next($request);
         }
 
-        // slug poli milik dokter yang sedang login (username = nama_dokter)
-        $poliSaya = DB::table('poli')
-            ->where('nama_dokter', $user->username)
-            ->value('slug');
+        // poli milik dokter yang sedang login (dari kolom id_poli di tabel user)
+        $idPoliSaya = $user->id_poli;
+        $poliSaya = $idPoliSaya
+            ? DB::table('poli')->where('id_poli', $idPoliSaya)->value('slug')
+            : null;
 
         // 1) poli menurut URL
         $slugUrl = null;
@@ -42,11 +50,22 @@ class BatasiPoliDokter
             }
         }
 
-        $hanyaLihat = $slugUrl
+        $poliLain = $slugUrl
             && in_array($slugUrl, self::DAFTAR_POLI, true)
             && $slugUrl !== $poliSaya;
 
-        // 2) poli menurut data kunjungan yang dikirim (untuk simpan/ubah)
+        $hanyaLihat = (bool) $poliLain;
+
+        // 2) membuka poli lain: hanya halaman pasien yang punya riwayat di poli dokter ini
+        if ($poliLain && $request->isMethodSafe()) {
+            $noRm = $request->route('no_rm');
+
+            if (!$noRm || !$this->punyaRiwayat($noRm, $idPoliSaya, $slugUrl)) {
+                return redirect()->route(self::RUTE_POLI[$poliSaya] ?? 'dashboard');
+            }
+        }
+
+        // 3) poli menurut data kunjungan yang dikirim (untuk simpan/ubah)
         if (!$request->isMethodSafe()) {
             $idKunjungan = $request->input('id_pendaftaran')
                 ?? $request->input('id_kunjungan')
@@ -123,5 +142,27 @@ JS;
         }
 
         return $response;
+    }
+
+    // pasien punya kunjungan di poli dokter ini DAN di poli yang sedang dibuka
+    private function punyaRiwayat($noRm, $idPoliSaya, string $slugLain): bool
+    {
+        if (!$idPoliSaya) {
+            return false;
+        }
+
+        $idPoliLain = DB::table('poli')->where('slug', $slugLain)->value('id_poli');
+
+        if (!$idPoliLain) {
+            return false;
+        }
+
+        $adaDiPoliSaya = DB::table('pendaftaran')
+            ->where('no_rm', $noRm)->where('id_poli', $idPoliSaya)->exists();
+
+        $adaDiPoliLain = DB::table('pendaftaran')
+            ->where('no_rm', $noRm)->where('id_poli', $idPoliLain)->exists();
+
+        return $adaDiPoliSaya && $adaDiPoliLain;
     }
 }
