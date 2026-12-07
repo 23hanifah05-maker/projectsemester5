@@ -13,12 +13,12 @@ class BatasiPoliDokter
     private const DAFTAR_POLI = ['saraf', 'obgyn', 'jantung', 'jiwa', 'radiologi'];
 
     private const RUTE_POLI = [
-    'saraf'     => 'poli.syaraf',
-    'obgyn'     => 'poli.obgyn',
-    'jantung'   => 'poli.jantung',
-    'jiwa'      => 'poli.jiwa',
-    'radiologi' => 'radiologi.index',
-];
+        'saraf'     => 'poli.syaraf',
+        'obgyn'     => 'poli.obgyn',
+        'jantung'   => 'poli.jantung',
+        'jiwa'      => 'poli.jiwa',
+        'radiologi' => 'radiologi.index',
+    ];
 
     public function handle(Request $request, Closure $next)
     {
@@ -28,24 +28,22 @@ class BatasiPoliDokter
             return $next($request);
         }
 
-        // poli milik dokter yang sedang login (dari kolom id_poli di tabel user)
+        // Poli milik dokter yang sedang login
         $idPoliSaya = $user->id_poli;
         $poliSaya = $idPoliSaya
             ? DB::table('poli')->where('id_poli', $idPoliSaya)->value('slug')
             : null;
 
-        // 1) poli menurut URL
+        // 1) Poli menurut URL
         $slugUrl = null;
 
         if ($request->segment(1) === 'poli' || $request->segment(1) === 'radiologi') {
             $slugUrl = $request->segment(2);
 
-            // /poli/show/{slug}: slug ada di segmen ke-3
             if ($slugUrl === 'show') {
                 $slugUrl = $request->segment(3);
             }
 
-            // di URL tertulis "syaraf", di tabel poli tertulis "saraf"
             if ($slugUrl === 'syaraf') {
                 $slugUrl = 'saraf';
             }
@@ -57,16 +55,20 @@ class BatasiPoliDokter
 
         $hanyaLihat = (bool) $poliLain;
 
-        // 2) membuka poli lain: hanya halaman pasien yang punya riwayat di poli dokter ini
+        // 2) Membuka poli lain
+        //    - Halaman daftar poli (tanpa no_rm): boleh dibuka, hanya lihat
+        //    - Halaman pasien (ada no_rm): wajib punya riwayat di poli tersebut
         if ($poliLain && $request->isMethodSafe()) {
             $noRm = $request->route('no_rm');
 
-            if (!$noRm || !$this->punyaRiwayat($noRm, $idPoliSaya, $slugUrl)) {
-                return redirect()->route(self::RUTE_POLI[$poliSaya] ?? 'dashboard');
+            if ($noRm && !$this->punyaRiwayat($noRm, $idPoliSaya, $slugUrl)) {
+                return redirect()
+                    ->route(self::RUTE_POLI[$poliSaya] ?? 'dashboard')
+                    ->with('error', 'Pasien ini belum punya riwayat di Poli ' . ucfirst($slugUrl) . '.');
             }
         }
 
-        // 3) poli menurut data kunjungan yang dikirim (untuk simpan/ubah)
+        // 3) Poli menurut data kunjungan yang dikirim (simpan/ubah)
         if (!$request->isMethodSafe()) {
             $idKunjungan = $request->input('id_pendaftaran')
                 ?? $request->input('id_kunjungan')
@@ -84,11 +86,11 @@ class BatasiPoliDokter
             }
         }
 
-        // dipakai di view: $poliDokterSaya dan $hanyaLihat
+        // Dipakai di view: $poliDokterSaya dan $hanyaLihat
         View::share('poliDokterSaya', $poliSaya);
         View::share('hanyaLihat', $hanyaLihat);
 
-        // di poli lain, semua aksi selain melihat ditolak server
+        // Di poli lain, semua aksi selain melihat ditolak server
         if ($hanyaLihat && !$request->isMethodSafe()) {
             $pesan = 'Anda hanya dapat melihat data poli ini, tidak dapat mengubahnya.';
 
@@ -104,7 +106,7 @@ class BatasiPoliDokter
 
         $response = $next($request);
 
-        // di poli lain, kunci kolom isian dan tombol aksi di tampilan
+        // Di poli lain, kunci kolom isian dan tombol aksi di tampilan
         if ($hanyaLihat
             && $request->isMethodSafe()
             && !$response->isRedirection()
@@ -137,15 +139,19 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 JS;
 
-            $response->setContent(
-                str_ireplace('</body>', $script . '</body>', $response->getContent())
-            );
+            // Sisipkan hanya di </body> yang TERAKHIR (bukan yang ada di dalam teks JavaScript)
+            $isi = $response->getContent();
+            $pos = strripos($isi, '</body>');
+
+            if ($pos !== false) {
+                $response->setContent(substr_replace($isi, $script, $pos, 0));
+            }
         }
 
         return $response;
     }
 
-    // pasien punya kunjungan di poli dokter ini DAN di poli yang sedang dibuka
+    // Pasien punya kunjungan di poli dokter ini DAN di poli yang sedang dibuka
     private function punyaRiwayat($noRm, $idPoliSaya, string $slugLain): bool
     {
         if (!$idPoliSaya) {

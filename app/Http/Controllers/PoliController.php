@@ -788,15 +788,20 @@ class PoliController extends Controller
      *
      * Dipakai tab Radiologi di keempat poli (Saraf, Obgyn, Jantung, Jiwa).
      *
-     * Hanya hasil dari RUJUKAN kunjungan ini yang tampil: tabel radiologi mencatat
-     * kunjungan poli perujuk di kolom id_pendaftaran_asal. Pasien radiologi yang
-     * datang MANDIRI (id_pendaftaran_asal kosong) tidak muncul di poli mana pun,
-     * hanya di menu Radiologi.
+     * Pencarian memakai id_pendaftaran_asal (kunjungan poli yang merujuk),
+     * BUKAN id_pendaftaran (itu kunjungan baru di poli Radiologi).
+     *
+     * Bila satu kunjungan dirujuk ke Radiologi lebih dari sekali, baris yang
+     * sudah ada hasilnya diutamakan; selebihnya yang terbaru.
+     *
+     * Pasien radiologi yang datang MANDIRI (id_pendaftaran_asal kosong)
+     * tidak muncul di poli mana pun, hanya di menu Radiologi.
      */
     private function radiologiKunjungan(Pendaftaran $pendaftaran): ?array
     {
         $baris = DB::table('radiologi')
-            ->where('id_pendaftaran', $pendaftaran->id_pendaftaran)
+            ->where('id_pendaftaran_asal', $pendaftaran->id_pendaftaran)
+            ->orderByRaw("CASE WHEN hasil_pemeriksaan IS NOT NULL AND hasil_pemeriksaan <> '' THEN 0 ELSE 1 END")
             ->orderByDesc('id_radiologi')
             ->first();
 
