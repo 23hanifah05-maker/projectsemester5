@@ -793,7 +793,7 @@ document.addEventListener('DOMContentLoaded', function () {
         obgyn: 'dr. Aditya Iqbal M, Sp.OG',
         jantung: 'dr. Bagus Fitriadi, Sp.JP',
         jiwa: 'dr. Devi Anggraeni P, Sp.KJ',
-        radiologi: 'Dr. Spesialis Radiologi'
+        radiologi: 'dr. Ichwanul Aminin, Sp.Rad'
     };
 
     function sesuaikanDokter() {
