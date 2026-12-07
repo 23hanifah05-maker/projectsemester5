@@ -19,14 +19,14 @@ return new class extends Migration
 
         // Hapus kolom lama setelah data berhasil dipindahkan.
         Schema::table('radiologi', function (Blueprint $table) {
-            $table->dropColumn('id_pendaftaran (f)');
+            $table->dropColumn('id_pendaftaran');
         });
     }
 
     public function down(): void
     {
         Schema::table('radiologi', function (Blueprint $table) {
-            $table->integer('id_pendaftaran (f)')->nullable();
+            $table->integer('id_pendaftaran')->nullable();
         });
 
         DB::statement("
