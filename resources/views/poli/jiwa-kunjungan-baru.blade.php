@@ -544,7 +544,7 @@
         ];
         $boleh = ['S' => $bisaSO, 'O' => $bisaSO, 'A' => $bisaAP];
 
-        // Isian P (urutan sama dengan Poli Jiwa / Syaraf; Resep Obat ditaruh paling bawah)
+        // Isian P (Resep Obat ditaruh paling bawah)
         $nonFarmakologis = [
             'p_tindakan_medis'    => 'Tindakan Medis',
             'p_konseling_edukasi' => 'Konseling Edukasi',
@@ -634,11 +634,104 @@
 
         $identitas['kode_pos'] = substr(preg_replace('/\D/', '', $identitas['kode_pos']), 0, 5);
 
-        try {
-            $identitas['tgl_kunjungan'] = $identitas['tgl_kunjungan'] !== ''
-                ? \Carbon\Carbon::parse($identitas['tgl_kunjungan'])->format('Y-m-d') : '';
-        } catch (\Throwable $e) {
-            $identitas['tgl_kunjungan'] = '';
+        // Ubah tanggal/waktu apa pun menjadi format kolom datetime-local (tanggal + jam)
+        $keDateTime = function ($nilai) {
+            if (!is_scalar($nilai) || trim((string) $nilai) === '') {
+                return '';
+            }
+            try {
+                return \Carbon\Carbon::parse($nilai)->format('Y-m-d\TH:i');
+            } catch (\Throwable $e) {
+                return '';
+            }
+        };
+
+        // Tanggal & jam masuk dari data pendaftaran (cadangan; yang utama dari General Consent, lihat di bawah).
+        // Harus ada jamnya, bukan 00:00.
+        $identitas['tgl_kunjungan'] = (function () use ($sumberIdentitas, $kolomIdentitas, $keDateTime) {
+            $adaJam = fn ($v) => is_scalar($v)
+                && preg_match('/\d{1,2}:\d{2}/', (string) $v)
+                && !preg_match('/\b00:00(:00)?(\.\d+)?\b/', (string) $v);
+
+            $kolomJam = ['jam_daftar', 'jam_kunjungan', 'jam_pendaftaran', 'waktu_daftar', 'waktu_kunjungan', 'jam', 'waktu'];
+
+            // 1) nilai yang sudah memuat tanggal + jam sungguhan
+            foreach ($sumberIdentitas as $row) {
+                foreach ($kolomIdentitas['tgl_kunjungan'] as $k) {
+                    if ($adaJam($row[$k] ?? null)) {
+                        return $keDateTime($row[$k]);
+                    }
+                }
+            }
+
+            // 2) kolom tanggal + kolom jam terpisah
+            foreach ($sumberIdentitas as $row) {
+                foreach ($kolomIdentitas['tgl_kunjungan'] as $k) {
+                    $tgl = $row[$k] ?? null;
+                    if (!is_scalar($tgl) || trim((string) $tgl) === '') continue;
+                    foreach ($kolomJam as $kj) {
+                        $jam = $row[$kj] ?? null;
+                        if (is_scalar($jam) && preg_match('/^\d{1,2}:\d{2}/', trim((string) $jam))) {
+                            return $keDateTime(\Carbon\Carbon::parse($tgl)->format('Y-m-d') . ' ' . trim((string) $jam));
+                        }
+                    }
+                }
+            }
+
+            // 3) hanya tanggal
+            foreach ($sumberIdentitas as $row) {
+                foreach ($kolomIdentitas['tgl_kunjungan'] as $k) {
+                    $tgl = $row[$k] ?? null;
+                    if (is_scalar($tgl) && trim((string) $tgl) !== '') return $keDateTime($tgl);
+                }
+            }
+
+            return '';
+        })();
+
+        // ---------- Tgl./Jam Masuk dan Keluar (rawat jalan) ----------
+        // Masuk  = tanggal + jam General Consent yang diisi saat pasien mendaftar.
+        //          Cadangan: data resume tersimpan (bukan 00:00), lalu data pendaftaran.
+        // Keluar = saat pasien selesai dilayani; terisi otomatis oleh JavaScript bila belum pernah tersimpan.
+        $masukTersimpan = $keDateTime(data_get($resumeSesi, 'tgl_kunjungan'));
+        if (str_ends_with($masukTersimpan, 'T00:00')) {
+            $masukTersimpan = '';
+        }
+
+        $masukConsent = '';
+        if (!empty($generalConsent)) {
+            try {
+                $tglGc = $generalConsent->tanggal ?? null;
+                $jamGc = trim((string) ($generalConsent->jam ?? ''));
+
+                if ($tglGc instanceof \DateTimeInterface) {
+                    $tglGc = $tglGc->format('Y-m-d');
+                } elseif (is_scalar($tglGc) && trim((string) $tglGc) !== '') {
+                    $tglGc = \Carbon\Carbon::parse((string) $tglGc)->format('Y-m-d');
+                } else {
+                    $tglGc = null;
+                }
+
+                if ($tglGc) {
+                    $masukConsent = $keDateTime($tglGc . ' ' . ($jamGc !== '' ? $jamGc : '00:00'));
+                }
+            } catch (\Throwable $e) {
+                $masukConsent = '';
+            }
+
+            // Cadangan: waktu consent dibuat
+            if ($masukConsent === '') {
+                $masukConsent = $keDateTime($generalConsent->created_at ?? null);
+            }
+        }
+
+        $nilaiMasuk = $masukConsent
+            ?: ($masukTersimpan
+                ?: $identitas['tgl_kunjungan']);
+
+        $nilaiKeluar = $keDateTime(data_get($resumeSesi, 'tgl_keluar'));
+        if (str_ends_with($nilaiKeluar, 'T00:00')) {
+            $nilaiKeluar = '';
         }
 
         // ---------- Nama terang DPJP = dokter yang dipilih di PENDAFTARAN kunjungan ini ----------
@@ -689,7 +782,7 @@
             }
         }
 
-        // Nama dokter poli (cadangan bila dokter di pendaftaran tidak terbaca). Isi bila sudah pasti, mis. 'dr. Nama, Sp.JP'
+        // Nama dokter poli (cadangan bila dokter di pendaftaran tidak terbaca). Isi bila sudah pasti, mis. 'dr. Nama, Sp.XX'
         $namaDokterPoli = '';
         if ($namaDpjp === '' && $namaDokterPoli !== '') {
             $namaDpjp = $namaDokterPoli;
@@ -742,13 +835,15 @@
         ];
 
         // [id, label, placeholder, pilihan]
+        // Klinik hanya melayani rawat jalan, jadi pilihan "Meninggal" tidak disediakan.
+        // Pilihan pertama ("Pilih ...") hanya petunjuk: disabled, tidak bisa dipilih kembali.
         $rmSelect = [
             ['rmPrognosis', 'Prognosis', 'Pilih prognosis',
                 ['Ad bonam', 'Dubia ad bonam', 'Dubia ad malam', 'Ad malam']],
             ['rmKondisiKeluar', 'Kondisi Saat Meninggalkan Klinik', 'Pilih kondisi',
-                ['Sembuh', 'Membaik', 'Belum sembuh', 'Meninggal']],
+                ['Sembuh', 'Membaik', 'Belum sembuh']],
             ['rmCaraKeluar', 'Cara Keluar', 'Pilih cara keluar',
-                ['Atas persetujuan dokter', 'Dirujuk', 'Atas permintaan sendiri', 'Pulang paksa', 'Meninggal']],
+                ['Atas persetujuan dokter', 'Dirujuk', 'Atas permintaan sendiri', 'Pulang paksa']],
         ];
     @endphp
 
@@ -831,7 +926,7 @@
                     </div>
                 @endforeach
 
-                {{-- P (urutan & label disamakan dengan Poli Jiwa / Syaraf) --}}
+                {{-- P --}}
                 <div class="kb-soap" data-soap="P">
                     <div class="kb-badge">P</div>
                     <div class="kb-soap-card">
@@ -965,7 +1060,7 @@
             </div>
         </div>
 
-        {{-- ===== TAB GENERAL CONSENT (formulir langsung tampil, sama dengan Obgyn / Syaraf / Jiwa) ===== --}}
+        {{-- ===== TAB GENERAL CONSENT (formulir langsung tampil, sama dengan Obgyn / Syaraf) ===== --}}
         <div class="kb-pane" id="tab-consent">
             <script>
                 window.GC_URL_SIMPAN     = @json($rute('poli.jiwa.general-consent.simpan'));
@@ -990,7 +1085,7 @@
             @include('pendaftaran.partials.general-consent', ['inline' => true])
         </div>
 
-        {{-- ===== TAB RESUME MEDIS (tampilan & pola fungsi sama dengan Poli Syaraf / Obgyn) ===== --}}
+        {{-- ===== TAB RESUME MEDIS (tampilan & pola fungsi sama dengan Poli Obgyn) ===== --}}
         <div class="kb-pane" id="tab-resume">
             <div class="rm-wrap">
 
@@ -1031,13 +1126,13 @@
 
                     <div class="rm-top-col">
                         <div class="rm-line">
-                            <label for="rmTglKunjungan">Tgl. Kunjungan</label>
-                            <input type="date" id="rmTglKunjungan" class="rm-input" value="{{ $identitas['tgl_kunjungan'] }}">
+                            <label for="rmTglKunjungan">Tgl. / Jam Masuk</label>
+                            <input type="datetime-local" id="rmTglKunjungan" class="rm-input" title="Waktu pasien mendaftar" value="{{ $nilaiMasuk }}">
                         </div>
 
                         <div class="rm-line">
-                            <label for="rmTglKeluar">Tgl. Keluar</label>
-                            <input type="date" id="rmTglKeluar" class="rm-input">
+                            <label for="rmTglKeluar">Tgl. / Jam Keluar</label>
+                            <input type="datetime-local" id="rmTglKeluar" class="rm-input" title="Waktu pasien selesai dilayani" value="{{ $nilaiKeluar }}">
                         </div>
 
                         <div class="rm-pj">
@@ -1104,7 +1199,7 @@
                             <div class="rm-blok">
                                 <label class="rm-lbl" for="{{ $id }}">{{ $label }}</label>
                                 <select id="{{ $id }}" class="rm-input">
-                                    <option value="">{{ $placeholder }}</option>
+                                    <option value="" disabled selected>{{ $placeholder }}</option>
                                     @foreach ($opsi as $opt)
                                         <option value="{{ $opt }}">{{ $opt }}</option>
                                     @endforeach
@@ -1290,6 +1385,10 @@
         window.gcSetelahSimpan = function () {
             SUDAH_CONSENT = true;
             window.GC_SUDAH_ADA = true;
+
+            // Tgl./Jam Masuk Resume Medis = saat General Consent baru saja disimpan
+            const masuk = document.getElementById('rmTglKunjungan');
+            if (masuk) masuk.value = formatDateTimeLokal(new Date());
 
             document.getElementById('tabResumeBtn')?.classList.remove('terkunci');
 
@@ -1621,8 +1720,33 @@
         renderDiagnosa('tindakan');
 
         // =========================================================
-        // RESUME MEDIS (pola sama dengan Poli Syaraf / Obgyn)
+        // RESUME MEDIS (pola sama dengan Poli Obgyn)
         // =========================================================
+
+        // ----- Tgl./Jam Keluar = saat pasien selesai dilayani -----
+        // Format kolom datetime-local: YYYY-MM-DDTHH:mm
+        function formatDateTimeLokal(d) {
+            const dua = n => String(n).padStart(2, '0');
+            return d.getFullYear() + '-' + dua(d.getMonth() + 1) + '-' + dua(d.getDate()) +
+                   'T' + dua(d.getHours()) + ':' + dua(d.getMinutes());
+        }
+
+        // Selama belum pernah tersimpan dan belum diubah manual, waktu keluar selalu mengikuti
+        // waktu sekarang (setiap tab Resume dibuka dan saat Simpan ditekan).
+        function perbaruiWaktuKeluar() {
+            const el = document.getElementById('rmTglKeluar');
+            if (!el) return;
+
+            if (el.value === '' || el.dataset.otomatis === '1') {
+                el.value = formatDateTimeLokal(new Date());
+                el.dataset.otomatis = '1';
+            }
+        }
+
+        document.getElementById('rmTglKeluar')?.addEventListener('input', function () {
+            // Diubah manual oleh petugas: tidak ditimpa lagi
+            this.dataset.otomatis = '';
+        });
 
         // Kolom yang diisi otomatis dari SOAP / Kode ICD. Selama belum diketik
         // manual, isinya ikut diperbarui setiap tab Resume Medis dibuka;
@@ -1644,6 +1768,7 @@
         });
 
         // id elemen => nama kolom data resume (disimpan lewat ResumeMedisController)
+        // Tgl./Jam Masuk dan Keluar tidak ada di sini: nilainya dihitung server (blok @php di atas).
         const PETA_RESUME = {
             rmAlamat: 'alamat',
             rmKelurahan: 'kelurahan',
@@ -1652,8 +1777,6 @@
             rmProvinsi: 'provinsi',
             rmKodePos: 'kode_pos',
             rmPembayaran: 'pembayaran',
-            rmTglKunjungan: 'tgl_kunjungan',
-            rmTglKeluar: 'tgl_keluar',
             rmPjNama: 'pj_nama',
             rmPjHubungan: 'pj_hubungan',
             rmPjJk: 'pj_jk',
@@ -1729,6 +1852,9 @@
         }
 
         function isiResumeOtomatis() {
+            // Waktu keluar mengikuti saat pasien selesai dilayani
+            perbaruiWaktuKeluar();
+
             const isi = function (id, nilai) {
                 const el = document.getElementById(id);
                 if (!el) return;
@@ -1809,8 +1935,8 @@
             ['rmProvinsi', 'Provinsi'],
             ['rmKodePos', 'Kode Pos'],
             ['rmPembayaran', 'Pembayaran'],
-            ['rmTglKunjungan', 'Tgl. Kunjungan'],
-            ['rmTglKeluar', 'Tgl. Keluar'],
+            ['rmTglKunjungan', 'Tgl. / Jam Masuk'],
+            ['rmTglKeluar', 'Tgl. / Jam Keluar'],
             ['rmPjNama', 'Penanggung Jawab: Nama'],
             ['rmPjHubungan', 'Penanggung Jawab: Hubungan'],
             ['rmPjJk', 'Penanggung Jawab: Jenis Kelamin'],
@@ -1942,6 +2068,12 @@
                 const p = String(s).split('-');
                 return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : esc(s);
             };
+            // Tanggal + jam dari nilai datetime-local (YYYY-MM-DDTHH:mm)
+            const tglJam = function (s) {
+                if (!s) return '-';
+                const bagian = String(s).split('T');
+                return bagian[1] ? tgl(bagian[0]) + ' ' + esc(bagian[1]) : tgl(bagian[0]);
+            };
 
             const alamatLengkap = [d.alamat, d.kelurahan, d.kecamatan, d.kota, d.provinsi, d.kode_pos]
                 .filter(Boolean).join(', ');
@@ -1967,14 +2099,14 @@
                 '.ttd{width:260px;margin-left:auto;margin-top:22px;text-align:center}' +
                 '.ttd .nm{display:inline-block;min-width:180px;border-bottom:1px solid #000;font-weight:bold;padding-bottom:1px}' +
                 '</style></head><body>' +
-                '<h2>RESUME MEDIS</h2>' +
+                '<h2>RESUME MEDIS - POLI JIWA</h2>' +
                 '<table>' +
                 baris('No. RM', esc(NO_RM_PASIEN || '-')) +
                 baris('Nama', esc(NAMA_PASIEN || '-')) +
                 baris('Alamat', teks(alamatLengkap)) +
                 baris('Pembayaran', teks(d.pembayaran)) +
-                baris('Tgl. Kunjungan', tgl(d.tgl_kunjungan)) +
-                baris('Tgl. Keluar', tgl(d.tgl_keluar)) +
+                baris('Tgl. / Jam Masuk', tglJam(d.tgl_kunjungan)) +
+                baris('Tgl. / Jam Keluar', tglJam(d.tgl_keluar)) +
                 baris('Penanggung Jawab',
                     teks([d.pj_nama, d.pj_hubungan && '(' + d.pj_hubungan + ')', d.pj_jk, d.pj_hp].filter(Boolean).join(' - '))) +
                 '</table>' +
@@ -2158,6 +2290,7 @@
         });
 
         // Muat resume yang sudah tersimpan di database
+        // Tgl./Jam Masuk dan Keluar dihitung server (lihat blok @php), jadi dilewati di sini.
         (function () {
             const r = RESUME_TERSIMPAN;
             if (!r) return;
@@ -2188,23 +2321,22 @@
                 ttdDpjpData = r.ttd_dpjp;
                 ttdDpjpTerisi = true;
                 perbaruiPratinjauTtdDpjp();
-
             }
         })();
 
-        // Tanggal kunjungan/keluar/tanda tangan dan jam terisi hari ini
+        // Tanggal dan jam tanda tangan terisi sekarang; Tgl./Jam Keluar diisi perbaruiWaktuKeluar()
         (function () {
             const d = new Date();
             const dua = n => String(n).padStart(2, '0');
-            const hari = d.getFullYear() + '-' + dua(d.getMonth() + 1) + '-' + dua(d.getDate());
+            const hariIni = d.getFullYear() + '-' + dua(d.getMonth() + 1) + '-' + dua(d.getDate());
 
-            ['rmTglKunjungan', 'rmTglKeluar', 'rmTglTtd'].forEach(function (id) {
-                const el = document.getElementById(id);
-                if (el && !el.value) el.value = hari;
-            });
+            const tglTtd = document.getElementById('rmTglTtd');
+            if (tglTtd && !tglTtd.value) tglTtd.value = hariIni;
 
             const jam = document.getElementById('rmJamTtd');
             if (jam && !jam.value) jam.value = dua(d.getHours()) + ':' + dua(d.getMinutes());
+
+            perbaruiWaktuKeluar();
         })();
 
         // Resume medis: hanya dokter / admin yang mengedit (sama dengan Obgyn / Syaraf)
