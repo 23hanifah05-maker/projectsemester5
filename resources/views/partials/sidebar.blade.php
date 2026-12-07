@@ -217,7 +217,6 @@
         opacity: 0.8;
     }
 
-
     /* =====================================================
        POPUP KONFIRMASI LOGOUT
     ===================================================== */
@@ -290,13 +289,32 @@
 ===================================================== -->
 
 @php
-    // Role user yang sedang login
-    $role = auth()->user()->role;
+    // Data user yang sedang login
+    $user = auth()->user();
+    $role = $user->role;
+    $idPoli = (int) ($user->id_poli ?? 0);
+
+    // Admin, perawat, dan PMIK dapat melihat semua poli
+    $bolehLihatSemuaPoli = in_array($role, [
+        'admin',
+        'perawat',
+        'pmik'
+    ]);
+
+    // Dokter hanya melihat menu poli miliknya
+    $tampilkanMenuPoli = $bolehLihatSemuaPoli
+        || ($role === 'dokter' && in_array($idPoli, [1, 2, 3, 4]));
+
+    // Radiologi untuk admin, role radiologi, dan dokter poli Radiologi
+    $tampilkanRadiologi = in_array($role, ['admin', 'radiologi'])
+        || ($role === 'dokter' && $idPoli === 5);
 @endphp
+
 
 <div class="sidebar" id="mySidebar">
 
     <div>
+
         <div class="sidebar-header">
             <img src="{{ asset('images/logo.png') }}" alt="Logo">
             <h3>KLINIK UTAMA<br>MERAH PUTIH</h3>
@@ -310,52 +328,63 @@
             <li>
                 <a href="{{ route('dashboard') }}"
                    class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
+
                     <div class="left-content">
                         <i class="fa-solid fa-house icon-main"></i>
                         Dashboard
                     </div>
+
                 </a>
             </li>
 
 
-            {{-- Pendaftaran: admin, pmik --}}
+            {{-- Pendaftaran: admin dan PMIK --}}
             @if(in_array($role, ['admin', 'pmik']))
+
             <li>
                 <a href="{{ route('pendaftaran.index') }}"
                    class="{{ request()->routeIs('pendaftaran*') ? 'active' : '' }}">
+
                     <div class="left-content">
                         <i class="fa-solid fa-address-book icon-main"></i>
                         Pendaftaran
                     </div>
+
                 </a>
             </li>
+
             @endif
 
 
-            {{-- Poli: admin, dokter, perawat, pmik --}}
-            @if(in_array($role, ['admin', 'dokter', 'perawat', 'pmik']))
+            {{-- =================================================
+                 MENU POLI
+                 Admin, perawat, PMIK: semua poli
+                 Dokter: hanya poli miliknya
+            ================================================== --}}
+
+            @if($tampilkanMenuPoli)
+
+            @php
+                $isSyaraf = request()->routeIs('poli.syaraf*')
+                    || request()->is('*syaraf*');
+
+                $isObgyn = request()->routeIs('poli.obgyn*')
+                    || request()->is('*obgyn*');
+
+                $isJantung = request()->routeIs('poli.jantung*')
+                    || request()->is('*jantung*');
+
+                $isJiwa = request()->routeIs('poli.jiwa*')
+                    || request()->is('*jiwa*');
+
+                $poliOpen = $isSyaraf
+                    || $isObgyn
+                    || $isJantung
+                    || $isJiwa
+                    || request()->routeIs('poli.*');
+            @endphp
 
             <li class="has-dropdown">
-
-                @php
-                    $isSyaraf = request()->routeIs('poli.syaraf*')
-                        || request()->is('*syaraf*');
-
-                    $isObgyn = request()->routeIs('poli.obgyn*')
-                        || request()->is('*obgyn*');
-
-                    $isJantung = request()->routeIs('poli.jantung*')
-                        || request()->is('*jantung*');
-
-                    $isJiwa = request()->routeIs('poli.jiwa*')
-                        || request()->is('*jiwa*');
-
-                    $poliOpen = $isSyaraf
-                        || $isObgyn
-                        || $isJantung
-                        || $isJiwa
-                        || request()->routeIs('poli.*');
-                @endphp
 
                 <a href="#"
                    id="btnPoli"
@@ -367,51 +396,89 @@
                     </div>
 
                     <i class="fa-solid fa-chevron-down dropdown-icon"></i>
+
                 </a>
 
                 <ul class="submenu {{ $poliOpen ? 'show' : '' }}"
                     id="menuPoli">
 
+                    {{-- Poli Saraf --}}
+                    @if($bolehLihatSemuaPoli || $idPoli === 1)
+
                     <li>
                         <a href="{{ route('poli.syaraf') }}"
                            class="{{ $isSyaraf ? 'active' : '' }}">
+
                             <i class="fa-solid fa-brain"></i>
                             Poli Syaraf
+
                         </a>
                     </li>
+
+                    @endif
+
+
+                    {{-- Poli Obgyn --}}
+                    @if($bolehLihatSemuaPoli || $idPoli === 2)
 
                     <li>
                         <a href="{{ route('poli.obgyn') }}"
                            class="{{ $isObgyn ? 'active' : '' }}">
+
                             <i class="fa-solid fa-person-dress"></i>
                             Poli Obgyn
+
                         </a>
                     </li>
+
+                    @endif
+
+
+                    {{-- Poli Jantung --}}
+                    @if($bolehLihatSemuaPoli || $idPoli === 3)
 
                     <li>
                         <a href="{{ route('poli.jantung') }}"
                            class="{{ $isJantung ? 'active' : '' }}">
+
                             <i class="fa-solid fa-heart-pulse"></i>
                             Poli Jantung
+
                         </a>
                     </li>
+
+                    @endif
+
+
+                    {{-- Poli Jiwa --}}
+                    @if($bolehLihatSemuaPoli || $idPoli === 4)
 
                     <li>
                         <a href="{{ route('poli.jiwa') }}"
                            class="{{ $isJiwa ? 'active' : '' }}">
+
                             <i class="fa-solid fa-head-side-virus"></i>
                             Poli Jiwa
+
                         </a>
                     </li>
 
+                    @endif
+
                 </ul>
+
             </li>
 
             @endif
 
 
-            {{-- Radiologi: admin, radiologi --}}
-            @if(in_array($role, ['admin', 'radiologi']))
+            {{-- =================================================
+                 MENU RADIOLOGI
+                 Admin, role radiologi, dokter id_poli 5
+            ================================================== --}}
+
+            @if($tampilkanRadiologi)
+
             <li>
                 <a href="{{ route('radiologi.index') }}"
                    class="{{ request()->routeIs('radiologi*') ? 'active' : '' }}">
@@ -423,11 +490,13 @@
 
                 </a>
             </li>
+
             @endif
 
 
             {{-- Audit Trail: admin saja --}}
             @if($role === 'admin')
+
             <li>
                 <a href="{{ route('audit-trail.index') }}"
                    class="{{ request()->routeIs('audit-trail*') ? 'active' : '' }}">
@@ -439,6 +508,7 @@
 
                 </a>
             </li>
+
             @endif
 
 
@@ -487,6 +557,7 @@
             @endif
 
         </ul>
+
     </div>
 
 
