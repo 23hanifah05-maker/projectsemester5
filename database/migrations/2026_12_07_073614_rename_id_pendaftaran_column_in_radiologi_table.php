@@ -12,26 +12,26 @@ return new class extends Migration
         // Salin data dari kolom lama ke kolom yang benar.
         DB::statement("
             UPDATE radiologi
-            SET id_pendaftaran = `id_pendaftaran (f)`
+            SET id_pendaftaran = `id_pendaftaran`
             WHERE id_pendaftaran IS NULL
             OR id_pendaftaran = 0
         ");
 
         // Hapus kolom lama setelah data berhasil dipindahkan.
         Schema::table('radiologi', function (Blueprint $table) {
-            $table->dropColumn('id_pendaftaran (f)');
+            $table->dropColumn('id_pendaftaran');
         });
     }
 
     public function down(): void
     {
         Schema::table('radiologi', function (Blueprint $table) {
-            $table->integer('id_pendaftaran (f)')->nullable();
+            $table->integer('id_pendaftaran')->nullable();
         });
 
         DB::statement("
             UPDATE radiologi
-            SET `id_pendaftaran (f)` = id_pendaftaran
+            SET `id_pendaftaran` = id_pendaftaran
         ");
     }
 };

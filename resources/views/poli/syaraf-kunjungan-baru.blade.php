@@ -1008,6 +1008,10 @@
                 <div class="kb-diagnosa-list" id="listTindakan"></div>
             </div>
         </div>
+@include('partials.info-koding', [
+    'poli' => 'saraf',
+    'idPendaftaran' => $id_pendaftaran ?? request()->route('id_pendaftaran'),
+])
 
         <div class="kb-actions">
             @if ($bolehSimpan)

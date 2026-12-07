@@ -8,7 +8,7 @@ use App\Models\Pendaftaran;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-
+use App\Models\KodingLog;
 class AssesmenController extends Controller
 {
     /**
@@ -369,7 +369,32 @@ class AssesmenController extends Controller
 
                 return $assesmen->id_assesmen;
             });
+            /*
+             * CATAT SIAPA YANG MENGKODE (dipakai semua poli)
+             * Hanya dicatat bila role boleh ICD dan kodenya benar-benar berubah.
+             */
+            $poli = match (true) {
+                $request->routeIs('poli.obgyn.assesmen.store')   => 'obgyn',
+                $request->routeIs('poli.jantung.assesmen.store') => 'jantung',
+                $request->routeIs('poli.jiwa.assesmen.store')    => 'jiwa',
+                default                                          => 'saraf',
+            };
 
+            if ($ubahPenyakit || $ubahTindakan) {
+                $urut = function (array $x) {
+                    sort($x);
+                    return $x;
+                };
+
+                $kodeBerubah =
+                    ($ubahPenyakit && $urut($diagnosisLama) !== $urut($diagnosisIds))
+                    || ($ubahTindakan && $urut($tindakanLama) !== $urut($tindakanIds));
+
+                if ($kodeBerubah) {
+                    KodingLog::catat($idPendaftaran, $poli);
+                }
+            }
+            
             /*
              * AUDIT TRAIL
              * DIUBAH: nama modul mengikuti route (Obgyn, Jantung, Jiwa, Syaraf).
