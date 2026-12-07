@@ -1622,7 +1622,11 @@
                 @endforeach
             </div>
         </div>
-
+        @include('partials.info-koding', [
+            'poli' => 'obgyn',
+            'idPendaftaran' => $id_pendaftaran ?? ($pendaftaran->id_pendaftaran ?? null),
+        ])
+        
         <div class="ob-actions">
             @if($bolehSimpan)
             <button

@@ -1005,6 +1005,11 @@
                     </div>
                 </div>
 
+                                @include('partials.info-koding', [
+                    'poli' => 'jantung',
+                    'idPendaftaran' => $id_pendaftaran,
+                ])
+                
                 {{-- Bawah: hanya Simpan (Rujuk sudah pindah ke bawah SOAP) --}}
                 <div class="kb-aksi">
                     @if ($bisaSimpan)
