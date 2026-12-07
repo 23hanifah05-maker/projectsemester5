@@ -181,9 +181,9 @@ class RadiologiController extends Controller
 
         // Data dari tabel radiologi (permintaan + hasil)
         $data = DB::table('radiologi')
-            ->where('id_pendaftaran', $r->id_pendaftaran)
-            ->orderByDesc('id_radiologi')
-            ->first();
+        ->where('id_pendaftaran', $r->id_pendaftaran)
+        ->orderByDesc('id_radiologi')
+        ->first();
 
         // Asal rujukan dicatat eksplisit saat rujukan dibuat (kolom id_pendaftaran_asal).
         // Kosong => pasien datang MANDIRI: tidak ada isian otomatis, hasil hanya di menu Radiologi.
@@ -354,7 +354,8 @@ class RadiologiController extends Controller
             'prioritas'        => ['required', 'in:Cito,Non-Cito'],
             'status_alergi'    => ['required', 'in:Ya,Tidak'],
             'interpretasi'     => ['required', 'string', 'max:5000'],
-            'scan'             => ['required', 'array', 'min:1', 'max:20'],             'scan.*'           => ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'], // 10 MB
+            'scan'             => ['required', 'array', 'min:1', 'max:20'],
+            'scan.*'           => ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'], // 10 MB
             'nama'             => ['nullable', 'array'],
             'nama.*'           => ['nullable', 'string', 'max:150'],
         ]);
@@ -478,7 +479,7 @@ class RadiologiController extends Controller
      */
     public function scan($id)
     {
-        $baris = DB::table('radiologi_scan')->where('id', $id)->first();
+        $baris = DB::table('radiologi_scan')->where('id_scan', $id)->first();
         abort_if(!$baris, 404);
 
         $nama = Str::ascii($baris->nama) ?: 'scan';

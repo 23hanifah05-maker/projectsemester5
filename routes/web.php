@@ -317,15 +317,14 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
     // ------------------------------------------------------------------
     // Radiologi: radiologi (+ admin)
     // ------------------------------------------------------------------
-    Route::middleware('role:radiologi')->group(function () {
+    Route::middleware('role:dokter,radiologi')->group(function () {
 
-        Route::get('/radiologi', [RadiologiController::class, 'index'])
-            ->name('radiologi.index');
+    Route::get('/radiologi', [RadiologiController::class, 'index'])
+        ->name('radiologi.index');
 
-        // Simpan permintaan + hasil radiologi ke database
-        Route::post('/radiologi', [RadiologiController::class, 'store'])
-            ->name('radiologi.store');
-    });
+    Route::post('/radiologi', [RadiologiController::class, 'store'])
+        ->name('radiologi.store');
+});
 
 
     // ------------------------------------------------------------------

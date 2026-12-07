@@ -10,14 +10,15 @@ use Illuminate\Support\Facades\View;
 
 class BatasiPoliDokter
 {
-    private const DAFTAR_POLI = ['saraf', 'obgyn', 'jantung', 'jiwa'];
+    private const DAFTAR_POLI = ['saraf', 'obgyn', 'jantung', 'jiwa', 'radiologi'];
 
     private const RUTE_POLI = [
-        'saraf'   => 'poli.syaraf',
-        'obgyn'   => 'poli.obgyn',
-        'jantung' => 'poli.jantung',
-        'jiwa'    => 'poli.jiwa',
-    ];
+    'saraf'     => 'poli.syaraf',
+    'obgyn'     => 'poli.obgyn',
+    'jantung'   => 'poli.jantung',
+    'jiwa'      => 'poli.jiwa',
+    'radiologi' => 'radiologi.index',
+];
 
     public function handle(Request $request, Closure $next)
     {
@@ -36,7 +37,7 @@ class BatasiPoliDokter
         // 1) poli menurut URL
         $slugUrl = null;
 
-        if ($request->segment(1) === 'poli') {
+        if ($request->segment(1) === 'poli' || $request->segment(1) === 'radiologi') {
             $slugUrl = $request->segment(2);
 
             // /poli/show/{slug}: slug ada di segmen ke-3
