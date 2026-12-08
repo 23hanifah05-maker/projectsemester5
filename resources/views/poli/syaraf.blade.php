@@ -51,6 +51,118 @@
             border-color: #1e8e3a;
             box-shadow: 0 0 0 2px rgba(40, 167, 69, .25);
         }
+
+        /* =====================================================
+           TABEL DAFTAR PASIEN
+           NIK satu baris, ALAMAT yang boleh turun ke bawah
+           (!important dipakai untuk menimpa table-layout: fixed
+            dari pendaftaran.css / syaraf.css)
+           ===================================================== */
+
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .table-wrap table.table-pendaftaran {
+            width: 100% !important;
+            table-layout: auto !important;   /* lebar kolom mengikuti isi */
+        }
+
+        /* Kolom yang TIDAK boleh turun baris */
+        .table-wrap table.table-pendaftaran th.col-nik,
+        .table-wrap table.table-pendaftaran td.col-nik,
+        .table-wrap table.table-pendaftaran td.col-nowrap,
+        .table-wrap table.table-pendaftaran td:nth-child(1),
+        .table-wrap table.table-pendaftaran td:nth-child(2),
+        .table-wrap table.table-pendaftaran td.aksi-cell {
+            white-space: nowrap !important;
+            width: auto !important;
+        }
+
+        /* Kolom No tidak perlu lebar */
+        .table-wrap table.table-pendaftaran th:nth-child(1),
+        .table-wrap table.table-pendaftaran td:nth-child(1) {
+            width: 1% !important;
+        }
+
+        /* ALAMAT: rata kiri, panjang -> turun ke bawah */
+        .table-wrap table.table-pendaftaran td.col-alamat {
+            text-align: left !important;
+            white-space: normal !important;
+            word-break: break-word;
+            width: 150px !important;
+            min-width: 120px;
+            line-height: 1.35;
+        }
+
+        /* ---------- Tampilan baris & sel (disamakan dengan Master Data) ---------- */
+        .table-wrap table.table-pendaftaran {
+            border-collapse: collapse;
+        }
+
+        .table-wrap table.table-pendaftaran th,
+        .table-wrap table.table-pendaftaran td {
+            padding: 8px 6px;
+            vertical-align: middle;
+            text-align: center;
+            font-size: 12.5px;
+            border: 1px solid #ececec;
+        }
+
+        .table-wrap table.table-pendaftaran th {
+            white-space: nowrap;
+            line-height: 1.2;
+            font-size: 12.5px;
+            word-break: normal !important;
+            overflow-wrap: normal !important;
+        }
+
+        /* Header yang dua baris (Jenis Kelamin, Tgl. Kunjungan) boleh turun */
+        .table-wrap table.table-pendaftaran th:nth-child(6),
+        .table-wrap table.table-pendaftaran th:nth-child(8) {
+            white-space: normal;
+        }
+
+        .table-wrap table.table-pendaftaran tbody tr:nth-child(even) { background: #fafafa; }
+        .table-wrap table.table-pendaftaran tbody tr:nth-child(odd)  { background: #fff; }
+        .table-wrap table.table-pendaftaran tbody tr.row-pasien:hover {
+            background: #fff4f4;
+            cursor: pointer;
+        }
+
+        /* Kolom Aksi: tombol & bulatan status sejajar tengah */
+        .table-wrap table.table-pendaftaran td.aksi-cell .aksi-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .table-wrap table.table-pendaftaran .status-dots { margin-left: 0; gap: 5px; }
+        .table-wrap table.table-pendaftaran .status-dot { width: 16px; height: 16px; }
+        .table-wrap table.table-pendaftaran .btn-aksi { transform: scale(.85); }
+
+        /* Nama pasien & pembayaran tidak perlu turun baris */
+        .table-wrap table.table-pendaftaran td:nth-child(3),
+        .table-wrap table.table-pendaftaran td:nth-child(9) { white-space: nowrap; }
+
+        /* ---------- Kolom Aksi: hanya selebar isinya ---------- */
+        .table-wrap table.table-pendaftaran th:nth-child(10),
+        .table-wrap table.table-pendaftaran td.aksi-cell {
+            width: 1% !important;
+            padding-left: 8px;
+            padding-right: 8px;
+        }
+
+        /* Sisa ruang tabel diberikan ke Alamat, bukan ke Aksi */
+        .table-wrap table.table-pendaftaran th:nth-child(7),
+        .table-wrap table.table-pendaftaran td.col-alamat {
+            width: 28% !important;
+        }
+
+        /* Hindari scroll samping yang tidak perlu */
+        .table-wrap table.table-pendaftaran { min-width: 0 !important; }
     </style>
 @endsection
 
@@ -306,13 +418,14 @@
             })();
         </script>
 
+        <div class="table-wrap">
         <table class="table-pendaftaran">
             <thead>
                 <tr>
                     <th>No</th>
                     <th>No. RM</th>
                     <th>Nama Pasien</th>
-                    <th>NIK</th>
+                    <th class="col-nik">NIK</th>
                     <th>Tgl. Lahir</th>
                     <th>Jenis Kelamin</th>
                     <th>Alamat</th>
@@ -333,13 +446,13 @@
                         <td>{{ $item->no_rm }}</td>
                         <td>{{ $item->nama_pasien }}</td>
                         {{-- NIK disamarkan: 4 digit awal tampil, sisanya X --}}
-                        <td>{{ \App\Helpers\Mask::nik($item->nik, 4, 'X') }}</td>
-                        <td>
+                        <td class="col-nik">{{ \App\Helpers\Mask::nik($item->nik, 4, 'X') }}</td>
+                        <td class="col-nowrap">
                             {{ $item->tgl_lahir ? \Carbon\Carbon::parse($item->tgl_lahir)->format('d-m-Y') : '-' }}
                         </td>
-                        <td>{{ $item->jenis_kelamin }}</td>
-                        <td>{{ $item->alamat }}</td>
-                        <td>{{ !empty($item->tgl_registrasi) ? \Carbon\Carbon::parse($item->tgl_registrasi)->format('d-m-Y') : '-' }}</td>
+                        <td class="col-nowrap">{{ $item->jenis_kelamin }}</td>
+                        <td class="col-alamat">{{ $item->alamat }}</td>
+                        <td class="col-nowrap">{{ !empty($item->tgl_registrasi) ? \Carbon\Carbon::parse($item->tgl_registrasi)->format('d-m-Y') : '-' }}</td>
                         <td>{{ $item->pembayaran }}</td>
                         <td class="aksi-cell">
                             <div class="aksi-wrap">
@@ -375,7 +488,7 @@
                             <td>{{ $i + 1 }}</td>
                             <td></td>
                             <td></td>
-                            <td></td>
+                            <td class="col-nik"></td>
                             <td></td>
                             <td></td>
                             <td></td>
@@ -396,6 +509,7 @@
                 @endforelse
             </tbody>
         </table>
+        </div>
     </div>
 
     {{-- MODAL DETAIL PASIEN --}}
@@ -572,8 +686,8 @@ function statusAktif(nilai) {
 }
 
 // Menyesuaikan 2 bulatan status tiap baris:
-// - 🟡 kuning = selesai koding   (data.status_koding)
-// - 🟢 hijau  = selesai pelayanan, SOAP/Assessment disimpan (data.status_periksa = 'selesai')
+// - kuning = selesai koding   (data.status_koding)
+// - hijau  = selesai pelayanan, SOAP/Assessment disimpan (data.status_periksa = 'selesai')
 function terapkanStatusPeriksa() {
     const waktu = bacaWaktuSelesai();
     const rows = Array.from(document.querySelectorAll('.row-pasien'));
@@ -878,8 +992,5 @@ document.getElementById('inputKeyword')?.addEventListener('input', function () {
         row.style.display = gabungan.includes(keyword) ? '' : 'none';
     });
 });
-
-// CATATAN: listener submit yang memanggil preventDefault() sudah DIHAPUS.
-// Itulah penyebab filter Periode tidak pernah memuat data dari database.
 </script>
 @endsection
