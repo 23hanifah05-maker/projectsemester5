@@ -353,6 +353,7 @@ class PendaftaranController extends Controller
             'pj_hubungan' => 'required|string|max:20',
             'pj_jenis_kelamin' => 'required|integer|between:0,4',
             'pj_no_hp' => 'required|string|max:13',
+            'pj_alamat' => 'required|string|max:500',
 
             'general_consent' => 'required|in:1',
 
@@ -420,6 +421,7 @@ class PendaftaranController extends Controller
                 'pj_hubungan' => $validated['pj_hubungan'],
                 'pj_jenis_kelamin' => $validated['pj_jenis_kelamin'],
                 'pj_no_hp' => $pjNoHp,
+                'pj_alamat' => $validated['pj_alamat'],
             ]);
 
             $pendaftaran = Pendaftaran::create([

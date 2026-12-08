@@ -43,6 +43,16 @@ class Pasien extends Model
         'pj_jenis_kelamin',
         'pj_no_hp',
         'pj_alamat',
+                'pj_alamat',
+        'pj_rt',
+        'pj_rw',
+        'pj_provinsi',
+        'pj_kabupaten',
+        'pj_kecamatan',
+        'pj_kelurahan',
+        'pj_kode_pos',
+        'pj_negara',
+    
     ];
 
     protected $casts = [

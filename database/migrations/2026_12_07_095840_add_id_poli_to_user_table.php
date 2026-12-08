@@ -9,9 +9,12 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('user', function (Blueprint $table) {
-            $table->unsignedBigInteger('id_poli')->nullable()->after('role');
-        });
+        
+        if (!Schema::hasColumn('user', 'id_poli')) {
+    Schema::table('user', function (Blueprint $table) {
+        $table->unsignedBigInteger('id_poli')->nullable()->after('role');
+    });
+}
 
         // Hubungkan setiap akun dokter dengan poli masing-masing
         DB::table('user')->where('id_user', 7)->update(['id_poli' => 1]);
