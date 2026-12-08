@@ -2220,16 +2220,15 @@
                 </div>
 
                 <div class="rm-top-col">
-                    <div class="rm-line">
+                    <div class="rm-line rm-tgl">
                         <label for="rmTglKunjungan">Tgl. / Jam Masuk</label>
                         <input type="datetime-local" id="rmTglKunjungan" class="rm-input" title="Waktu pasien mendaftar" value="{{ $nilaiMasuk }}">
                     </div>
 
-                    <div class="rm-line">
+                    <div class="rm-line rm-tgl">
                         <label for="rmTglKeluar">Tgl. / Jam Keluar</label>
                         <input type="datetime-local" id="rmTglKeluar" class="rm-input" title="Waktu pasien selesai dilayani" value="{{ $nilaiKeluar }}">
                     </div>
-
                     <div class="rm-pj">
                         <div class="rm-pj-judul">Penanggung Jawab</div>
 
