@@ -334,6 +334,11 @@ class PendaftaranController extends Controller
     {
         $pasien = Pasien::where('no_rm', $no_rm)->firstOrFail();
 
+        // Form modal mengirim "no_bpjs"; samakan dengan nama yang dibaca validasi
+        if (!$request->filled('nomor_bpjs') && $request->filled('no_bpjs')) {
+            $request->merge(['nomor_bpjs' => $request->input('no_bpjs')]);
+        }
+
         $validated = $request->validate([
             'poli' => 'required|string|exists:poli,slug',
             'dokter' => 'required|string|max:100',
@@ -353,7 +358,7 @@ class PendaftaranController extends Controller
             'pj_hubungan' => 'required|string|max:20',
             'pj_jenis_kelamin' => 'required|integer|between:0,4',
             'pj_no_hp' => 'required|string|max:13',
-            'pj_alamat' => 'required|string|max:500',
+            'pj_alamat' => 'nullable|string|max:500',
 
             'general_consent' => 'required|in:1',
 
@@ -416,13 +421,19 @@ class PendaftaranController extends Controller
             $nomorBpjs,
             $pjNoHp
         ) {
-            Pasien::where('no_rm', $pasien->no_rm)->update([
+            $dataPj = [
                 'pj_nama' => $validated['pj_nama'],
                 'pj_hubungan' => $validated['pj_hubungan'],
                 'pj_jenis_kelamin' => $validated['pj_jenis_kelamin'],
                 'pj_no_hp' => $pjNoHp,
-                'pj_alamat' => $validated['pj_alamat'],
-            ]);
+            ];
+
+            // Alamat hanya diubah kalau form mengirimnya
+            if (!empty($validated['pj_alamat'])) {
+                $dataPj['pj_alamat'] = $validated['pj_alamat'];
+            }
+
+            Pasien::where('no_rm', $pasien->no_rm)->update($dataPj);
 
             $pendaftaran = Pendaftaran::create([
                 'tgl_registrasi' => now(),
