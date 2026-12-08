@@ -568,16 +568,18 @@
                     </div>
                 </div>
 
-                {{-- PENANGGUNG JAWAB (dikosongkan) --}}
+                {{-- PENANGGUNG JAWAB (sama seperti form Input Pasien Baru) --}}
                 <div class="box">
                     <div class="box-title">Penanggung Jawab</div>
                     <div class="cols">
+
                         <div class="col-left">
                             <div class="row">
                                 <label for="kj-pj-nama">Nama</label>
                                 <input type="text" name="pj_nama" id="kj-pj-nama"
                                        placeholder="Nama penanggung jawab" maxlength="100" required>
                             </div>
+
                             <div class="row">
                                 <label for="kj-pj-jk">Jenis Kelamin</label>
                                 <select name="pj_jenis_kelamin" id="kj-pj-jk" required>
@@ -589,9 +591,7 @@
                                     <option value="4">Tidak mengisi</option>
                                 </select>
                             </div>
-                        </div>
 
-                        <div class="col-right">
                             <div class="row">
                                 <label for="kj-pj-hubungan">Hubungan</label>
                                 <select name="pj_hubungan" id="kj-pj-hubungan" required>
@@ -605,13 +605,92 @@
                                     <option value="lainnya">Lainnya</option>
                                 </select>
                             </div>
+
                             <div class="row">
                                 <label for="kj-pj-hp">No HP</label>
                                 <input type="text" name="pj_no_hp" id="kj-pj-hp" value="+62"
                                        inputmode="numeric" maxlength="15" required
                                        oninput="formatHpKj(this)">
                             </div>
+
+                            {{-- Alamat PJ disimpan dalam satu kolom teks "pj_alamat" (digabung saat submit) --}}
+                            <input type="hidden" name="pj_alamat" id="kj-pj-alamat" value="">
+
+                            <div class="row">
+                                <label></label>
+                                <label style="display:flex;align-items:center;gap:8px;font-weight:normal;cursor:pointer;">
+                                    <input type="checkbox" id="kj-pj-alamat-sama"
+                                           style="width:auto;height:auto;">
+                                    Sama dengan alamat pasien
+                                </label>
+                            </div>
+
+                            <div class="row top">
+                                <label for="kj-pj-alamat-detail">Alamat Lengkap</label>
+                                <textarea name="pj_alamat_detail" id="kj-pj-alamat-detail"
+                                          placeholder="Nama jalan, dusun, nomor rumah"
+                                          required></textarea>
+                            </div>
                         </div>
+
+                        <div class="col-right">
+                            <div class="row">
+                                <label for="kj-pj-rt">RT</label>
+                                <div class="pair-suku">
+                                    <input type="text" name="pj_rt" id="kj-pj-rt"
+                                           placeholder="RT" maxlength="3" inputmode="numeric"
+                                           oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 3)">
+                                    <label for="kj-pj-rw">RW</label>
+                                    <input type="text" name="pj_rw" id="kj-pj-rw"
+                                           placeholder="RW" maxlength="3" inputmode="numeric"
+                                           oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 3)">
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <label for="kj-pj-provinsi">Provinsi</label>
+                                <select name="pj_provinsi" id="kj-pj-provinsi" required>
+                                    <option value="">-- Pilih Provinsi --</option>
+                                </select>
+                            </div>
+
+                            <div class="row">
+                                <label for="kj-pj-kabupaten">Kabupaten/Kota</label>
+                                <select name="pj_kabupaten" id="kj-pj-kabupaten" required>
+                                    <option value="">-- Pilih Provinsi dahulu --</option>
+                                </select>
+                            </div>
+
+                            <div class="row">
+                                <label for="kj-pj-kecamatan">Kecamatan</label>
+                                <select name="pj_kecamatan" id="kj-pj-kecamatan" required>
+                                    <option value="">-- Pilih Kabupaten/Kota dahulu --</option>
+                                </select>
+                            </div>
+
+                            <div class="row">
+                                <label for="kj-pj-kelurahan">Kelurahan/Desa</label>
+                                <select name="pj_kelurahan" id="kj-pj-kelurahan" required>
+                                    <option value="">-- Pilih Kecamatan dahulu --</option>
+                                </select>
+                            </div>
+
+                            <div class="row">
+                                <label for="kj-pj-kode-pos">Kode Pos</label>
+                                <input type="text" name="pj_kode_pos" id="kj-pj-kode-pos"
+                                       placeholder="Kode pos" inputmode="numeric" maxlength="5"
+                                       pattern="[0-9]{5}" required
+                                       oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 5)">
+                                <small class="err" id="kjPjKodePosError"></small>
+                            </div>
+
+                            <div class="row">
+                                <label for="kj-pj-negara">Negara</label>
+                                <input type="text" name="pj_negara" id="kj-pj-negara"
+                                       value="Indonesia" placeholder="Negara" maxlength="100" required>
+                            </div>
+                        </div>
+
                     </div>
                 </div>
 
@@ -1148,6 +1227,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const rwBayar = document.getElementById('rw-edit-bayar');
     if (rwBayar) rwBayar.addEventListener('change', aturBpjsRiwayat);
+
+    // Placeholder abu-abu pada select di modal kunjungan (sama seperti form input)
+    document.querySelectorAll('#kunjunganModal .box select').forEach(function (sel) {
+        const tandai = () => sel.classList.toggle('kosong', sel.value === '');
+        sel.addEventListener('change', tandai);
+        tandai();
+    });
 });
 
 function formatHpKj(input) {
@@ -1235,6 +1321,25 @@ function bukaConsentDariKunjungan() {
     });
 }
 
+// Gabungkan alamat lengkap, RT, RW, wilayah, kode pos, dan negara penanggung jawab
+// menjadi satu teks untuk kolom "pj_alamat" (urutan sama dengan form Input Pasien Baru)
+function gabungAlamatPjKj() {
+    const nilai = id => (document.getElementById(id)?.value || '').trim();
+
+    const bagian = [nilai('kj-pj-alamat-detail')];
+    if (nilai('kj-pj-rt')) bagian.push('RT ' + nilai('kj-pj-rt'));
+    if (nilai('kj-pj-rw')) bagian.push('RW ' + nilai('kj-pj-rw'));
+
+    return bagian.concat([
+        nilai('kj-pj-kelurahan'),
+        nilai('kj-pj-kecamatan'),
+        nilai('kj-pj-kabupaten'),
+        nilai('kj-pj-provinsi'),
+        nilai('kj-pj-kode-pos'),
+        nilai('kj-pj-negara')
+    ]).filter(Boolean).join(', ');
+}
+
 // Wajib mengisi General Consent sebelum kunjungan disimpan
 function validasiKunjungan(form) {
     // No. BPJS wajib 13 digit kalau pembayaran = BPJS
@@ -1250,6 +1355,9 @@ function validasiKunjungan(form) {
         bukaConsentDariKunjungan();
         return false;
     }
+
+    // Gabungkan alamat penanggung jawab ke field yang dikirim ke server
+    document.getElementById('kj-pj-alamat').value = gabungAlamatPjKj();
 
     simpanStatusKunjungan(form);
     return true;
@@ -1307,10 +1415,16 @@ function bukaKunjungan(button) {
     document.getElementById('kj-no-bpjs').value = d.no_bpjs || '';
     aturNoBpjsKj();
 
-    // Poli, dokter, dan penanggung jawab dikosongkan
-    ['kj-poli', 'kj-dokter', 'kj-pj-nama', 'kj-pj-jk', 'kj-pj-hubungan']
-        .forEach(id => document.getElementById(id).value = '');
-    document.getElementById('kj-pj-hp').value = '+62';
+    // Poli dan dokter dikosongkan
+    ['kj-poli', 'kj-dokter'].forEach(id => document.getElementById(id).value = '');
+
+    // Penanggung jawab dikosongkan (nilai awal wilayah: Jawa Timur, Kabupaten Ngawi)
+    if (typeof window.resetPjKj === 'function') window.resetPjKj();
+
+    // Perbarui warna placeholder semua select di modal
+    document.querySelectorAll('#kunjunganModal .box select').forEach(function (sel) {
+        sel.classList.toggle('kosong', sel.value === '');
+    });
 
     // General Consent harus diisi ulang untuk setiap kunjungan
     resetConsentKj();
@@ -1705,6 +1819,346 @@ document.addEventListener('keydown', function(event) {
             });
         });
     });
+})();
+</script>
+
+<script>
+/* =========================================================
+   PENANGGUNG JAWAB DI MODAL TAMBAH KUNJUNGAN
+   Wilayah berjenjang + kode pos otomatis + centang
+   "Sama dengan alamat pasien" (sama seperti form Input Pasien Baru).
+   Prefix id elemen: "kj-pj-"
+   ========================================================= */
+(function () {
+    const API = 'https://api.kodewilayah.web.id';
+    const KODEPOS_HOSTS = [
+        'https://kodepos.vercel.app',
+        'https://kodepos.onrender.com',
+    ];
+    const urutan = ['provinsi', 'kabupaten', 'kecamatan', 'kelurahan'];
+    const endpoint = {
+        provinsi: () => `${API}/provinces`,
+        kabupaten: id => `${API}/regencies/${id}`,
+        kecamatan: id => `${API}/districts/${id}`,
+        kelurahan: id => `${API}/villages/${id}`,
+    };
+    const label = {
+        provinsi: '-- Pilih Provinsi --',
+        kabupaten: '-- Pilih Kabupaten/Kota --',
+        kecamatan: '-- Pilih Kecamatan --',
+        kelurahan: '-- Pilih Kelurahan/Desa --',
+    };
+    const labelDahulu = {
+        kabupaten: '-- Pilih Provinsi dahulu --',
+        kecamatan: '-- Pilih Kabupaten/Kota dahulu --',
+        kelurahan: '-- Pilih Kecamatan dahulu --',
+    };
+    const NILAI_AWAL = { provinsi: 'JAWA TIMUR', kabupaten: 'KABUPATEN NGAWI' };
+
+    const sel = {
+        provinsi: document.getElementById('kj-pj-provinsi'),
+        kabupaten: document.getElementById('kj-pj-kabupaten'),
+        kecamatan: document.getElementById('kj-pj-kecamatan'),
+        kelurahan: document.getElementById('kj-pj-kelurahan'),
+    };
+    const kodePos = document.getElementById('kj-pj-kode-pos');
+    const pesanKodePos = document.getElementById('kjPjKodePosError');
+    const cek = document.getElementById('kj-pj-alamat-sama');
+
+    if (!sel.provinsi || !kodePos || !cek) return;
+
+    const cache = new Map();
+    const berjalan = new Map();
+    const cacheKodePos = new Map();
+
+    const idDari = s => s.selectedOptions[0]?.dataset.id || null;
+    const tandai = s => s.classList.toggle('kosong', s.value === '');
+    const polos = t => String(t || '').trim().toLowerCase();
+    const buangAwalan = t => polos(t)
+        .replace(/^(kabupaten|kab\.?|kota administrasi|kota adm\.?|kota|kecamatan|kec\.?|kelurahan|kel\.?|desa)\s+/, '')
+        .replace(/[^a-z0-9 ]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    async function ambil(url) {
+        if (cache.has(url)) return cache.get(url);
+        if (berjalan.has(url)) return berjalan.get(url);
+
+        const tugas = (async () => {
+            let galat = null;
+
+            for (let percobaan = 0; percobaan < 3; percobaan++) {
+                try {
+                    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+
+                    const json = await res.json();
+                    const data = json.success && Array.isArray(json.data) ? json.data : [];
+                    if (!data.length) throw new Error('Data wilayah kosong');
+
+                    cache.set(url, data);
+                    return data;
+                } catch (err) {
+                    galat = err;
+                    await new Promise(r => setTimeout(r, 400 * (percobaan + 1)));
+                }
+            }
+
+            throw galat;
+        })();
+
+        berjalan.set(url, tugas);
+        try {
+            return await tugas;
+        } finally {
+            berjalan.delete(url);
+        }
+    }
+
+    async function cariDiLayanan(q) {
+        if (cacheKodePos.has(q)) return cacheKodePos.get(q);
+
+        const coba = async host => {
+            const ctl = new AbortController();
+            const timer = setTimeout(() => ctl.abort(), 8000);
+
+            try {
+                const res = await fetch(
+                    `${host}/search/?q=${encodeURIComponent(q)}`,
+                    { headers: { 'Accept': 'application/json' }, signal: ctl.signal }
+                );
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+
+                const json = await res.json();
+                if (!Array.isArray(json.data)) throw new Error('Format data tidak dikenal');
+                return json.data;
+            } catch (err) {
+                const pesan = err.name === 'AbortError' ? 'waktu habis' : err.message;
+                console.warn('Layanan kode pos gagal (' + host + '): ' + pesan);
+                throw new Error(pesan);
+            } finally {
+                clearTimeout(timer);
+            }
+        };
+
+        try {
+            const data = await Promise.any(KODEPOS_HOSTS.map(coba));
+            cacheKodePos.set(q, data);
+            return data;
+        } catch (agg) {
+            const rincian = (agg.errors || []).map(e => e.message).join(' / ');
+            throw new Error(rincian || 'Layanan kode pos tidak terjangkau');
+        }
+    }
+
+    function pilihTerbaik(hasil, desa, kec, kab, prov) {
+        const sama = (a, b) => buangAwalan(a) === buangAwalan(b);
+
+        const kandidat = hasil.filter(h => sama(h.village, desa));
+        if (!kandidat.length) return null;
+
+        return (
+            kandidat.find(h => sama(h.district, kec) && sama(h.regency, kab)) ||
+            kandidat.find(h => sama(h.district, kec) && polos(h.province) === polos(prov)) ||
+            kandidat.find(h => sama(h.regency, kab)) ||
+            kandidat.find(h => polos(h.province) === polos(prov)) ||
+            null
+        );
+    }
+
+    let tokenKodePos = 0;
+    let tokenSet = 0;
+
+    function tampilPesan(teks) {
+        if (!pesanKodePos) return;
+        pesanKodePos.textContent = teks;
+        pesanKodePos.style.display = teks ? 'block' : 'none';
+    }
+
+    async function muat(nama, parentId, terpilih = null) {
+        const s = sel[nama];
+        const menunggu = nama !== 'provinsi' && !parentId;
+
+        s.innerHTML = `<option value="">${menunggu ? labelDahulu[nama] : label[nama]}</option>`;
+        tandai(s);
+
+        if (menunggu) return;
+
+        try {
+            const data = await ambil(endpoint[nama](parentId));
+
+            data.forEach(d => {
+                const opt = new Option(d.name, d.name);
+                opt.dataset.id = String(d.code);
+                s.add(opt);
+            });
+
+            if (terpilih) {
+                const opsi = Array.from(s.options);
+                const cocok =
+                    opsi.find(o => polos(o.value) === polos(terpilih)) ||
+                    opsi.find(o => o.value && buangAwalan(o.value) === buangAwalan(terpilih));
+
+                if (cocok) cocok.selected = true;
+            }
+
+            tandai(s);
+        } catch (err) {
+            console.error('Gagal memuat data wilayah:', err);
+        }
+    }
+
+    async function isiKodePos() {
+        const token = ++tokenKodePos;
+        const kel = sel.kelurahan.value;
+
+        tampilPesan('');
+
+        if (!kel) {
+            kodePos.value = '';
+            return;
+        }
+
+        kodePos.placeholder = 'Mencari kode pos...';
+
+        try {
+            const hasil = await cariDiLayanan(buangAwalan(kel));
+            if (token !== tokenKodePos) return;
+
+            const cocok = pilihTerbaik(
+                hasil,
+                kel,
+                sel.kecamatan.value,
+                sel.kabupaten.value,
+                sel.provinsi.value
+            );
+
+            if (cocok && cocok.code) {
+                kodePos.value = String(cocok.code).padStart(5, '0');
+                kodePos.style.borderColor = '';
+            } else {
+                kodePos.value = '';
+                tampilPesan('Kode pos untuk "' + kel + '" tidak ditemukan, isi manual.');
+            }
+        } catch (err) {
+            if (token !== tokenKodePos) return;
+            console.error('Gagal mencari kode pos:', err);
+            kodePos.value = '';
+            tampilPesan('Layanan kode pos tidak terjangkau (' + err.message + '), isi manual.');
+        } finally {
+            if (token === tokenKodePos) kodePos.placeholder = 'Kode pos';
+        }
+    }
+
+    function kosongkanSetelah(nama) {
+        urutan.slice(urutan.indexOf(nama) + 1).forEach(n => muat(n, null));
+    }
+
+    urutan.slice(0, 3).forEach((nama, i) => {
+        sel[nama].addEventListener('change', async () => {
+            tokenKodePos++;
+            kodePos.value = '';
+            tampilPesan('');
+            kosongkanSetelah(nama);
+            await muat(urutan[i + 1], idDari(sel[nama]));
+        });
+    });
+
+    sel.kelurahan.addEventListener('change', isiKodePos);
+
+    // Isi seluruh dropdown dari nilai yang diberikan
+    async function setNilai(v) {
+        const saya = ++tokenSet;
+        tokenKodePos++;
+        tampilPesan('');
+
+        let id = null;
+        for (const n of urutan) {
+            await muat(n, id, v[n]);
+            if (saya !== tokenSet) return;
+            id = idDari(sel[n]);
+        }
+
+        kodePos.value = v.kode_pos || '';
+        kodePos.style.borderColor = '';
+    }
+
+    /* ---------- Centang "Sama dengan alamat pasien" ---------- */
+    const kolomPj = [
+        'kj-pj-alamat-detail', 'kj-pj-rt', 'kj-pj-rw', 'kj-pj-negara', 'kj-pj-kode-pos',
+        'kj-pj-provinsi', 'kj-pj-kabupaten', 'kj-pj-kecamatan', 'kj-pj-kelurahan'
+    ];
+
+    function kunciPj(kunci) {
+        kolomPj.forEach(function (id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+
+            if (el.tagName === 'SELECT') {
+                // select tidak punya readOnly; matikan klik agar nilainya tetap terkirim
+                el.style.pointerEvents = kunci ? 'none' : '';
+                el.tabIndex = kunci ? -1 : 0;
+            } else {
+                el.readOnly = kunci;
+            }
+            el.style.backgroundColor = kunci ? '#f3f4f6' : '';
+        });
+    }
+
+    // Salin alamat pasien (dari bagian Identitas Pasien di modal ini)
+    function salinDariPasien() {
+        const nilai = id => (document.getElementById(id)?.value || '').trim();
+
+        // Alamat pasien sudah memuat RT/RW (digabung saat pendaftaran), jadi RT/RW dikosongkan
+        document.getElementById('kj-pj-alamat-detail').value = nilai('kj-alamat');
+        document.getElementById('kj-pj-rt').value = '';
+        document.getElementById('kj-pj-rw').value = '';
+        document.getElementById('kj-pj-negara').value = 'Indonesia';
+
+        setNilai({
+            provinsi: nilai('kj-provinsi'),
+            kabupaten: nilai('kj-kabupaten'),
+            kecamatan: nilai('kj-kecamatan'),
+            kelurahan: nilai('kj-kelurahan'),
+            kode_pos: nilai('kj-kodepos'),
+        });
+    }
+
+    cek.addEventListener('change', function () {
+        kunciPj(cek.checked);
+        if (cek.checked) salinDariPasien();
+    });
+
+    // Dipanggil dari bukaKunjungan(): kosongkan seluruh bagian Penanggung Jawab
+    window.resetPjKj = function () {
+        tokenKodePos++;
+        tokenSet++;
+        tampilPesan('');
+
+        cek.checked = false;
+        kunciPj(false);
+
+        ['kj-pj-nama', 'kj-pj-alamat-detail', 'kj-pj-rt', 'kj-pj-rw', 'kj-pj-alamat']
+            .forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
+
+        ['kj-pj-jk', 'kj-pj-hubungan']
+            .forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
+
+        document.getElementById('kj-pj-hp').value = '+62';
+        document.getElementById('kj-pj-negara').value = 'Indonesia';
+
+        // Nilai awal wilayah: Jawa Timur, Kabupaten Ngawi
+        setNilai({
+            provinsi: NILAI_AWAL.provinsi,
+            kabupaten: NILAI_AWAL.kabupaten,
+            kecamatan: '',
+            kelurahan: '',
+            kode_pos: '',
+        });
+    };
+
+    // Muat daftar provinsi lebih awal agar saat modal dibuka sudah siap
+    window.resetPjKj();
 })();
 </script>
 @endsection
