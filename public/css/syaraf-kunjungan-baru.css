@@ -60,6 +60,7 @@
 @media (max-width: 900px) {
     .kb-card .kb-fields { grid-template-columns: 1fr; }
 }
+#tab-resume .rm-row.rm-tgl { grid-template-columns: 1fr; }
 
 /* ---------- Tabs ---------- */
 .kb-tabs { display: flex; gap: 8px; margin-bottom: 0; }
