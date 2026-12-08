@@ -2573,7 +2573,7 @@ function hitungTarifBaris(tr) {
     hitungTotalCP();
 }
 
-// Setup awal: tampilkan harga di tiap pilihan, kunci kolom tarif
+// Setup awal: kunci kolom tarif
 function siapkanHargaCP() {
     document.querySelectorAll('#tab-pathway tr.cp-row').forEach(function (tr) {
         const tarif = tr.querySelector('.cp-tarif');
@@ -2581,12 +2581,6 @@ function siapkanHargaCP() {
 
         tarif.readOnly = true;
         tarif.placeholder = 'otomatis';
-
-        tr.querySelectorAll('label.cp-check').forEach(function (label) {
-            if (label.querySelector('.cp-lain-teks')) return;
-            const harga = CP_HARGA[label.textContent.trim()];
-            if (harga) label.dataset.harga = 'Rp ' + rupiah(harga);
-        });
 
         hitungTarifBaris(tr);
     });
