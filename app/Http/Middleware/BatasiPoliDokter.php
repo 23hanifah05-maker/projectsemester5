@@ -55,16 +55,17 @@ class BatasiPoliDokter
 
         $hanyaLihat = (bool) $poliLain;
 
-        // 2) Membuka poli lain
-        //    - Halaman daftar poli (tanpa no_rm): boleh dibuka, hanya lihat
-        //    - Halaman pasien (ada no_rm): wajib punya riwayat di poli tersebut
+        // 2) Membuka poli lain:
+        //    - Tanpa no_rm (klik dari sidebar): DITOLAK
+        //    - Dengan no_rm: hanya jika pasien punya riwayat di poli dokter ini
+        //      DAN di poli yang dibuka. Selalu hanya lihat.
         if ($poliLain && $request->isMethodSafe()) {
             $noRm = $request->route('no_rm');
 
-            if ($noRm && !$this->punyaRiwayat($noRm, $idPoliSaya, $slugUrl)) {
+            if (!$noRm || !$this->punyaRiwayat($noRm, $idPoliSaya, $slugUrl)) {
                 return redirect()
                     ->route(self::RUTE_POLI[$poliSaya] ?? 'dashboard')
-                    ->with('error', 'Pasien ini belum punya riwayat di Poli ' . ucfirst($slugUrl) . '.');
+                    ->with('error', 'Poli ' . ucfirst($slugUrl) . ' hanya dapat dilihat dari riwayat kunjungan pasien di poli Anda.');
             }
         }
 
@@ -139,7 +140,7 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 JS;
 
-            // Sisipkan hanya di </body> yang TERAKHIR (bukan yang ada di dalam teks JavaScript)
+            // Sisipkan hanya di </body> yang TERAKHIR
             $isi = $response->getContent();
             $pos = strripos($isi, '</body>');
 
