@@ -1900,15 +1900,15 @@
             </div>
 
             <div class="rm-top-col">
-                <div class="rm-row">
+                    <div class="rm-row rm-tgl">
                     <label for="rm_tgl_kunjungan">Tgl. / Jam Masuk</label>
                     <input type="datetime-local" id="rm_tgl_kunjungan" data-rm="tgl_kunjungan" title="Waktu pasien mendaftar"
-                           value="{{ $nilaiMasuk }}">
+                        value="{{ $nilaiMasuk }}">
                 </div>
-                <div class="rm-row">
+                <div class="rm-row rm-tgl">
                     <label for="rm_tgl_keluar">Tgl. / Jam Keluar</label>
                     <input type="datetime-local" id="rm_tgl_keluar" data-rm="tgl_keluar" title="Waktu pasien selesai dilayani"
-                           value="{{ $nilaiKeluar }}">
+                        value="{{ $nilaiKeluar }}">
                 </div>
 
                 <div class="rm-pj">

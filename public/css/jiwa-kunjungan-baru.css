@@ -586,6 +586,30 @@ body.mode-rujukan .kb-wrap > :not(#view-rujukan) { display: none !important; }
 }
 #tab-resume .rm-line.rm-start { align-items: start; }
 #tab-resume .rm-line.rm-start > label { padding-top: 7px; }
+/* Baris Tgl./Jam Masuk & Keluar: label satu baris, ukuran seragam */
+#tab-resume .rm-line.rm-tgl {
+    grid-template-columns: 125px minmax(0, 1fr);
+}
+
+#tab-resume .rm-line.rm-tgl > label {
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+#tab-resume .rm-line.rm-tgl input[type="datetime-local"] {
+    height: 34px;
+    padding: 0 10px;
+    font-family: inherit;
+    font-size: 12px;
+}
+
+#tab-resume .rm-line.rm-tgl input[type="datetime-local"]::-webkit-datetime-edit {
+    font-family: inherit;
+    font-size: 12px;
+    padding: 0;
+}
 #tab-resume .rm-line > label { margin: 0; font-size: 12px; font-weight: 600; text-align: right; }
 
 #tab-resume .rm-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
