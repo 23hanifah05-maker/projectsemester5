@@ -10,32 +10,11 @@
     {{-- Pakai CSS yang sama dengan halaman Pendaftaran karena struktur tabel & modalnya sama --}}
     <link rel="stylesheet" href="{{ asset('css/pendaftaran.css') }}">
     <link rel="stylesheet" href="{{ asset('css/pendaftaran-modal.css') }}">
+    {{-- Layout tabel sama seperti Jantung --}}
     <link rel="stylesheet" href="{{ asset('css/obgyn.css') }}?v={{ @filemtime(public_path('css/obgyn.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/poli-jantung.css') }}?v={{ @filemtime(public_path('css/poli-jantung.css')) }}">
 
     <style>
-        /* =====================================================
-           KOLOM NIK: dilebarkan agar NIK tidak turun ke baris bawah
-           (kolom ke-4 pada tabel daftar pasien)
-           ===================================================== */
-        .table-pendaftaran th:nth-child(4),
-        .table-pendaftaran td:nth-child(4) {
-            width: 240px;
-            min-width: 240px;
-            white-space: nowrap;
-        }
-
-        /* Kolom No dipersempit sesuai isinya */
-        .table-pendaftaran th:nth-child(1),
-        .table-pendaftaran td:nth-child(1) {
-            width: 60px;
-            min-width: 60px;
-            max-width: 60px;
-            padding-left: 8px !important;
-            padding-right: 8px !important;
-            text-align: center !important;
-            white-space: nowrap;
-        }
-
         /* =====================================================
            STATUS PASIEN: 2 BULATAN
            Kuning = selesai koding (kode ICD sudah disimpan)
@@ -72,6 +51,34 @@
             background: #28a745;
             border-color: #1e8e3a;
             box-shadow: 0 0 0 2px rgba(40, 167, 69, .25);
+        }
+
+        /* Angka & tanggal jangan terpotong di tengah (menetralkan "anywhere" dari poli-jantung.css) */
+        .table-pendaftaran th,
+        .table-pendaftaran td {
+            overflow-wrap: normal;
+            word-break: normal;
+        }
+
+        /* Kolom No, No. RM, NIK, Tgl. Lahir, Tgl. Kunjungan: satu baris */
+        .table-pendaftaran th:nth-child(1),
+        .table-pendaftaran td:nth-child(1),
+        .table-pendaftaran th:nth-child(2),
+        .table-pendaftaran td:nth-child(2),
+        .table-pendaftaran td:nth-child(4),
+        .table-pendaftaran td:nth-child(5),
+        .table-pendaftaran td:nth-child(8) {
+            white-space: nowrap;
+        }
+
+        /* Teks panjang (Nama, Jenis Kelamin, Alamat, Pembayaran) boleh turun baris,
+           supaya tabel muat tanpa geser layar */
+        .table-pendaftaran td:nth-child(3),
+        .table-pendaftaran td:nth-child(6),
+        .table-pendaftaran td:nth-child(7),
+        .table-pendaftaran td:nth-child(9) {
+            white-space: normal;
+            overflow-wrap: break-word;
         }
     </style>
 @endsection

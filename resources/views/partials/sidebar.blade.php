@@ -230,7 +230,7 @@
     $pengaturanOpen = request()->is('pengaturan*');
 
     $daftarPoli = [
-        ['slug' => 'saraf',   'nama' => 'Poli Syaraf',  'rute' => 'poli.syaraf',  'ikon' => 'fa-brain',           'aktif' => $isSyaraf],
+        ['slug' => 'saraf',   'nama' => 'Poli Saraf',  'rute' => 'poli.syaraf',  'ikon' => 'fa-brain',           'aktif' => $isSyaraf],
         ['slug' => 'obgyn',   'nama' => 'Poli Obgyn',   'rute' => 'poli.obgyn',   'ikon' => 'fa-person-dress',    'aktif' => $isObgyn],
         ['slug' => 'jantung', 'nama' => 'Poli Jantung', 'rute' => 'poli.jantung', 'ikon' => 'fa-heart-pulse',     'aktif' => $isJantung],
         ['slug' => 'jiwa',    'nama' => 'Poli Jiwa',    'rute' => 'poli.jiwa',    'ikon' => 'fa-head-side-virus', 'aktif' => $isJiwa],
