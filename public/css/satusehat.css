@@ -1,238 +1,404 @@
-* {
+/* =====================================================
+   DASAR HALAMAN INTEGRASI SATUSEHAT
+===================================================== */
+
+.satusehat-container,
+.satusehat-container * {
     box-sizing: border-box;
 }
 
 .satusehat-container {
     display: flex;
     flex-direction: column;
+    gap: 22px;
+    width: 100%;
+    color: #333;
+    font-family: 'Poppins', sans-serif;
+}
+
+/* =====================================================
+   CARD UMUM
+===================================================== */
+
+.satusehat-container .satusehat-card,
+.satusehat-container .connection-action {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 20px 22px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.035);
+}
+
+.satusehat-container .satusehat-title {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 0 16px;
+    color: #9f1d24;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.5;
+    text-decoration: none;
+}
+
+.satusehat-container .satusehat-title i {
+    font-size: 15px;
+}
+
+/* =====================================================
+   STATUS KONEKSI
+===================================================== */
+
+.satusehat-container .connection-action {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 20px;
 }
 
-/* RINGKASAN */
+.satusehat-container .connection-info {
+    flex: 1;
+    min-width: 0;
+}
 
-.summary-grid {
+.satusehat-container .connection-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+}
+
+.satusehat-container .connection-heading i {
+    color: #a51f27;
+    font-size: 18px;
+}
+
+.satusehat-container .connection-action h3 {
+    margin: 0;
+    color: #333;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.satusehat-container .connection-action p {
+    margin: 0;
+    color: #777;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* =====================================================
+   TOMBOL
+===================================================== */
+
+.satusehat-container .btn-test-connection {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 41px;
+    padding: 10px 17px;
+    border: none;
+    border-radius: 7px;
+    background: #b3262d;
+    color: #fff;
+    font-family: 'Poppins', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.satusehat-container .btn-test-connection:hover {
+    background: #921b22;
+    transform: translateY(-1px);
+}
+
+.satusehat-container .btn-detail {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 11px;
+    border: 1px solid #f0d1d2;
+    border-radius: 6px;
+    background: #fff5f5;
+    color: #a51f27;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: 0.2s ease;
+}
+
+.satusehat-container .btn-detail:hover {
+    background: #b3262d;
+    border-color: #b3262d;
+    color: #fff;
+}
+
+/* =====================================================
+   FORM INPUT
+===================================================== */
+
+.satusehat-container input[type="text"] {
+    width: 100%;
+    min-height: 41px;
+    padding: 10px 12px;
+    border: 1px solid #d8dce2;
+    border-radius: 7px;
+    background: #fff;
+    color: #333;
+    font-family: 'Poppins', sans-serif;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.satusehat-container input[type="text"]:focus {
+    border-color: #b3262d;
+    box-shadow: 0 0 0 3px rgba(179, 38, 45, 0.09);
+}
+
+.satusehat-container input[type="text"]::placeholder {
+    color: #a0a5ad;
+}
+
+/* =====================================================
+   NOTIFIKASI
+===================================================== */
+
+.satusehat-container .connection-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 13px 16px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.satusehat-container .connection-alert > i {
+    margin-top: 2px;
+    font-size: 16px;
+}
+
+.satusehat-container .connection-alert strong {
+    font-weight: 600;
+}
+
+.satusehat-container .connection-alert p {
+    margin: 5px 0 0;
+}
+
+.satusehat-container .connection-alert.success {
+    background: #edf7ef;
+    border-color: #c9e5cf;
+    color: #28743b;
+}
+
+.satusehat-container .connection-alert.error {
+    background: #fff0f0;
+    border-color: #f0caca;
+    color: #b4232b;
+}
+
+/* =====================================================
+   RINGKASAN LOG
+===================================================== */
+
+.satusehat-container .summary-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 15px;
 }
 
-.summary-card {
-    background: #fff;
-    border: 1px solid #e1e1e1;
-    border-radius: 10px;
-    padding: 17px;
+.satusehat-container .summary-card {
     display: flex;
     align-items: center;
     gap: 13px;
-    box-shadow: 0 1px 4px rgba(0,0,0,.05);
+    min-width: 0;
+    padding: 17px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 11px;
+    box-shadow: 0 2px 7px rgba(0, 0, 0, 0.035);
 }
 
-.summary-icon {
-    width: 43px;
-    height: 43px;
-    border-radius: 9px;
+.satusehat-container .summary-icon {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 18px;
+    flex-shrink: 0;
+    width: 43px;
+    height: 43px;
+    border-radius: 10px;
+    font-size: 17px;
 }
 
-.summary-icon.total {
-    background: #f2eeee;
+.satusehat-container .summary-icon.total {
+    background: #f4eeee;
     color: #8b2525;
 }
 
-.summary-icon.berhasil {
+.satusehat-container .summary-icon.berhasil {
     background: #e8f5eb;
     color: #2e9e4f;
 }
 
-.summary-icon.gagal {
+.satusehat-container .summary-icon.gagal {
     background: #fdeaea;
     color: #d32f2f;
 }
 
-.summary-icon.tertunda {
+.satusehat-container .summary-icon.tertunda {
     background: #fff4df;
-    color: #d18a17;
+    color: #c1841b;
 }
 
-.summary-card span {
-    font-size: 12px;
+.satusehat-container .summary-card span {
+    display: block;
     color: #777;
+    font-size: 11px;
 }
 
-.summary-card h3 {
+.satusehat-container .summary-card h3 {
     margin: 3px 0 0;
-    font-size: 23px;
-    color: #333;
-}
-
-/* CARD RIWAYAT */
-
-.satusehat-card {
-    background: #fff;
-    border: 1px solid #e1e1e1;
-    border-radius: 10px;
-    padding: 18px 20px 20px;
-    box-shadow: 0 1px 4px rgba(0,0,0,.05);
-}
-
-.satusehat-title {
-    margin: 0 0 18px;
-    color: #a31515;
-    font-size: 17px;
+    color: #303030;
+    font-size: 22px;
     font-weight: 700;
-    text-decoration: underline;
 }
 
-/* TABEL */
+/* =====================================================
+   TABEL
+===================================================== */
 
-.table-wrap {
+.satusehat-container .table-wrap {
     width: 100%;
     overflow-x: auto;
+    border-radius: 7px;
 }
 
-.satusehat-table {
+.satusehat-container .satusehat-table {
     width: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
     font-family: 'Poppins', sans-serif;
-    font-size: 13px;
+    font-size: 12px;
 }
 
-.satusehat-table thead th {
-    background: #b71c1c;
+.satusehat-container .satusehat-table thead th {
+    padding: 12px 10px;
+    background: #a9232a;
     color: #fff;
-    padding: 11px 9px;
     text-align: center;
+    font-size: 11px;
     font-weight: 600;
     white-space: nowrap;
 }
 
-.satusehat-table thead th:first-child {
+.satusehat-container .satusehat-table thead th:first-child {
     border-top-left-radius: 6px;
 }
 
-.satusehat-table thead th:last-child {
+.satusehat-container .satusehat-table thead th:last-child {
     border-top-right-radius: 6px;
 }
 
-.satusehat-table tbody td {
-    padding: 11px 9px;
+.satusehat-container .satusehat-table tbody td {
+    padding: 12px 10px;
+    border-bottom: 1px solid #edf0f2;
+    color: #424242;
     text-align: center;
-    border-bottom: 1px solid #eee;
-    color: #222;
+    vertical-align: middle;
 }
 
-.satusehat-table tbody tr:nth-child(even) {
+.satusehat-container .satusehat-table tbody tr:nth-child(even) {
     background: #fafafa;
 }
 
-.satusehat-table tbody tr:hover {
-    background: #fdf0f0;
+.satusehat-container .satusehat-table tbody tr:hover {
+    background: #fff5f5;
 }
 
-.empty {
+.satusehat-container .satusehat-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.satusehat-container .empty {
     padding: 25px !important;
-    text-align: center;
     color: #888 !important;
+    text-align: center;
 }
 
-/* STATUS */
+/* =====================================================
+   STATUS BADGE
+===================================================== */
 
-.status-badge {
+.satusehat-container .status-badge {
     display: inline-block;
     padding: 5px 10px;
     border-radius: 20px;
-    font-size: 11px;
-    font-weight: 600;
-}
-
-.status-badge.berhasil {
-    background: #e8f5eb;
-    color: #2e9e4f;
-}
-
-.status-badge.gagal {
-    background: #fdeaea;
-    color: #d32f2f;
-}
-
-.status-badge.tertunda {
-    background: #fff4df;
-    color: #b77912;
-}
-
-/* TOMBOL DETAIL */
-
-.btn-detail {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
-    border-radius: 5px;
-    background: #f9eeee;
-    color: #b71c1c;
-    text-decoration: none;
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 600;
     white-space: nowrap;
 }
 
-.btn-detail:hover {
-    background: #b71c1c;
-    color: #fff;
+.satusehat-container .status-badge.berhasil {
+    background: #e8f5eb;
+    color: #2e9e4f;
 }
 
-/* PAGINATION */
-
-.pagination-wrapper {
-    margin-top: 15px;
+.satusehat-container .status-badge.gagal {
+    background: #fdeaea;
+    color: #d32f2f;
 }
 
-/* RESPONSIVE */
-
-@media (max-width: 1000px) {
-    .summary-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+.satusehat-container .status-badge.tertunda {
+    background: #fff4df;
+    color: #a96e0c;
 }
 
-@media (max-width: 600px) {
-    .summary-grid {
-        grid-template-columns: 1fr;
-    }
+/* =====================================================
+   PAGINATION
+===================================================== */
 
-    .satusehat-card {
-        padding: 15px;
-    }
-
-    .satusehat-table {
-        min-width: 900px;
-    }
+.satusehat-container .pagination-wrapper {
+    margin-top: 17px;
 }
 
+.satusehat-container .pagination-wrapper nav {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.satusehat-container .pagination-wrapper p {
+    font-size: 12px;
+}
 
 /* =====================================================
    DETAIL LOG SATUSEHAT
+   Dipertahankan untuk halaman detail log
 ===================================================== */
 
 .detail-satusehat {
-    border: 1px solid #e1e1e1;
-    border-radius: 8px;
-    padding: 15px 18px;
-    background: #fff;
     margin-bottom: 22px;
+    padding: 16px 18px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 9px;
 }
 
 .detail-row-satusehat {
     display: flex;
     align-items: flex-start;
+    gap: 15px;
     padding: 11px 5px;
     border-bottom: 1px solid #eeeeee;
     font-family: 'Poppins', sans-serif;
     font-size: 13px;
-    gap: 15px;
 }
 
 .detail-row-satusehat:last-child {
@@ -257,18 +423,18 @@
 }
 
 .response-box {
+    max-height: 350px;
+    padding: 15px;
+    overflow-x: auto;
+    overflow-y: auto;
     background: #f8f8f8;
     border: 1px solid #ddd;
     border-radius: 7px;
-    padding: 15px;
+    color: #333;
     font-family: Consolas, monospace;
     font-size: 12px;
-    color: #333;
     white-space: pre-wrap;
-    overflow-x: auto;
     word-break: break-word;
-    max-height: 350px;
-    overflow-y: auto;
 }
 
 .btn-kembali {
@@ -277,14 +443,14 @@
     gap: 7px;
     margin-top: 18px;
     padding: 9px 15px;
-    background: #b71c1c;
+    background: #b3262d;
+    border-radius: 6px;
     color: #fff;
-    border-radius: 5px;
-    text-decoration: none;
     font-family: 'Poppins', sans-serif;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 500;
-    transition: .2s;
+    text-decoration: none;
+    transition: 0.2s ease;
 }
 
 .btn-kembali:hover {
@@ -292,7 +458,39 @@
     color: #fff;
 }
 
-@media (max-width: 600px) {
+/* =====================================================
+   RESPONSIVE
+===================================================== */
+
+@media (max-width: 1000px) {
+    .satusehat-container .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .satusehat-container {
+        gap: 16px;
+    }
+
+    .satusehat-container .satusehat-card,
+    .satusehat-container .connection-action {
+        padding: 16px;
+    }
+
+    .satusehat-container .connection-action {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .satusehat-container .btn-test-connection {
+        width: 100%;
+    }
+
+    .satusehat-container .satusehat-table {
+        min-width: 760px;
+    }
+
     .detail-row-satusehat {
         flex-direction: column;
         gap: 5px;
@@ -303,82 +501,12 @@
     }
 }
 
+@media (max-width: 480px) {
+    .satusehat-container .summary-grid {
+        grid-template-columns: 1fr;
+    }
 
-/* =====================================================
-   UJI KONEKSI SATUSEHAT
-===================================================== */
-
-.connection-action {
-    background: #fff;
-    border: 1px solid #e1e1e1;
-    border-radius: 10px;
-    padding: 17px 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 15px;
-    box-shadow: 0 1px 4px rgba(0,0,0,.05);
-}
-
-.connection-action h3 {
-    margin: 0 0 5px;
-    font-size: 15px;
-    color: #a31515;
-}
-
-.connection-action p {
-    margin: 0;
-    color: #777;
-    font-size: 12px;
-}
-
-.btn-test-connection {
-    border: none;
-    background: #b71c1c;
-    color: #fff;
-    padding: 10px 16px;
-    border-radius: 6px;
-    font-family: 'Poppins', sans-serif;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: .2s;
-    white-space: nowrap;
-}
-
-.btn-test-connection:hover {
-    background: #921515;
-}
-
-.connection-alert {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 13px 16px;
-    border-radius: 7px;
-    font-size: 13px;
-}
-
-.connection-alert p {
-    margin: 5px 0 0;
-}
-
-.connection-alert.success {
-    background: #e8f5eb;
-    color: #267c3d;
-    border: 1px solid #b9dfc2;
-}
-
-.connection-alert.error {
-    background: #fdeaea;
-    color: #c62828;
-    border: 1px solid #f3c0c0;
-}
-
-@media (max-width: 600px) {
-    .connection-action {
-        align-items: flex-start;
-        flex-direction: column;
+    .satusehat-container .satusehat-title {
+        font-size: 14px;
     }
 }
-
