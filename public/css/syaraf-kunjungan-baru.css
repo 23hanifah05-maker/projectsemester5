@@ -60,6 +60,7 @@
 @media (max-width: 900px) {
     .kb-card .kb-fields { grid-template-columns: 1fr; }
 }
+#tab-resume .rm-row.rm-tgl { grid-template-columns: 1fr; }
 
 /* ---------- Tabs ---------- */
 .kb-tabs { display: flex; gap: 8px; margin-bottom: 0; }
@@ -843,6 +844,38 @@ p.kb-kosong { color: #888; }
 }
 #tab-resume .rm-row.rm-top-align { align-items: start; }
 #tab-resume .rm-row > label { text-align: right; font-weight: 600; }
+
+/* Tgl./Jam Masuk & Keluar: label satu baris, font seragam (sama seperti Jiwa/Jantung) */
+#tab-resume .rm-row.rm-tgl {
+    grid-template-columns: 125px minmax(0, 1fr);
+}
+
+#tab-resume .rm-row.rm-tgl > label {
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+#tab-resume .rm-row.rm-tgl input[type="datetime-local"] {
+    height: 34px;
+    padding: 0 10px;
+    font-family: inherit;
+    font-size: 12px;
+    color: #333;
+}
+
+#tab-resume .rm-row.rm-tgl input[type="datetime-local"]::-webkit-datetime-edit,
+#tab-resume .rm-row.rm-tgl input[type="datetime-local"]::-webkit-datetime-edit-fields-wrapper,
+#tab-resume .rm-row.rm-tgl input[type="datetime-local"]::-webkit-datetime-edit-text,
+#tab-resume .rm-row.rm-tgl input[type="datetime-local"]::-webkit-datetime-edit-month-field,
+#tab-resume .rm-row.rm-tgl input[type="datetime-local"]::-webkit-datetime-edit-day-field,
+#tab-resume .rm-row.rm-tgl input[type="datetime-local"]::-webkit-datetime-edit-year-field,
+#tab-resume .rm-row.rm-tgl input[type="datetime-local"]::-webkit-datetime-edit-hour-field,
+#tab-resume .rm-row.rm-tgl input[type="datetime-local"]::-webkit-datetime-edit-minute-field {
+    font-family: inherit;
+    font-size: 12px;
+}
 
 #tab-resume .rm-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #tab-resume .rm-offset { margin-left: 120px; display: flex; flex-direction: column; gap: 8px; }

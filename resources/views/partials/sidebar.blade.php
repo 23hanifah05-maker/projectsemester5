@@ -218,6 +218,9 @@
 @php
     $role = auth()->user()->role;
 
+    // Poli milik dokter (saraf, obgyn, jantung, jiwa), dikirim middleware BatasiPoliDokter
+    $poliSayaSidebar = $poliDokterSaya ?? null;
+
     $isSyaraf  = request()->is('poli/syaraf*') || request()->is('poli/saraf*');
     $isObgyn   = request()->is('poli/obgyn*');
     $isJantung = request()->is('poli/jantung*');
@@ -225,6 +228,13 @@
     $poliOpen  = $isSyaraf || $isObgyn || $isJantung || $isJiwa;
 
     $pengaturanOpen = request()->is('pengaturan*');
+
+    $daftarPoli = [
+        ['slug' => 'saraf',   'nama' => 'Poli Saraf',  'rute' => 'poli.syaraf',  'ikon' => 'fa-brain',           'aktif' => $isSyaraf],
+        ['slug' => 'obgyn',   'nama' => 'Poli Obgyn',   'rute' => 'poli.obgyn',   'ikon' => 'fa-person-dress',    'aktif' => $isObgyn],
+        ['slug' => 'jantung', 'nama' => 'Poli Jantung', 'rute' => 'poli.jantung', 'ikon' => 'fa-heart-pulse',     'aktif' => $isJantung],
+        ['slug' => 'jiwa',    'nama' => 'Poli Jiwa',    'rute' => 'poli.jiwa',    'ikon' => 'fa-head-side-virus', 'aktif' => $isJiwa],
+    ];
 @endphp
 
 <div class="sidebar" id="mySidebar">
@@ -254,7 +264,9 @@
             </li>
             @endif
 
-            {{-- Poli: SEMUA poli selalu tampil untuk admin, dokter, perawat, pmik --}}
+            {{-- Poli: semua poli tampil.
+                 Dokter: hanya poli miliknya yang bisa diklik.
+                 Poli lain hanya bisa dibuka dari riwayat kunjungan pasien. --}}
             @if(in_array($role, ['admin', 'dokter', 'perawat', 'pmik']))
             <li class="has-dropdown">
                 <a href="#" id="btnPoli" class="{{ $poliOpen ? 'expanded' : '' }}">
@@ -265,29 +277,21 @@
                 </a>
 
                 <ul class="submenu {{ $poliOpen ? 'show' : '' }}" id="menuPoli">
-                    <li>
-                        <a href="{{ route('poli.syaraf') }}" class="{{ $isSyaraf ? 'active' : '' }}">
-                            <i class="fa-solid fa-brain"></i> Poli Syaraf
-                        </a>
-                    </li>
-
-                    <li>
-                        <a href="{{ route('poli.obgyn') }}" class="{{ $isObgyn ? 'active' : '' }}">
-                            <i class="fa-solid fa-person-dress"></i> Poli Obgyn
-                        </a>
-                    </li>
-
-                    <li>
-                        <a href="{{ route('poli.jantung') }}" class="{{ $isJantung ? 'active' : '' }}">
-                            <i class="fa-solid fa-heart-pulse"></i> Poli Jantung
-                        </a>
-                    </li>
-
-                    <li>
-                        <a href="{{ route('poli.jiwa') }}" class="{{ $isJiwa ? 'active' : '' }}">
-                            <i class="fa-solid fa-head-side-virus"></i> Poli Jiwa
-                        </a>
-                    </li>
+                    @foreach($daftarPoli as $p)
+                        @php $terkunci = $role === 'dokter' && $poliSayaSidebar !== $p['slug']; @endphp
+                        <li>
+                            @if($terkunci)
+                                <a href="#" class="poli-terkunci"
+                                   onclick="event.preventDefault(); alert('{{ $p['nama'] }} hanya dapat dilihat dari riwayat kunjungan pasien di poli Anda.');">
+                                    <i class="fa-solid {{ $p['ikon'] }}"></i> {{ $p['nama'] }}
+                                </a>
+                            @else
+                                <a href="{{ route($p['rute']) }}" class="{{ $p['aktif'] ? 'active' : '' }}">
+                                    <i class="fa-solid {{ $p['ikon'] }}"></i> {{ $p['nama'] }}
+                                </a>
+                            @endif
+                        </li>
+                    @endforeach
                 </ul>
             </li>
             @endif

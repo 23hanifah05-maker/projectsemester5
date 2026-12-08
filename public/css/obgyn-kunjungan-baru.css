@@ -1219,3 +1219,32 @@ input.sembunyi { display: none; }                       /* was style="display:no
         justify-content: flex-end;
     }
 }
+
+/* Tgl./Jam Masuk & Keluar: label satu baris, font seragam */
+#tab-resume .rm-line.rm-tgl {
+    grid-template-columns: 125px minmax(0, 1fr);
+}
+
+#tab-resume .rm-line.rm-tgl > label {
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+#tab-resume .rm-line.rm-tgl input[type="datetime-local"] {
+    height: 34px;
+    padding: 0 10px;
+    font-family: inherit;
+    font-size: 12px;
+}
+
+#tab-resume .rm-line.rm-tgl input[type="datetime-local"]::-webkit-datetime-edit {
+    font-family: inherit;
+    font-size: 12px;
+    padding: 0;
+}
+
+@media (max-width: 560px) {
+    #tab-resume .rm-line.rm-tgl { grid-template-columns: 1fr; }
+}

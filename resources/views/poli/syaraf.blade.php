@@ -1,25 +1,22 @@
 @extends('layouts.app')
 
-@section('title', ($poli->nama_poli ?? 'Poli Syaraf') . ' - Klinik Utama Merah Putih')
+@section('title', 'Poli Saraf - Klinik Utama Merah Putih')
 
 @section('header-icon')
     <i class="fa-solid fa-stethoscope"></i>
 @endsection
 
-@section('header-title', $poli->nama_poli ?? 'Poli Saraf')
+@section('header-title', 'Poli Saraf')
 
 @section('extra-css')
     <link rel="stylesheet" href="{{ asset('css/pendaftaran.css') }}">
     <link rel="stylesheet" href="{{ asset('css/pendaftaran-modal.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/syaraf.css') }}?v={{ @filemtime(public_path('css/syaraf.css')) }}">
+    {{-- Layout tabel sama seperti Jantung --}}
+    <link rel="stylesheet" href="{{ asset('css/obgyn.css') }}?v={{ @filemtime(public_path('css/obgyn.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/poli-jantung.css') }}?v={{ @filemtime(public_path('css/poli-jantung.css')) }}">
 
     <style>
-        /* =====================================================
-           STATUS PASIEN: 2 BULATAN
-           Kuning = selesai koding (kode ICD sudah disimpan)
-           Hijau  = selesai pelayanan (SOAP / Assessment sudah disimpan)
-           Abu-abu = belum
-           ===================================================== */
+        /* STATUS PASIEN: Kuning = selesai koding, Hijau = selesai pelayanan, Abu-abu = belum */
         .status-dots {
             display: inline-flex;
             align-items: center;
@@ -27,7 +24,6 @@
             margin-left: 10px;
             vertical-align: middle;
         }
-
         .status-dot {
             display: inline-block;
             flex: 0 0 auto;
@@ -39,17 +35,43 @@
             box-sizing: border-box;
             transition: background .15s, border-color .15s, box-shadow .15s;
         }
-
         .status-dot.koding.on {
             background: #f5b700;
             border-color: #d99f00;
             box-shadow: 0 0 0 2px rgba(245, 183, 0, .25);
         }
-
         .status-dot.assesment.on {
             background: #28a745;
             border-color: #1e8e3a;
             box-shadow: 0 0 0 2px rgba(40, 167, 69, .25);
+        }
+
+        /* Angka & tanggal jangan terpotong di tengah (menetralkan "anywhere" dari poli-jantung.css) */
+        .table-pendaftaran th,
+        .table-pendaftaran td {
+            overflow-wrap: normal;
+            word-break: normal;
+        }
+
+        /* Kolom No, No. RM, NIK, Tgl. Lahir, Tgl. Kunjungan: satu baris */
+        .table-pendaftaran th:nth-child(1),
+        .table-pendaftaran td:nth-child(1),
+        .table-pendaftaran th:nth-child(2),
+        .table-pendaftaran td:nth-child(2),
+        .table-pendaftaran td:nth-child(4),
+        .table-pendaftaran td:nth-child(5),
+        .table-pendaftaran td:nth-child(8) {
+            white-space: nowrap;
+        }
+
+        /* Teks panjang (Nama, Alamat, Pembayaran) boleh turun baris,
+           supaya tabel muat tanpa geser layar */
+        .table-pendaftaran td:nth-child(3),
+        .table-pendaftaran td:nth-child(6),
+        .table-pendaftaran td:nth-child(7),
+        .table-pendaftaran td:nth-child(9) {
+            white-space: normal;
+            overflow-wrap: break-word;
         }
     </style>
 @endsection
@@ -306,6 +328,7 @@
             })();
         </script>
 
+    
         <table class="table-pendaftaran">
             <thead>
                 <tr>
@@ -334,10 +357,8 @@
                         <td>{{ $item->nama_pasien }}</td>
                         {{-- NIK disamarkan: 4 digit awal tampil, sisanya X --}}
                         <td>{{ \App\Helpers\Mask::nik($item->nik, 4, 'X') }}</td>
-                        <td>
-                            {{ $item->tgl_lahir ? \Carbon\Carbon::parse($item->tgl_lahir)->format('d-m-Y') : '-' }}
-                        </td>
-                        <td>{{ $item->jenis_kelamin }}</td>
+                        <td>{{ $item->tgl_lahir ? \Carbon\Carbon::parse($item->tgl_lahir)->format('d-m-Y') : '-' }}</td>
+                        <td>{{ $item->jenis_kelamin_label ?? $item->jenis_kelamin ?? '-' }}</td>
                         <td>{{ $item->alamat }}</td>
                         <td>{{ !empty($item->tgl_registrasi) ? \Carbon\Carbon::parse($item->tgl_registrasi)->format('d-m-Y') : '-' }}</td>
                         <td>{{ $item->pembayaran }}</td>
@@ -572,8 +593,8 @@ function statusAktif(nilai) {
 }
 
 // Menyesuaikan 2 bulatan status tiap baris:
-// - 🟡 kuning = selesai koding   (data.status_koding)
-// - 🟢 hijau  = selesai pelayanan, SOAP/Assessment disimpan (data.status_periksa = 'selesai')
+// - kuning = selesai koding   (data.status_koding)
+// - hijau  = selesai pelayanan, SOAP/Assessment disimpan (data.status_periksa = 'selesai')
 function terapkanStatusPeriksa() {
     const waktu = bacaWaktuSelesai();
     const rows = Array.from(document.querySelectorAll('.row-pasien'));
@@ -878,8 +899,5 @@ document.getElementById('inputKeyword')?.addEventListener('input', function () {
         row.style.display = gabungan.includes(keyword) ? '' : 'none';
     });
 });
-
-// CATATAN: listener submit yang memanggil preventDefault() sudah DIHAPUS.
-// Itulah penyebab filter Periode tidak pernah memuat data dari database.
 </script>
 @endsection
