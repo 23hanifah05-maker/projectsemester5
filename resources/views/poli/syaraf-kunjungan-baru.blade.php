@@ -1428,10 +1428,16 @@
         $radLainnya     = trim((string) data_get($radiologi, 'lainnya', ''));
         $radFile        = data_get($radiologi, 'file_scan');
         $radHasil       = (string) data_get($radiologi, 'hasil', '');
+        $radDiubah      = data_get($radiologi, 'diubah'); // waktu diubah oleh Radiologi (null bila belum)
     @endphp
     <div id="tab-radiologi" class="kb-tab-content">
         <div class="rd-card rd-readonly">
             <div class="rd-title">Form Pemeriksaan</div>
+            @if ($radDiubah)
+                <div class="notif-rad-diubah" style="margin-bottom:12px;padding:10px 14px;border-radius:6px;background:#fff3cd;border:1px solid #f0c36d;color:#7a5200;font-size:13px">
+                    Hasil radiologi ini diperbarui oleh Radiologi pada {{ $radDiubah }}.
+                </div>
+            @endif
             <div class="rd-note">Halaman ini hanya untuk melihat hasil radiologi.</div>
             <div class="rd-sub rd-sub-first">Ceklist Periksa Radiologi</div>
 
@@ -4864,4 +4870,6 @@ siapkanHargaCP();
 
     kjMuatData(KJ_DATA_TERSIMPAN);
 </script>
+
+@include('poli.notif-radiologi')
 @endsection

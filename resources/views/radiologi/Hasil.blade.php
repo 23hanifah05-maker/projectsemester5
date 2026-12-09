@@ -226,7 +226,7 @@
 
         window.RADIOLOGI_ID_PENDAFTARAN = r.id_pendaftaran;
         urlAsli = window.RADIOLOGI_URL_SIMPAN;
-        window.RADIOLOGI_URL_SIMPAN = urlAsli + '?edit=1';
+        window.RADIOLOGI_URL_SIMPAN = urlAsli ? urlAsli + '?edit=1' : null;
 
         // Isi form dengan data lama
         window.rfIsi(Object.assign({}, h, { rujukan: true }));

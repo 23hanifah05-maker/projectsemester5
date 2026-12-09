@@ -1143,6 +1143,7 @@
         $radLainnya = trim((string) data_get($radiologi, 'lainnya', ''));
         $radFile = data_get($radiologi, 'file_scan');
         $radHasil = (string) data_get($radiologi, 'hasil', '');
+        $radDiubah = data_get($radiologi, 'diubah'); // waktu diubah oleh Radiologi (null bila belum)
 
         // Ringkasan radiologi untuk kolom Pemeriksaan Penunjang di Resume Medis
         $radRingkas = collect($radPemeriksaan)
@@ -1658,6 +1659,11 @@
     <div id="tab-radiologi" class="ob-tab-content">
         <div class="ob-radio-card ob-radio-readonly">
             <div class="ob-radio-title">Form Pemeriksaan</div>
+            @if ($radDiubah)
+                <div class="notif-rad-diubah" style="margin-bottom:12px;padding:10px 14px;border-radius:6px;background:#fff3cd;border:1px solid #f0c36d;color:#7a5200;font-size:13px">
+                    Hasil radiologi ini diperbarui oleh Radiologi pada {{ $radDiubah }}.
+                </div>
+            @endif
             <div class="ob-radio-note">Halaman ini hanya untuk melihat hasil radiologi.</div>
             <div class="ob-radio-sub">Ceklist Periksa Radiologi</div>
 
@@ -5041,4 +5047,6 @@
         }
     })();
 </script>
+
+@include('poli.notif-radiologi')
 @endsection
