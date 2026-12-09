@@ -108,6 +108,8 @@
                                title="NIK harus 16 angka"
                                oninput="batasiAngka(this,16,'nikError','NIK harus 16 digit angka.',true)">
                         <small class="err" id="nikError"></small>
+                        <small id="nikDobel" role="alert"
+                               style="display:none;grid-column:2;color:#b91c1c;background:#fee2e2;border:1px solid #fca5a5;border-radius:6px;padding:6px 10px;margin-top:4px;"></small>
                     </div>
 
                     <div class="row">
@@ -777,6 +779,57 @@ function bukaConsentDariPendaftaran() {
 }
 
 /* =========================================================
+   CEK NIK DOBEL
+   ========================================================= */
+
+let nikSudahTerdaftar = false;
+let pesanNikDobel = '';
+
+function tampilNikDobel(pesan) {
+    const input = document.getElementById('nik');
+    const kotak = document.getElementById('nikDobel');
+
+    nikSudahTerdaftar = pesan !== '';
+    pesanNikDobel = pesan;
+    kotak.textContent = pesan;
+    kotak.style.display = pesan ? 'block' : 'none';
+    if (pesan) input.style.borderColor = 'red';
+}
+
+async function cekNikDobel() {
+    const input = document.getElementById('nik');
+    const nik = input.value;
+
+    tampilNikDobel('');
+    if (!/^[0-9]{16}$/.test(nik)) return;
+
+    try {
+        const res = await fetch("{{ route('pendaftaran.cek-nik') }}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ nik: nik })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+
+        const data = await res.json();
+        if (input.value !== nik) return; // NIK sudah diganti
+
+        if (data.terdaftar) {
+            tampilNikDobel('NIK sudah terdaftar atas nama ' + data.nama_pasien +
+                ' (No. RM ' + data.no_rm + '). Gunakan menu tambah kunjungan di data pasien.');
+            alert(pesanNikDobel);
+        }
+    } catch (err) {
+        // Server tetap menolak NIK dobel saat disimpan
+        console.error('Gagal mengecek NIK:', err);
+    }
+}
+
+/* =========================================================
    INISIALISASI FORM
    ========================================================= */
 
@@ -812,6 +865,9 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('tgl_lahir').addEventListener('change', hitungUmur);
     hitungUmur();
 
+    document.getElementById('nik').addEventListener('input', cekNikDobel);
+    cekNikDobel(); // cek ulang saat halaman dimuat
+
     const form = document.getElementById('formPendaftaran');
 
     form.addEventListener('submit', function (e) {
@@ -824,6 +880,13 @@ document.addEventListener('DOMContentLoaded', function () {
         if (nik.value.length !== 16 || !/^[0-9]{16}$/.test(nik.value)) {
             e.preventDefault();
             batasiAngka(nik, 16, 'nikError', 'NIK harus 16 digit angka.', true);
+            nik.focus();
+            return;
+        }
+
+        if (nikSudahTerdaftar) {
+            e.preventDefault();
+            alert(pesanNikDobel);
             nik.focus();
             return;
         }
@@ -898,6 +961,8 @@ document.addEventListener('DOMContentLoaded', function () {
             });
 
             hitungUmur();
+            tampilNikDobel('');
+            document.getElementById('nik').style.borderColor = '';
 
             // Reset data di modal jika fungsi dari partial tersedia.
             if (typeof window.gcReset === 'function') {

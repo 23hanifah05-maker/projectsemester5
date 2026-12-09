@@ -81,6 +81,9 @@ Route::middleware(['auth', \App\Http\Middleware\BatasiPoliDokter::class])->group
             Route::get('/create', [PendaftaranController::class, 'create'])->name('create');
             Route::post('/', [PendaftaranController::class, 'store'])->name('store');
 
+            // Cek NIK dobel (JSON)
+            Route::post('/cek-nik', [PendaftaranController::class, 'cekNik'])->name('cek-nik');
+
             // Riwayat kunjungan pasien (JSON), tambah kunjungan baru
             Route::get('/{no_rm}/kunjungan', [PendaftaranController::class, 'riwayatKunjungan'])
                 ->name('kunjungan.riwayat');
