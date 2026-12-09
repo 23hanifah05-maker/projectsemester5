@@ -1,24 +1,84 @@
 @extends('layouts.app')
 
-@section('title', 'Poli Syaraf - Klinik Utama Merah Putih')
-@section('header-icon', '🧠')
-@section('header-title', 'Poli Syaraf')
+@section('title', 'Poli Saraf - Klinik Utama Merah Putih')
+
+@section('header-icon')
+    <i class="fa-solid fa-stethoscope"></i>
+@endsection
+
+@section('header-title', 'Poli Saraf')
 
 @section('extra-css')
-    {{-- Pakai CSS yang sama dengan halaman Pendaftaran karena struktur tabel & modalnya sama --}}
     <link rel="stylesheet" href="{{ asset('css/pendaftaran.css') }}">
     <link rel="stylesheet" href="{{ asset('css/pendaftaran-modal.css') }}">
+    {{-- Layout tabel sama seperti Jantung --}}
+    <link rel="stylesheet" href="{{ asset('css/obgyn.css') }}?v={{ @filemtime(public_path('css/obgyn.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/poli-jantung.css') }}?v={{ @filemtime(public_path('css/poli-jantung.css')) }}">
+
+    <style>
+        /* STATUS PASIEN: Kuning = selesai koding, Hijau = selesai pelayanan, Abu-abu = belum */
+        .status-dots {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+        .status-dot {
+            display: inline-block;
+            flex: 0 0 auto;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #d9d9d9;
+            border: 1px solid #c4c4c4;
+            box-sizing: border-box;
+            transition: background .15s, border-color .15s, box-shadow .15s;
+        }
+        .status-dot.koding.on {
+            background: #f5b700;
+            border-color: #d99f00;
+            box-shadow: 0 0 0 2px rgba(245, 183, 0, .25);
+        }
+        .status-dot.assesment.on {
+            background: #28a745;
+            border-color: #1e8e3a;
+            box-shadow: 0 0 0 2px rgba(40, 167, 69, .25);
+        }
+
+        /* Angka & tanggal jangan terpotong di tengah (menetralkan "anywhere" dari poli-jantung.css) */
+        .table-pendaftaran th,
+        .table-pendaftaran td {
+            overflow-wrap: normal;
+            word-break: normal;
+        }
+
+        /* Kolom No, No. RM, NIK, Tgl. Lahir, Tgl. Kunjungan: satu baris */
+        .table-pendaftaran th:nth-child(1),
+        .table-pendaftaran td:nth-child(1),
+        .table-pendaftaran th:nth-child(2),
+        .table-pendaftaran td:nth-child(2),
+        .table-pendaftaran td:nth-child(4),
+        .table-pendaftaran td:nth-child(5),
+        .table-pendaftaran td:nth-child(8) {
+            white-space: nowrap;
+        }
+
+        /* Teks panjang (Nama, Alamat, Pembayaran) boleh turun baris,
+           supaya tabel muat tanpa geser layar */
+        .table-pendaftaran td:nth-child(3),
+        .table-pendaftaran td:nth-child(6),
+        .table-pendaftaran td:nth-child(7),
+        .table-pendaftaran td:nth-child(9) {
+            white-space: normal;
+            overflow-wrap: break-word;
+        }
+    </style>
 @endsection
 
 @section('content')
 
-    {{-- =====================================================
-         DATA DUMMY PASIEN POLI SYARAF
-         (5 pasien laki-laki dari Master Data Pendaftaran:
-         RM-0001, RM-0003, RM-0005, RM-0007, RM-0009)
-         Data dilengkapi penuh (NIK, PJ, dll) agar modal Detail
-         dan Edit bisa berfungsi sama seperti di Master Data.
-    ===================================================== --}}
+    {{-- DATA DUMMY PASIEN POLI SYARAF (hanya dipakai bila controller tidak mengirim $pasien) --}}
     @php
         $pasien = $pasien ?? [
             (object) [
@@ -46,6 +106,8 @@
                 'poli' => 'Poli Syaraf',
                 'dokter' => '',
                 'status' => 'Sudah Terdaftar',
+                'status_periksa' => 'periksa',
+                'status_koding' => false,
                 'pj_nama' => 'Siti Aminah',
                 'pj_hubungan' => 'Istri',
                 'pj_jenis_kelamin' => 'Perempuan',
@@ -76,6 +138,8 @@
                 'poli' => 'Poli Syaraf',
                 'dokter' => '',
                 'status' => 'Sudah Terdaftar',
+                'status_periksa' => 'periksa',
+                'status_koding' => false,
                 'pj_nama' => 'Dewi Lestari',
                 'pj_hubungan' => 'Istri',
                 'pj_jenis_kelamin' => 'Perempuan',
@@ -106,6 +170,8 @@
                 'poli' => 'Poli Syaraf',
                 'dokter' => '',
                 'status' => 'Sudah Terdaftar',
+                'status_periksa' => 'periksa',
+                'status_koding' => false,
                 'pj_nama' => 'Lina Marlina',
                 'pj_hubungan' => 'Istri',
                 'pj_jenis_kelamin' => 'Perempuan',
@@ -136,6 +202,8 @@
                 'poli' => 'Poli Syaraf',
                 'dokter' => '',
                 'status' => 'Sudah Terdaftar',
+                'status_periksa' => 'periksa',
+                'status_koding' => false,
                 'pj_nama' => 'Nur Aisyah',
                 'pj_hubungan' => 'Ibu',
                 'pj_jenis_kelamin' => 'Perempuan',
@@ -166,34 +234,101 @@
                 'poli' => 'Poli Syaraf',
                 'dokter' => '',
                 'status' => 'Sudah Terdaftar',
+                'status_periksa' => 'periksa',
+                'status_koding' => false,
                 'pj_nama' => 'Sri Wahyuni',
                 'pj_hubungan' => 'Istri',
                 'pj_jenis_kelamin' => 'Perempuan',
                 'pj_no_hp' => '081298112233',
             ],
         ];
+
+        // ---------- PERIODE ----------
+        // Bawaan: hari ini. Controller memakai nilai yang sama (dari & sampai).
+        $hariIni = now()->toDateString();
+        $dari    = request('dari') ?: $hariIni;
+        $sampai  = request('sampai') ?: $dari;
+
+        // Bila terbalik, tukar agar rentang selalu valid
+        if ($sampai < $dari) {
+            [$dari, $sampai] = [$sampai, $dari];
+        }
     @endphp
 
     <div class="panel">
-
         <div class="panel-head">
             <a href="#" class="master-data-title">Daftar Pasien</a>
         </div>
 
-        <form method="GET" action="{{ route('poli.syaraf') }}" class="filter-row">
+        {{-- Filter dikirim ke server (GET) supaya data periode lama diambil dari database --}}
+        <form method="GET" action="{{ route('poli.syaraf') }}" class="filter-row" id="formFilterSyaraf">
             <div class="filter-item">
                 <label>Periode</label>
-                <input type="date" name="dari" value="{{ request('dari') }}">
+
+                <input
+                    type="date"
+                    name="dari"
+                    id="tanggalDari"
+                    value="{{ $dari }}"
+                >
+
                 <span>s.d</span>
-                <input type="date" name="sampai" value="{{ request('sampai') }}">
+
+                <input
+                    type="date"
+                    name="sampai"
+                    id="tanggalSampai"
+                    value="{{ $sampai }}"
+                    min="{{ $dari }}"
+                >
             </div>
 
             <div class="filter-item filter-keyword">
-                <label>Keyword</label>
-                <input type="text" id="inputKeyword" name="keyword" value="{{ request('keyword') }}" placeholder="Cari nama, NIK, atau No. RM">
+                <label for="inputKeyword">Keyword</label>
+                <input
+                    type="text"
+                    id="inputKeyword"
+                    name="keyword"
+                    value="{{ request('keyword') }}"
+                    placeholder="Cari nama, NIK, atau No. RM"
+                >
             </div>
         </form>
 
+        <script>
+            (function () {
+                const form = document.getElementById('formFilterSyaraf');
+                const dari = document.getElementById('tanggalDari');
+                const sampai = document.getElementById('tanggalSampai');
+
+                // Tanggal awal berubah: sesuaikan batas, lalu muat ulang data
+                dari.addEventListener('change', function () {
+                    if (!dari.value) return;
+
+                    sampai.min = dari.value;
+
+                    // Tanggal akhir tidak boleh lebih awal dari tanggal awal
+                    if (!sampai.value || sampai.value < dari.value) {
+                        sampai.value = dari.value;
+                    }
+
+                    form.submit();
+                });
+
+                // Tanggal akhir berubah: muat ulang data
+                sampai.addEventListener('change', function () {
+                    if (!sampai.value) return;
+
+                    if (dari.value && sampai.value < dari.value) {
+                        dari.value = sampai.value;
+                    }
+
+                    form.submit();
+                });
+            })();
+        </script>
+
+    
         <table class="table-pendaftaran">
             <thead>
                 <tr>
@@ -204,34 +339,58 @@
                     <th>Tgl. Lahir</th>
                     <th>Jenis Kelamin</th>
                     <th>Alamat</th>
-                    <th>Status</th>
+                    <th>Tgl. Kunjungan</th>
+                    <th>Pembayaran</th>
                     <th>Aksi</th>
                 </tr>
             </thead>
+
             <tbody>
                 @forelse (($pasien ?? []) as $index => $item)
-                    <tr class="row-pasien" data-pasien='@json($item)' title="Klik dua kali untuk melihat detail">
+                    <tr
+                        class="row-pasien"
+                        data-pasien='@json($item)'
+                        title="Klik dua kali untuk melihat detail"
+                    >
                         <td>{{ $index + 1 }}</td>
                         <td>{{ $item->no_rm }}</td>
                         <td>{{ $item->nama_pasien }}</td>
-                        <td>{{ $item->nik }}</td>
-                        <td>{{ \Carbon\Carbon::parse($item->tgl_lahir)->format('d-m-Y') }}</td>
-                        <td>{{ $item->jenis_kelamin }}</td>
+                        {{-- NIK disamarkan: 4 digit awal tampil, sisanya X --}}
+                        <td>{{ \App\Helpers\Mask::nik($item->nik, 4, 'X') }}</td>
+                        <td>{{ $item->tgl_lahir ? \Carbon\Carbon::parse($item->tgl_lahir)->format('d-m-Y') : '-' }}</td>
+                        <td>{{ $item->jenis_kelamin_label ?? $item->jenis_kelamin ?? '-' }}</td>
                         <td>{{ $item->alamat }}</td>
-                        <td>{{ $item->status }}</td>
+                        <td>{{ !empty($item->tgl_registrasi) ? \Carbon\Carbon::parse($item->tgl_registrasi)->format('d-m-Y') : '-' }}</td>
+                        <td>{{ $item->pembayaran }}</td>
                         <td class="aksi-cell">
-                            <button type="button" class="btn-aksi" title="Lihat Detail"
-                                    onclick="event.stopPropagation(); bukaDetail(this)">✔</button>
-                            <button type="button" class="btn-aksi" title="Tambah Kunjungan"
-                                    onclick="event.stopPropagation(); bukaKunjungan(this)">+</button>
-                            <button type="button" class="btn-aksi" title="Edit Data"
-                                    onclick="event.stopPropagation(); bukaEdit(this)">✎</button>
-                            <button type="button" class="btn-aksi" title="Hapus Data"
-                                    onclick="event.stopPropagation(); hapusPasien(this)">🗑</button>
+                            <div class="aksi-wrap">
+                                <button
+                                    type="button"
+                                    class="btn-aksi"
+                                    title="Lihat Detail"
+                                    onclick="event.stopPropagation(); bukaDetail(this)"
+                                >
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                </button>
+
+                                @php
+                                    $sudahKoding = in_array($item->status_koding ?? false, [true, 1, '1', 'selesai'], true);
+                                    $sudahAssesment = strtolower((string) ($item->status_periksa ?? 'periksa')) === 'selesai';
+                                @endphp
+
+                                <span class="status-dots">
+                                    <span class="status-dot koding {{ $sudahKoding ? 'on' : '' }}"
+                                          title="{{ $sudahKoding ? 'Selesai koding' : 'Belum dikoding' }}"></span>
+                                    <span class="status-dot assesment {{ $sudahAssesment ? 'on' : '' }}"
+                                          title="{{ $sudahAssesment ? 'Selesai pelayanan (SOAP/Assessment disimpan)' : 'SOAP/Assessment belum disimpan' }}"></span>
+                                </span>
+                            </div>
                         </td>
                     </tr>
                 @empty
-                    {{-- Baris kosong sebagai placeholder, selama belum ada data --}}
                     @for ($i = 0; $i < 6; $i++)
                         <tr>
                             <td>{{ $i + 1 }}</td>
@@ -242,24 +401,25 @@
                             <td></td>
                             <td></td>
                             <td></td>
+                            <td></td>
                             <td class="aksi-cell">
-                                <span class="btn-aksi">✔</span>
-                                <span class="btn-aksi">+</span>
-                                <span class="btn-aksi">✎</span>
-                                <span class="btn-aksi">🗑</span>
+                                <div class="aksi-wrap">
+                                    <span class="btn-aksi">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                            <circle cx="12" cy="12" r="3"/>
+                                        </svg>
+                                    </span>
+                                </div>
                             </td>
                         </tr>
                     @endfor
                 @endforelse
             </tbody>
         </table>
-
     </div>
 
-
-    {{-- =====================================================
-         MODAL DETAIL PASIEN
-    ===================================================== --}}
+    {{-- MODAL DETAIL PASIEN --}}
     <div class="modal-overlay" id="pasienModal">
         <div class="modal-box">
             <div class="modal-header">
@@ -268,6 +428,7 @@
             </div>
 
             <div class="modal-section-title">Identitas Pasien</div>
+
             <div class="modal-grid">
                 <div class="modal-row"><span class="modal-label">No. Rekam Medis</span><span>:</span><span id="m-no-rm"></span></div>
                 <div class="modal-row"><span class="modal-label">No. HP</span><span>:</span><span id="m-hp"></span></div>
@@ -294,6 +455,7 @@
             </div>
 
             <div class="modal-section-title">Penanggung Jawab</div>
+
             <div class="modal-grid">
                 <div class="modal-row"><span class="modal-label">Nama</span><span>:</span><span id="m-pj-nama"></span></div>
                 <div class="modal-row"><span class="modal-label">Hubungan</span><span>:</span><span id="m-pj-hubungan"></span></div>
@@ -303,10 +465,7 @@
         </div>
     </div>
 
-
-    {{-- =====================================================
-         MODAL TAMBAH KUNJUNGAN
-    ===================================================== --}}
+    {{-- MODAL TAMBAH KUNJUNGAN --}}
     <div class="custom-modal-overlay" id="kunjunganModal">
         <div class="custom-modal-box">
             <div class="custom-modal-header">
@@ -319,14 +478,17 @@
                     <label>No. Rekam Medis</label>
                     <input type="text" id="kunjunganRm" readonly>
                 </div>
+
                 <div class="form-group">
                     <label>Nama Pasien</label>
                     <input type="text" id="kunjunganNama" readonly>
                 </div>
+
                 <div class="form-group">
                     <label>Tanggal Kunjungan</label>
                     <input type="date" id="kunjunganTanggal">
                 </div>
+
                 <div class="form-group">
                     <label>Poli</label>
                     <select id="kunjunganPoli">
@@ -339,6 +501,7 @@
                         <option value="Poli Mata">Poli Mata</option>
                     </select>
                 </div>
+
                 <div class="form-group">
                     <label>Keluhan</label>
                     <textarea id="kunjunganKeluhan" placeholder="Masukkan keluhan pasien..."></textarea>
@@ -352,12 +515,7 @@
         </div>
     </div>
 
-
-    {{-- =====================================================
-         MODAL EDIT
-         Nama Pasien dan NIK dibuat READONLY (terkunci).
-         Hanya Alamat dan No. HP yang bisa diubah.
-    ===================================================== --}}
+    {{-- MODAL EDIT PASIEN --}}
     <div class="custom-modal-overlay" id="editModal">
         <div class="custom-modal-box">
             <div class="custom-modal-header">
@@ -370,27 +528,27 @@
 
                 <div class="form-group">
                     <label>No. Rekam Medis</label>
-                    <input type="text" id="editRm" readonly style="background-color:#e9e9e9; color:#666; cursor:not-allowed;">
+                    <input type="text" id="editRm" readonly class="input-readonly-abu">
                 </div>
 
                 <div class="form-group">
                     <label>Nama Pasien</label>
-                    <input type="text" id="editNama" readonly class="input-locked"
-                           title="Nama tidak dapat diubah dari sini"
-                           style="background-color:#e9e9e9; color:#666; cursor:not-allowed;">
+                    <input type="text" id="editNama" readonly class="input-locked input-readonly-abu">
                 </div>
 
                 <div class="form-group">
                     <label>NIK</label>
-                    <input type="text" id="editNik" inputmode="numeric" readonly class="input-locked"
-                           title="NIK tidak dapat diubah dari sini"
-                           style="background-color:#e9e9e9; color:#666; cursor:not-allowed;">
+                    <input type="text" id="editNik" inputmode="numeric" readonly class="input-locked input-readonly-abu">
                 </div>
 
                 <div class="form-group">
                     <label>No. HP</label>
-                    <input type="text" id="editHp" inputmode="numeric"
-                           oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                    <input
+                        type="text"
+                        id="editHp"
+                        inputmode="numeric"
+                        oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                    >
                 </div>
 
                 <div class="form-group">
@@ -408,18 +566,96 @@
 
 @endsection
 
-
-{{-- =====================================================
-     JAVASCRIPT
-===================================================== --}}
 @section('extra-js')
 <script>
+const KUNCI_STATUS_PERIKSA = 'syaraf_status_periksa';
+const KUNCI_WAKTU_SELESAI = 'syaraf_waktu_selesai';
+
+function bacaStatusPeriksa() {
+    try {
+        return JSON.parse(localStorage.getItem(KUNCI_STATUS_PERIKSA)) || {};
+    } catch (e) {
+        return {};
+    }
+}
+
+function bacaWaktuSelesai() {
+    try {
+        return JSON.parse(localStorage.getItem(KUNCI_WAKTU_SELESAI)) || {};
+    } catch (e) {
+        return {};
+    }
+}
+
+// Nilai dari database dianggap "aktif" bila true / 1 / '1' / 'selesai'
+function statusAktif(nilai) {
+    return nilai === true || nilai === 1 || nilai === '1' || nilai === 'selesai';
+}
+
+// Menyesuaikan 2 bulatan status tiap baris:
+// - kuning = selesai koding   (data.status_koding)
+// - hijau  = selesai pelayanan, SOAP/Assessment disimpan (data.status_periksa = 'selesai')
+function terapkanStatusPeriksa() {
+    const waktu = bacaWaktuSelesai();
+    const rows = Array.from(document.querySelectorAll('.row-pasien'));
+
+    if (rows.length === 0) return;
+
+    rows.forEach(function (row, i) {
+        if (row.dataset.urutAwal === undefined) {
+            row.dataset.urutAwal = i;
+        }
+
+        let data;
+
+        try {
+            data = JSON.parse(row.getAttribute('data-pasien'));
+        } catch (e) {
+            return;
+        }
+
+        const kunci = String(data.no_rm || '').trim().toUpperCase();
+
+        // Status dari database menjadi sumber utama.
+        const selesaiAssesment =
+            String(data.status_periksa || 'periksa').toLowerCase() === 'selesai';
+        const selesaiKoding = statusAktif(data.status_koding);
+
+        row.dataset.statusPeriksa = selesaiAssesment ? 'selesai' : 'periksa';
+        row.dataset.statusKoding = selesaiKoding ? 'selesai' : 'belum';
+        row.dataset.waktuSelesai = waktu[kunci] || 0;
+
+        const dotKoding = row.querySelector('.status-dot.koding');
+        const dotAssesment = row.querySelector('.status-dot.assesment');
+
+        if (dotKoding) {
+            dotKoding.classList.toggle('on', selesaiKoding);
+            dotKoding.title = selesaiKoding
+                ? 'Selesai koding'
+                : 'Belum dikoding';
+        }
+
+        if (dotAssesment) {
+            dotAssesment.classList.toggle('on', selesaiAssesment);
+            dotAssesment.title = selesaiAssesment
+                ? 'Selesai pelayanan (SOAP/Assessment disimpan)'
+                : 'SOAP/Assessment belum disimpan';
+        }
+    });
+
+    perbaruiNomor();
+}
 
 function ambilDataBaris(button) {
     const row = button.closest('.row-pasien');
+
     if (!row) return null;
+
     try {
-        return { row: row, data: JSON.parse(row.getAttribute('data-pasien')) };
+        return {
+            row: row,
+            data: JSON.parse(row.getAttribute('data-pasien'))
+        };
     } catch (error) {
         console.error(error);
         return null;
@@ -428,9 +664,16 @@ function ambilDataBaris(button) {
 
 function formatTanggal(tanggal) {
     if (!tanggal) return '-';
+
     const d = new Date(tanggal);
+
     if (isNaN(d.getTime())) return tanggal;
-    return d.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+    return d.toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+    });
 }
 
 function isiDetail(data) {
@@ -440,7 +683,8 @@ function isiDetail(data) {
     document.getElementById('m-suku').textContent = data.suku ?? '-';
     document.getElementById('m-nik').textContent = data.nik ?? '-';
     document.getElementById('m-bangsa').textContent = data.bangsa ?? '-';
-    document.getElementById('m-ttl').textContent = (data.tempat_lahir ?? '-') + ' / ' + formatTanggal(data.tgl_lahir);
+    document.getElementById('m-ttl').textContent =
+        (data.tempat_lahir ?? '-') + ' / ' + formatTanggal(data.tgl_lahir);
     document.getElementById('m-bahasa').textContent = data.bahasa ?? '-';
     document.getElementById('m-umur').textContent = data.umur ?? '-';
     document.getElementById('m-alamat').textContent = data.alamat ?? '-';
@@ -455,7 +699,8 @@ function isiDetail(data) {
     document.getElementById('m-kodepos').textContent = data.kode_pos ?? '-';
     document.getElementById('m-pembayaran').textContent = data.pembayaran ?? '-';
     document.getElementById('m-poli').textContent = data.poli ?? '-';
-    document.getElementById('m-dokter').textContent = (data.dokter && data.dokter.length > 0) ? data.dokter : '-';
+    document.getElementById('m-dokter').textContent =
+        data.dokter && data.dokter.length > 0 ? data.dokter : '-';
     document.getElementById('m-pj-nama').textContent = data.pj_nama ?? '-';
     document.getElementById('m-pj-hubungan').textContent = data.pj_hubungan ?? '-';
     document.getElementById('m-pj-jk').textContent = data.pj_jenis_kelamin ?? '-';
@@ -464,7 +709,9 @@ function isiDetail(data) {
 
 function bukaDetail(button) {
     const hasil = ambilDataBaris(button);
+
     if (!hasil) return;
+
     isiDetail(hasil.data);
     document.getElementById('pasienModal').classList.add('show');
 }
@@ -475,14 +722,19 @@ function closePasienModal() {
 
 function bukaKunjungan(button) {
     const hasil = ambilDataBaris(button);
+
     if (!hasil) return;
+
     const data = hasil.data;
 
     document.getElementById('kunjunganRm').value = data.no_rm ?? '';
     document.getElementById('kunjunganNama').value = data.nama_pasien ?? '';
 
     const today = new Date();
-    const tanggal = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+    const tanggal = today.getFullYear() + '-' +
+        String(today.getMonth() + 1).padStart(2, '0') + '-' +
+        String(today.getDate()).padStart(2, '0');
+
     document.getElementById('kunjunganTanggal').value = tanggal;
     document.getElementById('kunjunganPoli').value = data.poli ?? '';
     document.getElementById('kunjunganKeluhan').value = '';
@@ -501,8 +753,15 @@ function simpanKunjungan() {
     const poli = document.getElementById('kunjunganPoli').value;
     const keluhan = document.getElementById('kunjunganKeluhan').value;
 
-    if (!tanggal) { alert('Tanggal kunjungan wajib diisi.'); return; }
-    if (!poli) { alert('Silakan pilih poli.'); return; }
+    if (!tanggal) {
+        alert('Tanggal kunjungan wajib diisi.');
+        return;
+    }
+
+    if (!poli) {
+        alert('Silakan pilih poli.');
+        return;
+    }
 
     alert(
         'Kunjungan berhasil dibuat.\n\n' +
@@ -518,11 +777,14 @@ function simpanKunjungan() {
 
 function bukaEdit(button) {
     const hasil = ambilDataBaris(button);
+
     if (!hasil) return;
+
     const data = hasil.data;
     const row = hasil.row;
 
-    document.getElementById('editRow').value = Array.from(document.querySelectorAll('.row-pasien')).indexOf(row);
+    document.getElementById('editRow').value =
+        Array.from(document.querySelectorAll('.row-pasien')).indexOf(row);
     document.getElementById('editRm').value = data.no_rm ?? '';
     document.getElementById('editNama').value = data.nama_pasien ?? '';
     document.getElementById('editNik').value = data.nik ?? '';
@@ -537,22 +799,24 @@ function tutupEdit() {
 }
 
 function simpanEdit() {
-    const index = parseInt(document.getElementById('editRow').value);
+    const index = parseInt(document.getElementById('editRow').value, 10);
     const rows = document.querySelectorAll('.row-pasien');
     const row = rows[index];
 
-    if (!row) { alert('Data pasien tidak ditemukan.'); return; }
+    if (!row) {
+        alert('Data pasien tidak ditemukan.');
+        return;
+    }
 
     const data = JSON.parse(row.getAttribute('data-pasien'));
 
-    // Hanya Alamat & No. HP yang boleh diubah. Nama & NIK sengaja tidak disentuh.
     data.no_hp = document.getElementById('editHp').value;
     data.alamat = document.getElementById('editAlamat').value;
 
     row.setAttribute('data-pasien', JSON.stringify(data));
 
     const kolom = row.querySelectorAll('td');
-    kolom[6].textContent = data.alamat; // kolom Alamat
+    kolom[6].textContent = data.alamat;
 
     alert('Data pasien berhasil diperbarui.');
     tutupEdit();
@@ -560,7 +824,9 @@ function simpanEdit() {
 
 function hapusPasien(button) {
     const hasil = ambilDataBaris(button);
+
     if (!hasil) return;
+
     const data = hasil.data;
     const row = hasil.row;
 
@@ -584,20 +850,15 @@ function perbaruiNomor() {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
-   document.querySelectorAll('.row-pasien').forEach(function (row) {
-    row.addEventListener('click', function () {
-        const data = JSON.parse(this.getAttribute('data-pasien'));
-        const params = new URLSearchParams({
-            no_rm: data.no_rm,
-            nama: data.nama_pasien,
-            jk: data.jenis_kelamin,
-            ttl: (data.tempat_lahir || '-') + '/' + data.tgl_lahir,
-            umur: data.umur,
-            hp: data.no_hp
+    terapkanStatusPeriksa();
+
+    document.querySelectorAll('.row-pasien').forEach(function (row) {
+        row.addEventListener('click', function () {
+            const data = JSON.parse(this.getAttribute('data-pasien'));
+            window.location.href =
+                '/poli/syaraf/detail/' + encodeURIComponent(data.no_rm);
         });
-        window.location.href = "/poli/syaraf/detail/" + encodeURIComponent(data.no_rm);
     });
-});
 
     document.getElementById('pasienModal')?.addEventListener('click', function (event) {
         if (event.target === this) closePasienModal();
@@ -619,16 +880,24 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 });
+
+window.addEventListener('pageshow', terapkanStatusPeriksa);
+
+// Keyword: menyaring baris yang sedang tampil (hasil periode dari server) secara langsung.
+// Menekan Enter juga mengirim form, sehingga pencarian ikut berjalan di server.
 document.getElementById('inputKeyword')?.addEventListener('input', function () {
     const keyword = this.value.trim().toLowerCase();
+
     document.querySelectorAll('.row-pasien').forEach(function (row) {
         const data = JSON.parse(row.getAttribute('data-pasien'));
-        const gabungan = (data.nama_pasien + ' ' + data.nik + ' ' + data.no_rm).toLowerCase();
+        const gabungan = (
+            (data.nama_pasien || '') + ' ' +
+            (data.nik || '') + ' ' +
+            (data.no_rm || '')
+        ).toLowerCase();
+
         row.style.display = gabungan.includes(keyword) ? '' : 'none';
     });
 });
-
-document.querySelector('.filter-row')?.addEventListener('submit', e => e.preventDefault());
-
 </script>
 @endsection

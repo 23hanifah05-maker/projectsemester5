@@ -1,6 +1,7 @@
 /* =====================================================
    public/css/pendaftaran.css
    CSS HALAMAN PENDAFTARAN / MASTER DATA
+   (tabel & modal dibuat pas selebar layar, tanpa scroll horizontal)
 ===================================================== */
 
 
@@ -75,6 +76,7 @@
 .filter-keyword input[type="text"] {
     height: 30px;
     width: 220px;
+    max-width: 100%;
     border: 1px solid #cfcfcf;
     border-radius: 4px;
     padding: 3px 10px;
@@ -84,11 +86,26 @@
 
 
 /* =====================================================
-   TABEL MASTER DATA
+   PEMBUNGKUS TABEL (tanpa scroll horizontal)
+===================================================== */
+
+.table-wrap {
+    width: 100%;
+    overflow-x: visible;
+}
+
+
+/* =====================================================
+   TABEL (master data & riwayat kunjungan)
+   table-layout: fixed -> lebar kolom mengikuti persentase,
+   teks panjang turun ke baris berikutnya.
 ===================================================== */
 
 .table-pendaftaran {
+    display: table;
     width: 100%;
+    max-width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
     font-size: 12px;
 }
@@ -97,15 +114,22 @@
     background: #c8161d;
     color: white;
     font-weight: 700;
-    text-align: left;
-    padding: 10px 12px;
+    text-align: center;
+    padding: 10px 5px;
     border: 1px solid #c8161d;
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
 }
 
 .table-pendaftaran tbody td {
-    padding: 10px 12px;
+    padding: 9px 5px;
     border: 1px solid #e5e5e5;
     vertical-align: middle;
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    text-align: center;
 }
 
 .table-pendaftaran tbody tr:nth-child(even) {
@@ -122,19 +146,87 @@
 
 
 /* =====================================================
+   LEBAR KOLOM: MASTER DATA (9 kolom = 100%)
+===================================================== */
+
+.table-master th:nth-child(1) { width: 4%; }   /* No */
+.table-master th:nth-child(2) { width: 8%; }   /* No. RM */
+.table-master th:nth-child(3) { width: 14%; }  /* Nama Pasien */
+.table-master th:nth-child(4) { width: 15%; }  /* NIK */
+.table-master th:nth-child(5) { width: 9%; }   /* Tgl. Lahir */
+.table-master th:nth-child(6) { width: 9%; }   /* Jenis Kelamin */
+.table-master th:nth-child(7) { width: 15%; }  /* Alamat */
+.table-master th:nth-child(8) { width: 9%; }   /* Tgl. Kunjungan */
+.table-master th:nth-child(9) { width: 17%; }  /* Aksi (4 tombol satu baris) */
+
+
+/* NIK, tanggal: selalu satu baris, tidak dipotong */
+.table-master tbody td:nth-child(4),
+.table-master tbody td:nth-child(5),
+.table-master tbody td:nth-child(8) {
+    white-space: nowrap;
+    word-break: normal;
+    overflow-wrap: normal;
+}
+
+/* Alamat: rata kiri, turun per kata (bukan per huruf) */
+.table-master tbody td:nth-child(7) {
+    text-align: left;
+    padding-left: 10px;
+    padding-right: 8px;
+    word-break: normal;
+    overflow-wrap: break-word;
+    line-height: 1.4;
+}
+
+
+/* =====================================================
+   LEBAR KOLOM: RIWAYAT KUNJUNGAN (6 kolom = 100%)
+===================================================== */
+
+.table-riwayat th:nth-child(1) { width: 6%; }   /* No */
+.table-riwayat th:nth-child(2) { width: 17%; }  /* Tgl. Registrasi */
+.table-riwayat th:nth-child(3) { width: 18%; }  /* Poli */
+.table-riwayat th:nth-child(4) { width: 27%; }  /* Dokter */
+.table-riwayat th:nth-child(5) { width: 20%; }  /* Pembayaran */
+.table-riwayat th:nth-child(6) { width: 12%; }  /* Aksi */
+
+
+/* =====================================================
+   BARIS "DATA PASIEN TIDAK DITEMUKAN"
+===================================================== */
+
+.table-pendaftaran tbody td.td-kosong {
+    text-align: center;
+    padding: 25px;
+    color: #777;
+}
+
+
+/* =====================================================
    KOLOM AKSI
 ===================================================== */
 
 .aksi-cell {
-    white-space: nowrap;
+    white-space: nowrap;     /* tombol aksi selalu satu baris sejajar */
+    padding-left: 2px;
+    padding-right: 2px;
+}
+
+.aksi-cell > .btn-aksi {
+    margin: 0 2px;
+    vertical-align: middle;
+}
+
+.aksi-wrap {
     display: flex;
     align-items: center;
     gap: 6px;
 }
 
 .btn-aksi {
-    width: 36px;
-    height: 36px;
+    width: 30px;
+    height: 30px;
 
     display: inline-flex;
     align-items: center;
@@ -145,7 +237,7 @@
     background: #c8161d;
     color: white;
 
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 600;
 
     text-decoration: none;
@@ -169,6 +261,22 @@
 
 
 /* =====================================================
+   IKON MATA PADA TOMBOL LIHAT DETAIL
+===================================================== */
+
+.btn-aksi svg {
+    width: 17px;
+    height: 17px;
+    stroke: #fff;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: middle;
+}
+
+
+/* =====================================================
    MODAL DETAIL PASIEN
    DENGAN BLUR HALAMAN BELAKANG
 ===================================================== */
@@ -182,10 +290,8 @@
     width: 100%;
     height: 100%;
 
-    /* LAPISAN TRANSPARAN */
     background: rgba(255, 255, 255, 0.25);
 
-    /* TINGKAT BLUR BACKGROUND */
     backdrop-filter: blur(5px);
     -webkit-backdrop-filter: blur(5px);
 
@@ -213,6 +319,7 @@
     max-height: 90vh;
 
     overflow-y: auto;
+    overflow-x: hidden;
 
     background: #ffffff;
 
@@ -236,20 +343,16 @@
 
     padding: 16px 20px;
 
-    /* BACKGROUND MERAH */
     background: #c8161d;
 
-    /* BORDER MERAH */
     border-bottom: 1px solid #c8161d;
 
-    /* Supaya sudut atas mengikuti modal */
     border-radius: 10px 10px 0 0;
 }
 
 .modal-header h3 {
     margin: 0;
 
-    /* TULISAN PUTIH */
     color: #ffffff;
 
     font-size: 19px;
@@ -267,7 +370,6 @@
 
     background: transparent;
 
-    /* TOMBOL X PUTIH */
     color: #ffffff;
 
     font-size: 27px;
@@ -316,7 +418,7 @@
 .modal-grid {
     display: grid;
 
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 
     column-gap: 30px;
 }
@@ -329,7 +431,7 @@
 .modal-row {
     display: grid;
 
-    grid-template-columns: 150px 15px 1fr;
+    grid-template-columns: 150px 15px minmax(0, 1fr);
 
     padding: 9px 20px;
 
@@ -338,13 +440,19 @@
     font-size: 13px;
 }
 
+.modal-row span {
+    min-width: 0;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+}
+
 .modal-label {
     font-weight: 600;
 }
 
 
 /* =====================================================
-   MODAL TAMBAH KUNJUNGAN & EDIT
+   MODAL TAMBAH KUNJUNGAN, EDIT & RIWAYAT
 ===================================================== */
 
 .custom-modal-overlay {
@@ -358,7 +466,6 @@
 
     background: rgba(255, 255, 255, 0.25);
 
-    /* BLUR BACKGROUND */
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
 
@@ -383,6 +490,7 @@
     max-height: 90vh;
 
     overflow-y: auto;
+    overflow-x: hidden;
 
     background: #ffffff;
 
@@ -440,6 +548,7 @@
 
 .custom-modal-body {
     padding: 22px;
+    box-sizing: border-box;
 }
 
 
@@ -519,6 +628,17 @@
 
 
 /* =====================================================
+   INPUT TERKUNCI (MODAL EDIT)
+===================================================== */
+
+.form-group input[readonly].input-terkunci {
+    background-color: #e9e9e9;
+    color: #666;
+    cursor: not-allowed;
+}
+
+
+/* =====================================================
    BUTTON MODAL
 ===================================================== */
 
@@ -558,18 +678,79 @@
 
 
 /* =====================================================
-   RESPONSIVE
+   MODAL TAMBAH KUNJUNGAN: lebar mengikuti form Input Data
+===================================================== */
+
+.custom-modal-box.modal-kunjungan {
+    max-width: 1100px;
+}
+
+.modal-kunjungan .custom-modal-body {
+    padding: 18px 22px;
+}
+
+/* Grid "Input Data" ikut lebar modal (menimpa pendaftaran-input.css) */
+.modal-kunjungan .top-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 30px;
+}
+
+
+/* =====================================================
+   RESPONSIVE: TABLET (<= 900px)
+===================================================== */
+
+@media (max-width: 900px) {
+
+    .table-pendaftaran {
+        font-size: 11px;
+    }
+
+    .table-pendaftaran thead th {
+        padding: 8px 3px;
+    }
+
+    .table-pendaftaran tbody td {
+        padding: 6px 3px;
+    }
+
+    .modal-kunjungan .top-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* =====================================================
+   RESPONSIVE: HP (<= 750px)
+   Kolom kurang penting disembunyikan agar tabel tetap muat
+   tanpa geser: NIK (4), Tgl. Lahir (5), Alamat (7).
+   Detail lengkap tetap ada di modal (klik baris / tombol mata).
 ===================================================== */
 
 @media (max-width: 750px) {
 
-    .table-pendaftaran {
-        display: block;
-
-        overflow-x: auto;
-
-        white-space: nowrap;
+    .table-master th:nth-child(4),
+    .table-master td:nth-child(4),
+    .table-master th:nth-child(5),
+    .table-master td:nth-child(5),
+    .table-master th:nth-child(7),
+    .table-master td:nth-child(7) {
+        display: none;
     }
+
+    .table-master th:nth-child(1) { width: 7%; }
+    .table-master th:nth-child(2) { width: 15%; }
+    .table-master th:nth-child(3) { width: 22%; }
+    .table-master th:nth-child(6) { width: 15%; }
+    .table-master th:nth-child(8) { width: 15%; }
+    .table-master th:nth-child(9) { width: 26%; }
+
+    .table-riwayat th:nth-child(1) { width: 8%; }
+    .table-riwayat th:nth-child(2) { width: 20%; }
+    .table-riwayat th:nth-child(3) { width: 18%; }
+    .table-riwayat th:nth-child(4) { width: 24%; }
+    .table-riwayat th:nth-child(5) { width: 18%; }
+    .table-riwayat th:nth-child(6) { width: 12%; }
 
     .filter-row {
         align-items: flex-start;
@@ -592,7 +773,7 @@
     }
 
     .modal-row {
-        grid-template-columns: 130px 15px 1fr;
+        grid-template-columns: 130px 15px minmax(0, 1fr);
     }
 
     .custom-modal-overlay {
@@ -616,9 +797,27 @@
     }
 
     .btn-aksi {
-        width: 32px;
-        height: 32px;
+        width: 28px;
+        height: 28px;
 
-        font-size: 14px;
+        font-size: 13px;
+    }
+}
+
+
+/* =====================================================
+   RESPONSIVE: HP SANGAT KECIL (<= 480px)
+   Hanya di sini tombol aksi boleh turun jadi 2 baris,
+   karena 4 tombol tidak mungkin muat sejajar.
+===================================================== */
+
+@media (max-width: 480px) {
+
+    .aksi-cell {
+        white-space: normal;
+    }
+
+    .aksi-cell > .btn-aksi {
+        margin: 2px;
     }
 }

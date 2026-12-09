@@ -1,0 +1,241 @@
+/* =========================================================
+   RESUME MEDIS - SATU CSS UNTUK SEMUA POLI
+   (Obgyn, Syaraf, Jantung, Jiwa)
+   Lokasi: public/css/resume-medis.css
+   Tampilan disamakan dengan Obgyn / Syaraf.
+   Semua selector di-scope ke #tab-resume supaya tidak bentrok
+   dengan CSS halaman poli.
+   ========================================================= */
+
+/* Bingkai sudah disediakan .kb-pane / .ob-tab-content, jadi .rm-wrap polos */
+#tab-resume .rm-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 12px;
+    color: #333;
+}
+
+#tab-resume .rm-wrap *,
+#tab-resume .rm-wrap *::before,
+#tab-resume .rm-wrap *::after { box-sizing: border-box; }
+
+/* ---------- Input umum ---------- */
+#tab-resume .rm-input {
+    display: block;
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background: #fff;
+    font: inherit;
+    font-size: 12px;
+    color: #333;
+}
+#tab-resume textarea.rm-input { resize: vertical; min-height: 56px; line-height: 1.45; }
+#tab-resume .rm-input:focus {
+    outline: none;
+    border-color: #b81d24;
+    box-shadow: 0 0 0 3px rgba(184, 29, 36, .12);
+}
+#tab-resume .rm-input:disabled,
+#tab-resume .rm-input[readonly] { background: #f5f5f5; color: #666; cursor: not-allowed; }
+
+/* ---------- Bagian atas: alamat & penanggung jawab ---------- */
+#tab-resume .rm-top {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: stretch;
+}
+#tab-resume .rm-top-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+#tab-resume .rm-line {
+    display: grid;
+    grid-template-columns: 95px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+}
+#tab-resume .rm-line.rm-start { align-items: start; }
+#tab-resume .rm-line.rm-start > label { padding-top: 7px; }
+#tab-resume .rm-line > label { margin: 0; font-size: 12px; font-weight: 600; text-align: right; }
+
+#tab-resume .rm-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+#tab-resume .rm-pj {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    gap: 8px;
+    padding: 10px 12px;
+    background: #fff1f1;
+    border: 1px solid #f3c1c4;
+    border-radius: 4px;
+}
+#tab-resume .rm-pj-judul { font-size: 12px; font-weight: 700; color: #b81d24; }
+#tab-resume .rm-pj-grid {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 8px 10px;
+    align-items: center;
+    font-size: 12px;
+}
+#tab-resume .rm-pj-grid > label { margin: 0; font-weight: 600; }
+
+/* ---------- Judul bar ---------- */
+#tab-resume .rm-bar {
+    padding: 8px;
+    background: #b81d24;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    border-radius: 4px;
+}
+
+/* ---------- Dua kolom ringkasan klinis ---------- */
+#tab-resume .rm-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: stretch;
+}
+#tab-resume .rm-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+#tab-resume .rm-blok { display: flex; flex-direction: column; gap: 6px; }
+#tab-resume .rm-blok.rm-grow { flex: 1; }
+#tab-resume .rm-blok.rm-grow textarea { flex: 1; min-height: 56px; }
+#tab-resume .rm-lbl { display: block; margin: 0; font-size: 12px; font-weight: 700; color: #333; }
+
+/* ---------- Edukasi ---------- */
+#tab-resume .rm-cek { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+#tab-resume .rm-cek label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-weight: 400;
+    cursor: pointer;
+}
+#tab-resume .rm-cek input[type=checkbox] { margin: 0; accent-color: #b81d24; }
+
+/* ---------- SNOMED CT (opsional) ---------- */
+#tab-resume .rm-snomed {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    background: #fff1f1;
+    border: 1px solid #f3c1c4;
+    border-radius: 4px;
+}
+#tab-resume .rm-snomed-isi { flex: 1; min-width: 0; }
+#tab-resume .rm-snomed-judul { font-size: 11px; font-weight: 700; color: #b81d24; }
+#tab-resume .rm-snomed-kosong { font-size: 11px; color: #b98a8d; }
+#tab-resume .rm-snomed-daftar { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+#tab-resume .rm-snomed-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    background: #fff;
+    border: 1px solid #b81d24;
+    border-radius: 10px;
+    font-size: 11px;
+}
+#tab-resume .rm-snomed-chip button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #b81d24;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+}
+#tab-resume .rm-snomed-btn {
+    padding: 3px 8px;
+    border: 1px solid #b81d24;
+    border-radius: 4px;
+    background: #fff;
+    color: #b81d24;
+    font-size: 11px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+/* ---------- Footer: TTD, nama terang, tanggal, jam, tombol ---------- */
+#tab-resume .rm-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #ddd;
+}
+#tab-resume .rm-ttd-label { margin-bottom: 4px; font-size: 11px; }
+#tab-resume .rm-ttd-canvas {
+    display: block;
+    width: 200px;
+    max-width: 100%;
+    height: 90px;
+    background: #fff;
+    border: 1px solid #999;
+    border-radius: 4px;
+    touch-action: none;
+    cursor: crosshair;
+}
+#tab-resume .rm-ttd-nama {
+    width: 200px;
+    max-width: 100%;
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    color: #222;
+}
+#tab-resume .rm-ttd-nama span {
+    display: inline-block;
+    min-width: 120px;
+    padding: 0 6px 1px;
+    border-bottom: 1px solid #555;
+}
+#tab-resume .rm-ttd-nama small {
+    display: block;
+    margin-top: 2px;
+    font-size: 10px;
+    font-weight: 400;
+    color: #777;
+}
+
+#tab-resume .ob-ttd-hapus {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: #b81d24;
+    text-decoration: underline;
+}
+
+#tab-resume .rm-waktu { min-width: 130px; }
+#tab-resume .rm-waktu label { display: block; margin: 0 0 2px; font-size: 11px; font-weight: 400; }
+
+#tab-resume .rm-btns { display: flex; gap: 8px; }
+
+/* ---------- Responsif ---------- */
+@media (max-width: 900px) {
+    #tab-resume .rm-top,
+    #tab-resume .rm-cols { grid-template-columns: 1fr; }
+    #tab-resume .rm-footer { justify-content: flex-start; }
+}
+@media (max-width: 560px) {
+    #tab-resume .rm-line { grid-template-columns: 1fr; gap: 4px; }
+    #tab-resume .rm-line > label { text-align: left; padding-top: 0; }
+    #tab-resume .rm-line > span:empty { display: none; }
+    #tab-resume .rm-split { grid-template-columns: 1fr; }
+    #tab-resume .rm-pj-grid { grid-template-columns: auto minmax(0, 1fr); }
+    #tab-resume .rm-btns { width: 100%; }
+}

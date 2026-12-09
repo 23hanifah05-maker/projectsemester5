@@ -1,0 +1,57 @@
+/* ===== Poli Jantung: daftar pasien (ukuran tabel sama seperti Poli Saraf/Obgyn) ===== */
+
+/* Panel dan tabel tidak boleh lebih lebar dari area konten */
+.panel {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.table-pendaftaran {
+    width: 100%;
+    max-width: 100%;
+    table-layout: auto;
+    border-collapse: collapse;
+}
+
+.table-pendaftaran th,
+.table-pendaftaran td {
+    overflow-wrap: anywhere;
+}
+
+/* Teks panjang boleh turun ke baris berikutnya (kecuali kolom Aksi),
+   supaya tabel tidak melebar mengikuti isi data */
+.table-pendaftaran th,
+.table-pendaftaran td:not(.aksi-cell) {
+    white-space: normal;
+}
+
+/* ===== Kolom Aksi: tombol mata + 2 bulatan status ===== */
+.aksi-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+}
+
+.btn-aksi svg {
+    width: 20px;
+    height: 20px;
+    stroke: #fff;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: middle;
+}
+
+.table-pendaftaran th:last-child,
+.table-pendaftaran td.aksi-cell {
+    min-width: 150px;
+    width: 150px;
+    white-space: nowrap;
+}
+
+/* Baris bisa diklik -> riwayat pasien */
+.row-pasien { cursor: pointer; }

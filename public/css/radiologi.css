@@ -1,0 +1,934 @@
+/* =====================================================
+   RADIOLOGI - tambahan khusus halaman Radiologi
+   Letakkan di: public/css/radiologi.css
+   Gaya dasar (panel, filter, tabel, modal detail)
+   sudah dari pendaftaran.css
+===================================================== */
+
+/* Tombol aksi (ikon mata): jarak sama dengan Pendaftaran */
+.table-pendaftaran .aksi-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+}
+
+/* =====================================================
+   KUNCI TAMPILAN = PENDAFTARAN
+   Nilai di bawah disalin dari pendaftaran.css dan diberi
+   selektor lebih spesifik (#viewDaftar / #pasienModal) agar
+   ukuran & bentuk huruf tabel dan modal detail SELALU sama
+   dengan halaman Pendaftaran, tidak tertimpa CSS lain.
+===================================================== */
+
+/* ---------- Filter ---------- */
+#viewDaftar .filter-item label {
+    font-size: 11px;
+    font-weight: 600;
+}
+
+#viewDaftar .filter-item input[type="date"],
+#viewDaftar .filter-keyword input[type="text"] {
+    height: 30px;
+    border: 1px solid #cfcfcf;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 11px;
+}
+
+/* ---------- Tabel ---------- */
+#viewDaftar .table-pendaftaran {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: inherit;
+    font-size: 12px;
+}
+
+#viewDaftar .table-pendaftaran thead th {
+    background: #c8161d;
+    color: #fff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    padding: 10px 8px;
+    border: 1px solid #c8161d;
+    white-space: nowrap;
+}
+
+#viewDaftar .table-pendaftaran tbody td {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 400;
+    padding: 10px 8px;
+    border: 1px solid #e5e5e5;
+    vertical-align: middle;
+    white-space: nowrap;
+    text-align: center;
+}
+
+#viewDaftar .table-pendaftaran tbody td.td-kosong {
+    padding: 25px;
+    color: #777;
+}
+
+#viewDaftar .btn-aksi {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+#viewDaftar .btn-aksi svg {
+    width: 20px;
+    height: 20px;
+}
+
+/* ---------- Modal detail (ikon mata) ---------- */
+#pasienModal .modal-box {
+    max-width: 900px;
+    font-family: inherit;
+}
+
+#pasienModal .modal-header h3 {
+    font-family: inherit;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+#pasienModal .modal-section-title {
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: 700;
+}
+
+#pasienModal .modal-row {
+    grid-template-columns: 150px 15px 1fr;
+    padding: 9px 20px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 400;
+}
+
+#pasienModal .modal-label {
+    font-weight: 600;
+}
+
+@media (max-width: 750px) {
+    #pasienModal .modal-row {
+        grid-template-columns: 130px 15px 1fr;
+    }
+}
+
+/* =====================================================
+   KOMPONEN .dp-* (overlay/box) - MASIH DIPAKAI oleh modal
+   Unggah di riwayat-kunjungan.blade.php. JANGAN DIHAPUS.
+   (Modal Data Pasien ikon mata sudah memakai .modal-* dari
+   pendaftaran.css, bukan .dp-*)
+===================================================== */
+.dp-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.25);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+}
+
+.dp-overlay.show {
+    display: flex;
+}
+
+.dp-box {
+    width: 100%;
+    max-width: 1000px;
+    max-height: 92vh;
+    overflow-y: auto;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+    padding-bottom: 14px;
+}
+
+.dp-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #b71818;
+    color: #fff;
+    padding: 14px 18px;
+    border-radius: 16px 16px 0 0;
+}
+
+.dp-header h3 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.dp-close {
+    background: none;
+    border: 0;
+    color: #fff;
+    font-size: 30px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 4px;
+}
+
+.dp-section {
+    margin: 14px 14px 0;
+    border: 1px solid #e3c9c9;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #fff;
+}
+
+.dp-section-title {
+    background: #f8e6e6;
+    color: #e00000;
+    font-size: 17px;
+    font-weight: 700;
+    padding: 8px 12px;
+}
+
+.dp-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 40px;
+    padding: 10px 24px 14px;
+}
+
+.dp-row {
+    display: grid;
+    grid-template-columns: 170px 24px 1fr;
+    align-items: start;
+    min-height: 34px;
+    padding: 6px 0;
+    font-size: 14px;
+    color: #222;
+}
+
+.dp-row > span:nth-child(2) {
+    text-align: center;
+}
+
+@media (max-width: 768px) {
+    .dp-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Tombol kembali (panah kiri) di tampilan Form Radiologi */
+.rp-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 36px;
+    margin-bottom: 14px;
+    background: #fff;
+    border: 1px solid #d9d9d9;
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    color: #b81d24;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.rp-back:hover {
+    background: #fdf1f1;
+}
+
+/* =====================================================
+   FORM RADIOLOGI (Data Pasien + stepper 2 langkah)
+===================================================== */
+
+/* ---------- Box (Data Pasien & Form Radiologi) ---------- */
+.rf-box {
+    border: 1px solid #e3c9c9;
+    border-radius: 6px;
+    background: #fff;
+    margin-bottom: 14px;
+    overflow: hidden;
+}
+
+.rf-box-title {
+    color: #e00000;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 6px 12px;
+    border-bottom: 1px solid #e3c9c9;
+}
+
+/* ---------- Data Pasien ---------- */
+.rf-pasien {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 40px;
+    padding: 12px 16px 14px;
+}
+
+.rf-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.rf-field label {
+    flex: 0 0 110px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #222;
+}
+
+.rf-field input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 28px;
+    padding: 0 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 11px;
+    color: #222;
+    outline: none;
+}
+
+/* ---------- Stepper ---------- */
+.rf-stepper {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+    padding: 12px 20px 10px;
+}
+
+.rf-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 200px;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.rf-step-num {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #e00000;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.rf-step-text {
+    font-size: 13px;
+    font-weight: 700;
+    color: #e00000;
+}
+
+.rf-step-line {
+    flex: 0 0 auto;
+    align-self: flex-start;
+    width: 28%;
+    max-width: 260px;
+    height: 2px;
+    margin-top: 10px;
+    background: #e00000;
+}
+
+/* Langkah 1 aktif: langkah 2 & garis abu-abu */
+.rf-stepper[data-step="1"] .rf-step:nth-child(3) .rf-step-num {
+    background: #b5b5b5;
+}
+
+.rf-stepper[data-step="1"] .rf-step:nth-child(3) .rf-step-text {
+    color: #b5b5b5;
+}
+
+.rf-stepper[data-step="1"] .rf-step-line {
+    background: linear-gradient(90deg, #e00000 50%, #b5b5b5 50%);
+}
+
+/* ---------- Panel langkah ---------- */
+.rf-inner {
+    margin: 0 8px;
+    padding: 10px 14px 16px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.rf-group-title {
+    margin: 12px 0 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #222;
+}
+
+.rf-group-title:first-child {
+    margin-top: 2px;
+}
+
+.rf-req {
+    color: #e00000;
+}
+
+/* Checkbox / radio */
+.rf-checks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px 40px;
+}
+
+.rf-check,
+.rf-radio {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: #333;
+    cursor: pointer;
+}
+
+.rf-check input,
+.rf-radio input {
+    margin: 0;
+    width: 13px;
+    height: 13px;
+    accent-color: #e00000;
+}
+
+.rf-check-lainnya input[type="text"] {
+    flex: 1 1 auto;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 11px;
+    width: auto;
+}
+
+.rf-check-lainnya input[type="text"]:disabled {
+    background: #fafafa;
+}
+
+/* Dua kolom isian */
+.rf-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 40px;
+    margin-top: 16px;
+}
+
+.rf-item {
+    margin-bottom: 12px;
+}
+
+.rf-item > label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #222;
+}
+
+.rf-item input[type="text"],
+.rf-item input[type="date"],
+.rf-item input[type="time"] {
+    width: 100%;
+    height: 26px;
+    padding: 0 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 11px;
+    color: #333;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.rf-item input:focus,
+.rf-textarea:focus {
+    border-color: #e00000;
+}
+
+.rf-pair {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 8px;
+}
+
+.rf-prefix {
+    display: flex;
+    align-items: center;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.rf-prefix span {
+    padding: 0 8px;
+    font-size: 11px;
+    color: #999;
+}
+
+.rf-prefix input[type="text"] {
+    border: 0;
+    border-radius: 0;
+}
+
+.rf-radios {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    height: 26px;
+}
+
+/* ---------- Step 2: upload ---------- */
+.rf-upload {
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.rf-upload-bar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0;
+    border-bottom: 1px solid #ddd;
+}
+
+.rf-upload-tools {
+    display: flex;
+    gap: 4px;
+    padding: 4px 4px 0;
+    background: #f1f1f1;
+}
+
+.rf-tool {
+    width: 32px;
+    height: 24px;
+    margin-bottom: 4px;
+    border: 0;
+    border-radius: 3px;
+    background: #e4e4e4;
+    color: #111;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.rf-tool:hover {
+    background: #d6d6d6;
+}
+
+.rf-upload-info {
+    padding: 0 10px 4px 0;
+    font-size: 11px;
+    color: #222;
+}
+
+.rf-drop {
+    margin: 12px;
+    padding: 36px 12px;
+    text-align: center;
+    border: 2px dashed #bbb;
+    border-radius: 4px;
+    color: #777;
+    cursor: pointer;
+}
+
+.rf-drop i {
+    font-size: 40px;
+    color: #aaa;
+}
+
+.rf-drop p {
+    margin: 8px 0 0;
+    font-size: 11px;
+}
+
+.rf-drop:hover,
+.rf-drop.drag {
+    border-color: #e00000;
+    background: #fdf6f6;
+}
+
+.rf-files {
+    list-style: none;
+    margin: 0;
+    padding: 0 12px 10px;
+}
+
+.rf-files:empty {
+    display: none;
+}
+
+.rf-files li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 8px;
+    margin-top: 4px;
+    border: 1px solid #eee;
+    border-radius: 4px;
+    font-size: 11px;
+    color: #333;
+}
+
+.rf-files li button {
+    border: 0;
+    background: none;
+    color: #b81d24;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.rf-textarea {
+    display: block;
+    width: 100%;
+    min-height: 110px;
+    padding: 10px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 12px;
+    color: #333;
+    resize: vertical;
+    outline: none;
+    box-sizing: border-box;
+}
+
+/* ---------- Tombol ---------- */
+.rf-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding: 12px 8px 10px;
+}
+
+.rf-actions-between {
+    justify-content: space-between;
+}
+
+.rf-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 96px;
+    justify-content: center;
+    height: 28px;
+    padding: 0 16px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.rf-btn-primary {
+    border: 0;
+    background: #e00000;
+    color: #fff;
+}
+
+.rf-btn-primary:hover {
+    background: #b81d24;
+}
+
+.rf-btn-ghost {
+    background: #fff;
+    border: 1px solid #e00000;
+    color: #e00000;
+}
+
+.rf-btn-ghost:hover {
+    background: #fdf1f1;
+}
+
+@media (max-width: 768px) {
+    .rf-pasien,
+    .rf-cols,
+    .rf-checks {
+        grid-template-columns: 1fr;
+    }
+
+    .rf-step {
+        min-width: 120px;
+    }
+
+    .rf-upload-bar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .rf-upload-info {
+        padding: 4px 10px;
+    }
+}
+
+/* =====================================================
+   RIWAYAT KUNJUNGAN (rk-)
+   Disamakan dengan halaman riwayat kunjungan di Poli
+===================================================== */
+.rk-box {
+    border: 1px solid #e3c9c9;
+    border-radius: 6px;
+    background: #fff;
+    margin-bottom: 22px;
+    overflow: hidden;
+}
+
+.rk-title {
+    padding: 16px 18px;
+    border-bottom: 1px solid #e3c9c9;
+    color: #b81d24;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.rk-pasien {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 48px;
+    padding: 14px 18px 16px;
+}
+
+.rk-field {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.rk-field label {
+    flex: 0 0 125px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #222;
+}
+
+.rk-field input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 33px;
+    padding: 0 12px;
+    border: 1px solid #cfcfcf;
+    border-radius: 4px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    color: #222;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.rk-body {
+    padding: 14px 18px 18px;
+}
+
+.rk-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.rk-table thead th {
+    background: #b81d24;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: left;
+    padding: 9px 14px;
+    border: 1px solid #b81d24;
+}
+
+.rk-table tbody td {
+    padding: 7px 14px;
+    border: 1px solid #333;
+    text-align: left;
+}
+
+.rk-table .rk-col-no {
+    width: 60px;
+}
+
+.rk-table .rk-col-tgl {
+    width: 180px;
+}
+
+.rk-table tbody td:nth-child(2),
+.rk-table tbody td:nth-child(3) {
+    color: #b81d24;
+    font-weight: 700;
+}
+
+.rk-table tbody td.rk-kosong {
+    color: #777;
+    font-weight: 400;
+    text-align: center;
+    padding: 18px;
+}
+
+@media (max-width: 768px) {
+    .rk-pasien {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* =====================================================
+   PANAH KEMBALI TUNGGAL
+   Panah hanya tampil di dalam halaman Riwayat Kunjungan
+   (#viewRiwayat). Tombol .rp-back di tempat lain disembunyikan.
+===================================================== */
+.rp-back {
+    display: none;
+}
+
+#viewRiwayat .rp-back,
+#viewForm .rp-back,
+#viewHasil .rp-back {
+    display: inline-flex;
+}
+
+/* Baris riwayat bisa diklik => Form Radiologi */
+.rk-table tbody tr.rk-row {
+    cursor: pointer;
+}
+
+.rk-table tbody tr.rk-row:hover {
+    background: #fff5f5;
+}
+
+.rk-table a.rk-link {
+    color: #b81d24;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.rk-table tbody tr.rk-row:hover a.rk-link {
+    text-decoration: underline;
+}
+
+/* =====================================================
+   HASIL RADIOLOGI (hs-)
+   Tampilan baca-saja untuk kunjungan yang sudah selesai
+===================================================== */
+.hs-inner {
+    margin-bottom: 14px;
+}
+
+.hs-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 40px;
+}
+
+.hs-row {
+    display: grid;
+    grid-template-columns: 150px 12px 1fr;
+    padding: 6px 0;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 12px;
+    color: #222;
+}
+
+.hs-label {
+    font-weight: 600;
+}
+
+.hs-thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    padding: 4px 0 6px;
+}
+
+.hs-thumb {
+    width: 106px;
+}
+
+.hs-thumb-img {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 106px;
+    height: 103px;
+    overflow: hidden;
+    background: #f1f1f1;
+    border: 1px solid #ddd;
+    border-radius: 2px;
+}
+
+.hs-thumb-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.hs-thumb-img i {
+    font-size: 38px;
+    color: #b81d24;
+}
+
+.hs-thumb-nama {
+    display: block;
+    margin-top: 6px;
+    overflow: hidden;
+    font-size: 13px;
+    color: #3d6db5;
+    text-decoration: none;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.hs-thumb-nama:hover {
+    text-decoration: underline;
+}
+
+.hs-kosong-scan {
+    font-size: 12px;
+    color: #777;
+}
+
+.hs-interpretasi {
+    min-height: 60px;
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background: #fafafa;
+    font-size: 12px;
+    color: #333;
+    white-space: pre-wrap;
+}
+
+.hs-kosong {
+    padding: 28px 12px;
+    text-align: center;
+    font-size: 12px;
+    color: #777;
+}
+
+@media (max-width: 768px) {
+    .hs-grid {
+        grid-template-columns: 1fr;
+    }
+}

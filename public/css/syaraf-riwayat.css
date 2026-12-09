@@ -1,0 +1,181 @@
+/* =========================================================
+   Riwayat Kunjungan Poli Syaraf
+   Ukuran & tampilan disamakan dengan Poli Obgyn
+   ========================================================= */
+
+.kj-card {
+    border: 1px solid #d9d9d9;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    padding: 18px 20px 20px;
+}
+.kj-card, .kj-card * { box-sizing: border-box; }
+
+.kj-section-title,
+.kj-riwayat-title {
+    color: #b81d24;
+    font-weight: 700;
+    font-size: 15px;
+    padding: 0 18px 12px;
+    margin: 0 -18px 14px;
+    border-bottom: 1px solid #999;
+}
+
+.kj-datapasien-box,
+.kj-riwayat-box {
+    border: 1px solid #999;
+    border-radius: 6px;
+    padding: 14px 18px 18px;
+}
+.kj-datapasien-box { margin-bottom: 22px; }
+
+.kj-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 32px;
+}
+.kj-field {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.kj-field .kj-label {
+    flex: 0 0 auto;
+    min-width: 110px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #333;
+    white-space: nowrap;
+}
+.kj-field .kj-value {
+    flex: 1 1 auto;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    padding: 6px 12px;
+    font-size: 13px;
+    color: #333;
+    background: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+/* ===== Tabel Riwayat Kunjungan ===== */
+.kj-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    border: 1px solid #999;
+}
+.kj-table th:nth-child(1),
+.kj-table td:nth-child(1) { width: 60px; text-align: center; }
+.kj-table th:nth-child(2),
+.kj-table td:nth-child(2) { width: 180px; }
+.kj-table th:nth-child(3),
+.kj-table td:nth-child(3) { width: auto; }
+
+.kj-table thead th {
+    background: #b81d24;
+    color: #fff;
+    font-weight: 700;
+    text-align: left;
+    padding: 8px 16px;
+    font-size: 14px;
+    border-right: 1px solid #d64b52;
+    border-bottom: 1px solid #999;
+}
+.kj-table thead th:first-child { text-align: center; }
+.kj-table thead th:last-child { border-right: none; }
+
+.kj-table tbody td {
+    padding: 6px 16px;
+    border-bottom: 1px solid #999;
+    border-right: 1px solid #999;
+    font-size: 14px;
+    color: #333;
+}
+.kj-table tbody td:last-child { border-right: none; }
+.kj-table tbody tr:last-child td { border-bottom: none; }
+.kj-table tbody td:first-child { text-align: center; }
+
+.kj-link { color: #b81d24; font-weight: 600; text-decoration: none; cursor: pointer; }
+.kj-link:hover { text-decoration: underline; }
+
+p.kj-kosong { color: #888; }
+.kj-table td.kj-kosong { text-align: center; color: #888; }
+
+/* ===== Jendela hasil radiologi (hanya dilihat) ===== */
+body.kj-kunci { overflow: hidden; }
+
+.kj-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 6000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, .45);
+}
+.kj-modal.tampil { display: flex; }
+
+.kj-modal-box {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 720px;
+    max-height: 90vh;
+    overflow: hidden;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.25);
+}
+
+.kj-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 16px;
+    background: #b81d24;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+}
+.kj-modal-x {
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.kj-modal-body { padding: 16px 18px 20px; overflow-y: auto; }
+
+.kj-rd-kosong {
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    border: 1px solid #f0d58a;
+    border-radius: 6px;
+    background: #fff8e1;
+    color: #7a5b00;
+    font-size: 13px;
+}
+.kj-rd-sub { margin: 16px 0 8px; font-size: 13px; font-weight: 700; color: #222; }
+.kj-rd-sub:first-of-type { margin-top: 0; }
+.kj-rd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 20px; }
+.kj-rd-item { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: default; }
+.kj-rd-item input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: #b81d24; opacity: 1; }
+.kj-rd-item input[type=text] { flex: 1; min-width: 0; padding: 6px 10px; border: 1px solid #ccc; border-radius: 6px; background: #f7f7f7; color: #333; font: inherit; font-size: 13px; }
+.kj-rd-upload { padding: 18px; border: 1px solid #ccc; border-radius: 8px; text-align: center; color: #777; font-size: 13px; }
+.kj-rd-img { display: block; max-width: 100%; max-height: 320px; margin: 0 auto 10px; border-radius: 6px; }
+.kj-rd-pdf { display: block; width: 100%; height: 380px; margin-bottom: 10px; border-radius: 6px; }
+.kj-rd-hasil { display: block; width: 100%; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; background: #f7f7f7; color: #333; font: inherit; font-size: 13px; resize: vertical; cursor: default; }
+
+@media (max-width: 900px) {
+    .kj-fields { grid-template-columns: 1fr; }
+    .kj-rd-grid { grid-template-columns: 1fr; }
+}

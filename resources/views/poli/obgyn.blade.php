@@ -1,21 +1,84 @@
 @extends('layouts.app')
 
 @section('title', 'Poli Obgyn - Klinik Utama Merah Putih')
-@section('header-icon', '🩺')
+@section('header-icon')
+    <i class="fa-solid fa-stethoscope"></i>
+@endsection
 @section('header-title', 'Poli Obgyn')
 
 @section('extra-css')
     {{-- Pakai CSS yang sama dengan halaman Pendaftaran karena struktur tabel & modalnya sama --}}
     <link rel="stylesheet" href="{{ asset('css/pendaftaran.css') }}">
     <link rel="stylesheet" href="{{ asset('css/pendaftaran-modal.css') }}">
+    {{-- Layout tabel sama seperti Jantung --}}
+    <link rel="stylesheet" href="{{ asset('css/obgyn.css') }}?v={{ @filemtime(public_path('css/obgyn.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/poli-jantung.css') }}?v={{ @filemtime(public_path('css/poli-jantung.css')) }}">
+
     <style>
-        .nama-pasien-link {
-            color: #b81d24;
-            font-weight: 600;
-            text-decoration: none;
+        /* =====================================================
+           STATUS PASIEN: 2 BULATAN
+           Kuning = selesai koding (kode ICD sudah disimpan)
+           Hijau  = selesai pelayanan (SOAP / Assessment sudah disimpan)
+           Abu-abu = belum
+           ===================================================== */
+        .status-dots {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: 10px;
+            vertical-align: middle;
         }
-        .nama-pasien-link:hover {
-            text-decoration: underline;
+
+        .status-dot {
+            display: inline-block;
+            flex: 0 0 auto;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #d9d9d9;
+            border: 1px solid #c4c4c4;
+            box-sizing: border-box;
+            transition: background .15s, border-color .15s, box-shadow .15s;
+        }
+
+        .status-dot.koding.on {
+            background: #f5b700;
+            border-color: #d99f00;
+            box-shadow: 0 0 0 2px rgba(245, 183, 0, .25);
+        }
+
+        .status-dot.assesment.on {
+            background: #28a745;
+            border-color: #1e8e3a;
+            box-shadow: 0 0 0 2px rgba(40, 167, 69, .25);
+        }
+
+        /* Angka & tanggal jangan terpotong di tengah (menetralkan "anywhere" dari poli-jantung.css) */
+        .table-pendaftaran th,
+        .table-pendaftaran td {
+            overflow-wrap: normal;
+            word-break: normal;
+        }
+
+        /* Kolom No, No. RM, NIK, Tgl. Lahir, Tgl. Kunjungan: satu baris */
+        .table-pendaftaran th:nth-child(1),
+        .table-pendaftaran td:nth-child(1),
+        .table-pendaftaran th:nth-child(2),
+        .table-pendaftaran td:nth-child(2),
+        .table-pendaftaran td:nth-child(4),
+        .table-pendaftaran td:nth-child(5),
+        .table-pendaftaran td:nth-child(8) {
+            white-space: nowrap;
+        }
+
+        /* Teks panjang (Nama, Jenis Kelamin, Alamat, Pembayaran) boleh turun baris,
+           supaya tabel muat tanpa geser layar */
+        .table-pendaftaran td:nth-child(3),
+        .table-pendaftaran td:nth-child(6),
+        .table-pendaftaran td:nth-child(7),
+        .table-pendaftaran td:nth-child(9) {
+            white-space: normal;
+            overflow-wrap: break-word;
         }
     </style>
 @endsection
@@ -23,165 +86,25 @@
 @section('content')
 
     {{-- =====================================================
-         DATA DUMMY PASIEN POLI OBGYN
-         (5 pasien perempuan dari Master Data Pendaftaran:
-         RM-0002, RM-0004, RM-0006, RM-0008, RM-0010)
-         Data dilengkapi penuh (NIK, PJ, dll) agar modal Detail
-         dan Edit bisa berfungsi sama seperti di Master Data.
+         DAFTAR PASIEN POLI OBGYN
+
+         Status tiap pasien ditampilkan dengan 2 bulatan:
+         - Kuning : selesai koding (data $item->status_koding)
+         - Hijau  : selesai pelayanan, SOAP/Assessment sudah
+                    disimpan (data $item->status_periksa = 'selesai')
     ===================================================== --}}
+
     @php
-        $pasien = $pasien ?? [
-            (object) [
-                'no_rm' => 'RM-0002',
-                'nama_pasien' => 'Siti Aminah',
-                'nik' => '3515025205850002',
-                'tgl_lahir' => '1985-05-12',
-                'jenis_kelamin' => 'Perempuan',
-                'alamat' => 'Jl. Diponegoro No. 25',
-                'no_hp' => '081355667788',
-                'tempat_lahir' => 'Surabaya',
-                'suku' => 'Jawa',
-                'bangsa' => 'Indonesia',
-                'bahasa' => 'Indonesia',
-                'umur' => '41 Tahun',
-                'kelurahan' => 'Lemahputro',
-                'agama' => 'Islam',
-                'kecamatan' => 'Sidoarjo',
-                'pendidikan' => 'S1',
-                'kabupaten' => 'Sidoarjo',
-                'pekerjaan' => 'Guru',
-                'provinsi' => 'Jawa Timur',
-                'kode_pos' => '61213',
-                'pembayaran' => 'BPJS',
-                'poli' => 'Poli Obgyn',
-                'dokter' => '',
-                'status' => 'Sudah Terdaftar',
-                'pj_nama' => 'Budi Santoso',
-                'pj_hubungan' => 'Suami',
-                'pj_jenis_kelamin' => 'Laki-laki',
-                'pj_no_hp' => '081234567890',
-            ],
-            (object) [
-                'no_rm' => 'RM-0004',
-                'nama_pasien' => 'Dewi Lestari',
-                'nik' => '3515044507920004',
-                'tgl_lahir' => '1992-07-05',
-                'jenis_kelamin' => 'Perempuan',
-                'alamat' => 'Jl. Ahmad Yani No. 15',
-                'no_hp' => '082233445566',
-                'tempat_lahir' => 'Surabaya',
-                'suku' => 'Jawa',
-                'bangsa' => 'Indonesia',
-                'bahasa' => 'Indonesia',
-                'umur' => '34 Tahun',
-                'kelurahan' => 'Krian',
-                'agama' => 'Islam',
-                'kecamatan' => 'Krian',
-                'pendidikan' => 'S1',
-                'kabupaten' => 'Sidoarjo',
-                'pekerjaan' => 'Pegawai Swasta',
-                'provinsi' => 'Jawa Timur',
-                'kode_pos' => '61262',
-                'pembayaran' => 'BPJS',
-                'poli' => 'Poli Obgyn',
-                'dokter' => '',
-                'status' => 'Sudah Terdaftar',
-                'pj_nama' => 'Andi Pratama',
-                'pj_hubungan' => 'Suami',
-                'pj_jenis_kelamin' => 'Laki-laki',
-                'pj_no_hp' => '082112223333',
-            ],
-            (object) [
-                'no_rm' => 'RM-0006',
-                'nama_pasien' => 'Lina Marlina',
-                'nik' => '3515065508800006',
-                'tgl_lahir' => '1980-08-15',
-                'jenis_kelamin' => 'Perempuan',
-                'alamat' => 'Jl. Pahlawan No. 32',
-                'no_hp' => '081366778899',
-                'tempat_lahir' => 'Sidoarjo',
-                'suku' => 'Madura',
-                'bangsa' => 'Indonesia',
-                'bahasa' => 'Indonesia',
-                'umur' => '46 Tahun',
-                'kelurahan' => 'Buduran',
-                'agama' => 'Islam',
-                'kecamatan' => 'Buduran',
-                'pendidikan' => 'SMA',
-                'kabupaten' => 'Sidoarjo',
-                'pekerjaan' => 'Ibu Rumah Tangga',
-                'provinsi' => 'Jawa Timur',
-                'kode_pos' => '61252',
-                'pembayaran' => 'Umum',
-                'poli' => 'Poli Obgyn',
-                'dokter' => '',
-                'status' => 'Sudah Terdaftar',
-                'pj_nama' => 'Rudi Hartono',
-                'pj_hubungan' => 'Suami',
-                'pj_jenis_kelamin' => 'Laki-laki',
-                'pj_no_hp' => '081377889900',
-            ],
-            (object) [
-                'no_rm' => 'RM-0008',
-                'nama_pasien' => 'Nur Aisyah',
-                'nik' => '3515084203840008',
-                'tgl_lahir' => '1984-03-02',
-                'jenis_kelamin' => 'Perempuan',
-                'alamat' => 'Jl. Hasanudin No. 18',
-                'no_hp' => '083855667788',
-                'tempat_lahir' => 'Gresik',
-                'suku' => 'Jawa',
-                'bangsa' => 'Indonesia',
-                'bahasa' => 'Indonesia',
-                'umur' => '42 Tahun',
-                'kelurahan' => 'Gedangan',
-                'agama' => 'Islam',
-                'kecamatan' => 'Gedangan',
-                'pendidikan' => 'SMA',
-                'kabupaten' => 'Sidoarjo',
-                'pekerjaan' => 'Penjahit',
-                'provinsi' => 'Jawa Timur',
-                'kode_pos' => '61254',
-                'pembayaran' => 'Umum',
-                'poli' => 'Poli Obgyn',
-                'dokter' => '',
-                'status' => 'Sudah Terdaftar',
-                'pj_nama' => 'Fajar Ramadhan',
-                'pj_hubungan' => 'Anak',
-                'pj_jenis_kelamin' => 'Laki-laki',
-                'pj_no_hp' => '083811223344',
-            ],
-            (object) [
-                'no_rm' => 'RM-0010',
-                'nama_pasien' => 'Sri Wahyuni',
-                'nik' => '3515105807750010',
-                'tgl_lahir' => '1975-07-18',
-                'jenis_kelamin' => 'Perempuan',
-                'alamat' => 'Jl. Mawar No. 12',
-                'no_hp' => '081298112233',
-                'tempat_lahir' => 'Sidoarjo',
-                'suku' => 'Jawa',
-                'bangsa' => 'Indonesia',
-                'bahasa' => 'Indonesia',
-                'umur' => '51 Tahun',
-                'kelurahan' => 'Candi',
-                'agama' => 'Islam',
-                'kecamatan' => 'Candi',
-                'pendidikan' => 'SMA',
-                'kabupaten' => 'Sidoarjo',
-                'pekerjaan' => 'Wiraswasta',
-                'provinsi' => 'Jawa Timur',
-                'kode_pos' => '61271',
-                'pembayaran' => 'Umum',
-                'poli' => 'Poli Obgyn',
-                'dokter' => '',
-                'status' => 'Sudah Terdaftar',
-                'pj_nama' => 'Agus Setiawan',
-                'pj_hubungan' => 'Suami',
-                'pj_jenis_kelamin' => 'Laki-laki',
-                'pj_no_hp' => '081245678901',
-            ],
-        ];
+        // ---------- PERIODE ----------
+        // Bawaan: hari ini. Controller memakai nilai yang sama (dari & sampai).
+        $hariIni = now()->toDateString();
+        $dari    = request('dari') ?: $hariIni;
+        $sampai  = request('sampai') ?: $dari;
+
+        // Bila terbalik, tukar agar rentang selalu valid
+        if ($sampai < $dari) {
+            [$dari, $sampai] = [$sampai, $dari];
+        }
     @endphp
 
     <div class="panel">
@@ -190,19 +113,75 @@
             <a href="#" class="master-data-title">Daftar Pasien</a>
         </div>
 
-        <form method="GET" action="{{ route('poli.obgyn') }}" class="filter-row">
+        {{-- Filter dikirim ke server (GET) supaya data periode lama diambil dari database --}}
+        <form method="GET" action="{{ route('poli.obgyn') }}" class="filter-row" id="formFilterObgyn">
+            {{-- Filter Periode --}}
             <div class="filter-item">
                 <label>Periode</label>
-                <input type="date" name="dari" value="{{ request('dari') }}">
+
+                <input
+                    type="date"
+                    name="dari"
+                    id="tanggalDariObgyn"
+                    value="{{ $dari }}"
+                >
+
                 <span>s.d</span>
-                <input type="date" name="sampai" value="{{ request('sampai') }}">
+
+                <input
+                    type="date"
+                    name="sampai"
+                    id="tanggalSampaiObgyn"
+                    value="{{ $sampai }}"
+                    min="{{ $dari }}"
+                >
             </div>
 
+            {{-- Filter Keyword --}}
             <div class="filter-item filter-keyword">
-                <label>Keyword</label>
-                <input type="text" id="inputKeyword" name="keyword" value="{{ request('keyword') }}" placeholder="Cari nama, NIK, atau No. RM">
+                <label for="inputKeyword">Keyword</label>
+                <input
+                    type="text"
+                    id="inputKeyword"
+                    name="keyword"
+                    value="{{ request('keyword') }}"
+                    placeholder="Cari nama, NIK, atau No. RM"
+                >
             </div>
         </form>
+
+        <script>
+            (function () {
+                const form = document.getElementById('formFilterObgyn');
+                const dari = document.getElementById('tanggalDariObgyn');
+                const sampai = document.getElementById('tanggalSampaiObgyn');
+
+                // Tanggal awal berubah: sesuaikan batas, lalu muat ulang data
+                dari.addEventListener('change', function () {
+                    if (!dari.value) return;
+
+                    sampai.min = dari.value;
+
+                    // Tanggal akhir tidak boleh lebih awal dari tanggal awal
+                    if (!sampai.value || sampai.value < dari.value) {
+                        sampai.value = dari.value;
+                    }
+
+                    form.submit();
+                });
+
+                // Tanggal akhir berubah: muat ulang data
+                sampai.addEventListener('change', function () {
+                    if (!sampai.value) return;
+
+                    if (dari.value && sampai.value < dari.value) {
+                        dari.value = sampai.value;
+                    }
+
+                    form.submit();
+                });
+            })();
+        </script>
 
         <table class="table-pendaftaran">
             <thead>
@@ -214,34 +193,49 @@
                     <th>Tgl. Lahir</th>
                     <th>Jenis Kelamin</th>
                     <th>Alamat</th>
-                    <th>Status</th>
+                    <th>Tgl. Kunjungan</th>
+                    <th>Pembayaran</th>
                     <th>Aksi</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse (($pasien ?? []) as $index => $item)
-                    <tr class="row-pasien" data-pasien='@json($item)' title="Klik dua kali untuk melihat detail">
+                    <tr class="row-pasien" data-pasien='@json($item)'
+                        data-url="{{ route('poli.obgyn.kunjungan', $item->no_rm) }}"
+                        title="Klik untuk melihat riwayat kunjungan">
                         <td>{{ $index + 1 }}</td>
                         <td>{{ $item->no_rm }}</td>
-                        <td>
-                            <a href="{{ route('poli.obgyn.kunjungan', $item->no_rm) }}" class="nama-pasien-link">
-                                {{ $item->nama_pasien }}
-                            </a>
-                        </td>
-                        <td>{{ $item->nik }}</td>
+                        <td>{{ $item->nama_pasien }}</td>
+
+                        {{-- NIK disamarkan: 4 digit awal tampil, sisanya X --}}
+                        <td>{{ \App\Helpers\Mask::nik($item->nik, 4, 'X') }}</td>
                         <td>{{ \Carbon\Carbon::parse($item->tgl_lahir)->format('d-m-Y') }}</td>
-                        <td>{{ $item->jenis_kelamin }}</td>
+                        <td>{{ $item->jenis_kelamin_label ?? '-' }}</td>
                         <td>{{ $item->alamat }}</td>
-                        <td>{{ $item->status }}</td>
+                        <td>{{ !empty($item->tgl_registrasi) ? \Carbon\Carbon::parse($item->tgl_registrasi)->format('d-m-Y') : '-' }}</td>
+                        <td>{{ $item->pembayaran }}</td>
                         <td class="aksi-cell">
-                            <button type="button" class="btn-aksi" title="Lihat Detail"
-                                    onclick="event.stopPropagation(); bukaDetail(this)">✔</button>
-                            <button type="button" class="btn-aksi" title="Tambah Kunjungan"
-                                    onclick="event.stopPropagation(); bukaKunjungan(this)">+</button>
-                            <button type="button" class="btn-aksi" title="Edit Data"
-                                    onclick="event.stopPropagation(); bukaEdit(this)">✎</button>
-                            <button type="button" class="btn-aksi" title="Hapus Data"
-                                    onclick="event.stopPropagation(); hapusPasien(this)">🗑</button>
+                            <div class="aksi-wrap">
+                                <button type="button" class="btn-aksi" title="Lihat Detail"
+                                        onclick="event.stopPropagation(); bukaDetail(this)">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                </button>
+
+                                @php
+                                    $sudahKoding = in_array($item->status_koding ?? false, [true, 1, '1', 'selesai'], true);
+                                    $sudahAssesment = strtolower((string) ($item->status_periksa ?? 'periksa')) === 'selesai';
+                                @endphp
+
+                                <span class="status-dots">
+                                    <span class="status-dot koding {{ $sudahKoding ? 'on' : '' }}"
+                                          title="{{ $sudahKoding ? 'Selesai koding' : 'Belum dikoding' }}"></span>
+                                    <span class="status-dot assesment {{ $sudahAssesment ? 'on' : '' }}"
+                                          title="{{ $sudahAssesment ? 'Selesai pelayanan (SOAP/Assessment disimpan)' : 'SOAP/Assessment belum disimpan' }}"></span>
+                                </span>
+                            </div>
                         </td>
                     </tr>
                 @empty
@@ -256,11 +250,16 @@
                             <td></td>
                             <td></td>
                             <td></td>
+                            <td></td>
                             <td class="aksi-cell">
-                                <span class="btn-aksi">✔</span>
-                                <span class="btn-aksi">+</span>
-                                <span class="btn-aksi">✎</span>
-                                <span class="btn-aksi">🗑</span>
+                                <div class="aksi-wrap">
+                                    <span class="btn-aksi">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                            <circle cx="12" cy="12" r="3"/>
+                                        </svg>
+                                    </span>
+                                </div>
                             </td>
                         </tr>
                     @endfor
@@ -384,21 +383,19 @@
 
                 <div class="form-group">
                     <label>No. Rekam Medis</label>
-                    <input type="text" id="editRm" readonly style="background-color:#e9e9e9; color:#666; cursor:not-allowed;">
+                    <input type="text" id="editRm" readonly class="input-readonly-abu">
                 </div>
 
                 <div class="form-group">
                     <label>Nama Pasien</label>
-                    <input type="text" id="editNama" readonly class="input-locked"
-                           title="Nama tidak dapat diubah dari sini"
-                           style="background-color:#e9e9e9; color:#666; cursor:not-allowed;">
+                    <input type="text" id="editNama" readonly class="input-locked input-readonly-abu"
+                           title="Nama tidak dapat diubah dari sini">
                 </div>
 
                 <div class="form-group">
                     <label>NIK</label>
-                    <input type="text" id="editNik" inputmode="numeric" readonly class="input-locked"
-                           title="NIK tidak dapat diubah dari sini"
-                           style="background-color:#e9e9e9; color:#666; cursor:not-allowed;">
+                    <input type="text" id="editNik" inputmode="numeric" readonly class="input-locked input-readonly-abu"
+                           title="NIK tidak dapat diubah dari sini">
                 </div>
 
                 <div class="form-group">
@@ -429,6 +426,110 @@
 @section('extra-js')
 <script>
 
+// Kunci penyimpanan status periksa (sama dengan halaman Kunjungan & Pendaftaran)
+const KUNCI_STATUS_PERIKSA = 'obgyn_status_periksa';
+
+function bacaStatusPeriksa() {
+    try {
+        return JSON.parse(localStorage.getItem(KUNCI_STATUS_PERIKSA)) || {};
+    } catch (e) {
+        return {};
+    }
+}
+
+// Waktu selesai pemeriksaan per pasien (timestamp), diisi saat Simpan di halaman kunjungan
+const KUNCI_WAKTU_SELESAI = 'obgyn_waktu_selesai';
+
+function bacaWaktuSelesai() {
+    try {
+        return JSON.parse(localStorage.getItem(KUNCI_WAKTU_SELESAI)) || {};
+    } catch (e) {
+        return {};
+    }
+}
+
+// Nilai dari database dianggap "aktif" bila true / 1 / '1' / 'selesai'
+function statusAktif(nilai) {
+    return nilai === true || nilai === 1 || nilai === '1' || nilai === 'selesai';
+}
+
+// Menyesuaikan 2 bulatan status tiap baris, lalu mengurutkan baris:
+// - 🟡 kuning = selesai koding   (data.status_koding)
+// - 🟢 hijau  = selesai pelayanan, SOAP/Assessment disimpan (data.status_periksa = 'selesai')
+// Pasien yang SOAP-nya belum disimpan ada di atas, yang sudah disimpan di bawah.
+function terapkanStatusPeriksa() {
+    const rows = Array.from(
+        document.querySelectorAll('.row-pasien')
+    );
+
+    if (rows.length === 0) return;
+
+    rows.forEach(function (row, index) {
+        // Simpan urutan awal dari data yang diterima Laravel.
+        if (row.dataset.urutAwal === undefined) {
+            row.dataset.urutAwal = index;
+        }
+
+        let data;
+
+        try {
+            data = JSON.parse(row.getAttribute('data-pasien'));
+        } catch (error) {
+            console.error('Data pasien tidak valid:', error);
+            return;
+        }
+
+        const selesaiAssesment =
+            String(data.status_periksa || 'periksa').toLowerCase() === 'selesai';
+        const selesaiKoding = statusAktif(data.status_koding);
+
+        row.dataset.statusPeriksa = selesaiAssesment ? 'selesai' : 'periksa';
+        row.dataset.statusKoding = selesaiKoding ? 'selesai' : 'belum';
+
+        const dotKoding = row.querySelector('.status-dot.koding');
+        const dotAssesment = row.querySelector('.status-dot.assesment');
+
+        if (dotKoding) {
+            dotKoding.classList.toggle('on', selesaiKoding);
+            dotKoding.title = selesaiKoding
+                ? 'Selesai koding'
+                : 'Belum dikoding';
+        }
+
+        if (dotAssesment) {
+            dotAssesment.classList.toggle('on', selesaiAssesment);
+            dotAssesment.title = selesaiAssesment
+                ? 'Selesai pelayanan (SOAP/Assessment disimpan)'
+                : 'SOAP/Assessment belum disimpan';
+        }
+    });
+
+    // Urutkan pasien yang SOAP-nya belum disimpan di atas,
+    // lalu pasien yang sudah selesai di bagian bawah.
+    rows.sort(function (a, b) {
+        const statusA = a.dataset.statusPeriksa;
+        const statusB = b.dataset.statusPeriksa;
+
+        if (statusA !== statusB) {
+            return statusA === 'periksa' ? -1 : 1;
+        }
+
+        // Dalam kelompok yang sama, pertahankan urutan
+        // yang dikirim oleh Laravel.
+        return Number(a.dataset.urutAwal) -
+            Number(b.dataset.urutAwal);
+    });
+
+    const tbody = rows[0].parentNode;
+
+    rows.forEach(function (row) {
+        tbody.appendChild(row);
+    });
+
+    perbaruiNomor();
+}
+
+
 function ambilDataBaris(button) {
     const row = button.closest('.row-pasien');
     if (!row) return null;
@@ -458,13 +559,13 @@ function isiDetail(data) {
     document.getElementById('m-bahasa').textContent = data.bahasa ?? '-';
     document.getElementById('m-umur').textContent = data.umur ?? '-';
     document.getElementById('m-alamat').textContent = data.alamat ?? '-';
-    document.getElementById('m-jk').textContent = data.jenis_kelamin ?? '-';
+    document.getElementById('m-jk').textContent = data.jenis_kelamin_label ?? '-';
     document.getElementById('m-kelurahan').textContent = data.kelurahan ?? '-';
-    document.getElementById('m-agama').textContent = data.agama ?? '-';
+    document.getElementById('m-agama').textContent = data.agama_label ?? '-';
     document.getElementById('m-kecamatan').textContent = data.kecamatan ?? '-';
-    document.getElementById('m-pendidikan').textContent = data.pendidikan ?? '-';
+    document.getElementById('m-pendidikan').textContent = data.pendidikan_label ?? '-';
     document.getElementById('m-kabupaten').textContent = data.kabupaten ?? '-';
-    document.getElementById('m-pekerjaan').textContent = data.pekerjaan ?? '-';
+    document.getElementById('m-pekerjaan').textContent = data.pekerjaan_label ?? '-';
     document.getElementById('m-provinsi').textContent = data.provinsi ?? '-';
     document.getElementById('m-kodepos').textContent = data.kode_pos ?? '-';
     document.getElementById('m-pembayaran').textContent = data.pembayaran ?? '-';
@@ -472,7 +573,7 @@ function isiDetail(data) {
     document.getElementById('m-dokter').textContent = (data.dokter && data.dokter.length > 0) ? data.dokter : '-';
     document.getElementById('m-pj-nama').textContent = data.pj_nama ?? '-';
     document.getElementById('m-pj-hubungan').textContent = data.pj_hubungan ?? '-';
-    document.getElementById('m-pj-jk').textContent = data.pj_jenis_kelamin ?? '-';
+    document.getElementById('m-pj-jk').textContent = data.pj_jenis_kelamin_label ?? '-';
     document.getElementById('m-pj-hp').textContent = data.pj_no_hp ?? '-';
 }
 
@@ -598,13 +699,14 @@ function perbaruiNomor() {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+    // Sesuaikan 2 bulatan status (kuning/hijau) dengan status terakhir
+    terapkanStatusPeriksa();
+
     document.querySelectorAll('.row-pasien').forEach(function (row) {
-        row.addEventListener('dblclick', function (event) {
-            // Hindari konflik saat mengklik link nama pasien atau tombol aksi
-            if (event.target.closest('a') || event.target.closest('button')) return;
-            const data = JSON.parse(this.getAttribute('data-pasien'));
-            isiDetail(data);
-            document.getElementById('pasienModal').classList.add('show');
+        row.addEventListener('click', function (event) {
+            // Klik tombol mata (Lihat Detail) tetap membuka modal, bukan pindah halaman
+            if (event.target.closest('button')) return;
+            window.location.href = this.dataset.url;
         });
     });
 
@@ -629,16 +731,26 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 
+// Kalau halaman dibuka lewat tombol Back (dari cache), status tetap diperbarui
+window.addEventListener('pageshow', terapkanStatusPeriksa);
+
+// Keyword: menyaring baris yang sedang tampil (hasil periode dari server) secara langsung.
+// Menekan Enter juga mengirim form, sehingga pencarian ikut berjalan di server.
 document.getElementById('inputKeyword')?.addEventListener('input', function () {
     const keyword = this.value.trim().toLowerCase();
     document.querySelectorAll('.row-pasien').forEach(function (row) {
         const data = JSON.parse(row.getAttribute('data-pasien'));
-        const gabungan = (data.nama_pasien + ' ' + data.nik + ' ' + data.no_rm).toLowerCase();
+        const gabungan = (
+            (data.nama_pasien || '') + ' ' +
+            (data.nik || '') + ' ' +
+            (data.no_rm || '')
+        ).toLowerCase();
         row.style.display = gabungan.includes(keyword) ? '' : 'none';
     });
 });
 
-document.querySelector('.filter-row')?.addEventListener('submit', e => e.preventDefault());
+// CATATAN: listener submit yang memanggil preventDefault() sudah DIHAPUS.
+// Itulah penyebab filter Periode tidak pernah memuat data dari database.
 
 </script>
 @endsection

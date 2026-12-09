@@ -1,46 +1,81 @@
+/* =====================================================================
+   POLI SYARAF - KUNJUNGAN BARU
+   ===================================================================== */
+
+:root {
+    --kb-merah: #b81d24;
+    --kb-merah-gelap: #9c161c;
+    --kb-hijau: #1e9e4a;
+    --kb-hijau-gelap: #17803c;
+    --kb-garis: #d9dce1;
+    --kb-teks-samar: #8a8f98;
+}
+
+/* ---------- Kartu Data Pasien ---------- */
 .kb-card {
     border: 1px solid #d9d9d9; border-radius: 8px; background: #fff;
     box-shadow: 0 1px 3px rgba(0,0,0,0.06); padding: 18px 20px 20px; margin-bottom: 18px;
 }
 .kb-section-title {
-    color: #b81d24; font-weight: 700; font-size: 15px;
+    color: var(--kb-merah); font-weight: 700; font-size: 15px;
     padding: 0 18px 12px; margin: 0 -18px 14px; border-bottom: 1px solid #999;
 }
-.kb-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 32px; }
-.kb-field { display: flex; align-items: center; gap: 12px; }
-.kb-field .kb-label { flex: 0 0 auto; min-width: 110px; font-size: 13px; font-weight: 700; color: #333; white-space: nowrap; }
-.kb-field .kb-value {
-    flex: 1 1 auto; border: 1px solid #ccc; border-radius: 4px; padding: 6px 12px;
-    font-size: 13px; color: #333; background: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
-}
 
-/* Tabs */
+/* Data Pasien: 2 kolom sama lebar, label & isi sejajar */
+.kb-card .kb-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 40px;
+}
+.kb-card .kb-fields .kb-field {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+}
+.kb-card .kb-fields .kb-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #333;
+    white-space: nowrap;
+}
+.kb-card .kb-fields .kb-value {
+    display: flex;
+    align-items: center;
+    min-height: 42px;
+    box-sizing: border-box;
+    padding: 0 14px;
+    border: 1px solid var(--kb-garis);
+    border-radius: 6px;
+    background: #fff;
+    width: 100%;
+    min-width: 0;
+    font-size: 13px;
+    color: #333;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+@media (max-width: 900px) {
+    .kb-card .kb-fields { grid-template-columns: 1fr; }
+}
+#tab-resume .rm-row.rm-tgl { grid-template-columns: 1fr; }
+
+/* ---------- Tabs ---------- */
 .kb-tabs { display: flex; gap: 8px; margin-bottom: 0; }
 .kb-tab {
     display: flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 6px 6px 0 0;
     font-weight: 600; font-size: 14px; cursor: pointer; border: 1px solid #d9d9d9; border-bottom: none;
     background: #f1f1f1; color: #555;
 }
-.kb-tab.active { background: #b81d24; color: #fff; border-color: #b81d24; }
+.kb-tab.active { background: var(--kb-merah); color: #fff; border-color: var(--kb-merah); }
+.kb-tab.terkunci { opacity: .5; cursor: not-allowed; } /* CP terkunci bila diagnosa bukan HNP */
 .kb-tab-content {
     display: none; border: 1px solid #d9d9d9; border-top: none; border-radius: 0 8px 8px 8px;
     padding: 18px 20px; background: #fff;
 }
 .kb-tab-content.active { display: block; }
-
-/* ===== Kotak Vital Signs (dibungkus 1 box) ===== */
-.kb-vitals-box {
-    border: 1px solid #999;
-    border-radius: 6px;
-    padding: 14px 18px;
-}
-.kb-vitals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 24px; }
-.kb-vital-row { display: flex; align-items: center; gap: 10px; }
-.kb-vital-row label { min-width: 45px; font-weight: 700; font-size: 13px; color: #333; }
-.kb-vital-row input[type="text"] {
-    flex: 1; border: 1px solid #ccc; border-radius: 4px; padding: 7px 10px; font-size: 13px; min-width: 0;
-}
-.kb-vital-unit { font-size: 12px; color: #777; white-space: nowrap; }
 
 /* Garis pembatas antar section */
 .kb-divider {
@@ -49,39 +84,244 @@
     margin: 20px 0;
 }
 
-/* ===== Kotak SOAP (dibungkus 1 box) ===== */
-.kb-soap-title { color: #b81d24; font-weight: 700; font-size: 15px; margin-bottom: 12px; }
-.kb-soap-box {
-    border: 1px solid #999;
+/* ---------- Kotak Tanda Vital: 2 baris x 4 kolom ----------
+   12 kolom: [label | isian | satuan] x 4. Label & satuan selebar isinya,
+   sisa lebar dibagi rata ke 4 kolom isian. */
+#tab-assesment .kb-vitals-box {
+    padding: 12px 14px 12px 18px;
+    border: 1px solid var(--kb-garis);
+    border-radius: 10px;
+    background: #fff;
+    box-sizing: border-box;
+}
+#tab-assesment .kb-vitals-box .kb-vitals {
+    display: grid;
+    grid-template-columns:
+        max-content minmax(0, 1fr) max-content
+        max-content minmax(0, 1fr) max-content
+        max-content minmax(0, 1fr) max-content
+        max-content minmax(0, 1fr) max-content;
+    column-gap: 6px;
+    row-gap: 10px;
+    align-items: center;
+}
+#tab-assesment .kb-vitals .kb-vital-row {
+    display: contents;
+}
+#tab-assesment .kb-vitals .kb-vital-row label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #333;
+    margin: 0;
+    white-space: nowrap;
+    box-sizing: border-box;
+    padding-right: 4px;
+}
+/* jarak antar kelompok kolom (kolom ke-2, 3, 4) */
+#tab-assesment .kb-vitals .kb-vital-row:nth-child(4n+2) label,
+#tab-assesment .kb-vitals .kb-vital-row:nth-child(4n+3) label,
+#tab-assesment .kb-vitals .kb-vital-row:nth-child(4n) label {
+    padding-left: 14px;
+}
+#tab-assesment .kb-vitals .kb-vital-row input:not([type="checkbox"]) {
+    width: 100%;
+    min-width: 0;
+    height: 34px;
+    box-sizing: border-box;
+    padding: 0 10px;
+    font-family: inherit;
+    font-size: 14px;
+    color: #333;
+    background: #fff;
+    border: 1px solid #ccc;
     border-radius: 6px;
-    padding: 14px 18px;
 }
-.kb-soap-row {
-    display: flex; align-items: stretch; gap: 12px; margin-bottom: 12px;
+#tab-assesment .kb-vitals .kb-vital-row input:not([type="checkbox"]):focus {
+    outline: none;
+    border-color: var(--kb-merah);
+    box-shadow: 0 0 0 3px rgba(184, 29, 36, 0.12);
 }
-.kb-soap-row:last-of-type { margin-bottom: 0; }
-.kb-soap-badge {
-    width: 36px; flex: 0 0 36px; background: #b81d24; color: #fff; font-weight: 700; font-size: 16px;
-    display: flex; align-items: center; justify-content: center; border-radius: 4px;
+/* sembunyikan panah naik-turun di input number */
+#tab-assesment .kb-vitals .kb-vital-row input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
 }
-.kb-soap-row textarea, .kb-soap-row input[type="text"] {
-    flex: 1; border: 1px solid #ccc; border-radius: 4px; padding: 8px 12px; font-size: 13px;
-    resize: vertical; min-height: 40px; background: #fff;
+#tab-assesment .kb-vitals .kb-vital-row input[type="number"]::-webkit-inner-spin-button,
+#tab-assesment .kb-vitals .kb-vital-row input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
 }
-.kb-soap-cetak-wrap {
+#tab-assesment .kb-vitals .kb-vital-unit {
+    color: var(--kb-teks-samar);
+    font-size: 13px;
+    white-space: nowrap;
+    margin: 0;
+}
+
+/* Kotak centang Alergi */
+#tab-assesment .kb-vital-row .kb-check-box {
+    justify-self: start;
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    box-sizing: border-box;
     display: flex;
-    justify-content: flex-end;
-    margin-top: 12px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #fff;
+}
+#chkVital.kb-vital-check {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    min-height: 22px;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #555;
+    border-radius: 4px;
+    background: #fff;
+    cursor: pointer;
+}
+#chkVital.kb-vital-check::after {
+    content: "✓";
+    color: transparent;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+}
+#chkVital.kb-vital-check:checked {
+    background: var(--kb-hijau);
+    border-color: var(--kb-hijau);
+}
+#chkVital.kb-vital-check:checked::after {
+    color: #fff;
+}
+
+/* Layar sedang: 2 kelompok kolom */
+@media (max-width: 1100px) {
+    #tab-assesment .kb-vitals-box .kb-vitals {
+        grid-template-columns:
+            max-content minmax(0, 1fr) max-content
+            max-content minmax(0, 1fr) max-content;
+    }
+    #tab-assesment .kb-vitals .kb-vital-row label { padding-left: 0; }
+    #tab-assesment .kb-vitals .kb-vital-row:nth-child(even) label { padding-left: 14px; }
+}
+/* Layar kecil: 1 kelompok kolom */
+@media (max-width: 640px) {
+    #tab-assesment .kb-vitals-box .kb-vitals {
+        grid-template-columns: max-content minmax(0, 1fr) max-content;
+    }
+    #tab-assesment .kb-vitals .kb-vital-row label,
+    #tab-assesment .kb-vitals .kb-vital-row:nth-child(even) label { padding-left: 0; }
+}
+
+/* ---------- Kotak SOAP ---------- */
+.kb-soap-title { color: var(--kb-merah); font-weight: 700; font-size: 15px; margin-bottom: 12px; }
+.kb-soap-box {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px 24px;
+    border: 1px solid var(--kb-garis);
+    border-radius: 10px;
+    background: #fff;
+    box-sizing: border-box;
+}
+.kb-soap-box .kb-soap-row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+.kb-soap-box .kb-soap-badge {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 auto;
+    margin-top: 2px;
+    background: var(--kb-merah);
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+}
+.kb-soap-box .kb-soap-row textarea {
+    flex: 1;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 110px;
+    padding: 12px 16px;
+    font-size: 15px;
+    font-family: inherit;
+    line-height: 1.5;
+    resize: vertical;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+.kb-soap-box .kb-soap-row textarea:focus {
+    outline: none;
+    border-color: var(--kb-merah);
+    box-shadow: 0 0 0 3px rgba(184, 29, 36, 0.12);
+}
+
+/* Plan + tombol Cetak resep di dalam kotak */
+.kb-plan-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+.kb-plan-wrap textarea[name="plan"] {
+    padding-right: 110px; /* ruang untuk tombol Cetak */
 }
 .kb-cetak-btn {
-    background: #f1f1f1; border: 1px solid #ccc;
-    border-radius: 4px; padding: 6px 16px; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #f1f1f1;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    padding: 6px 16px;
+    font-size: 13px;
+    cursor: pointer;
 }
 .kb-cetak-btn:hover { background: #e5e5e5; }
+.kb-plan-wrap .kb-cetak-plan {
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    transform: translateY(-50%);
+    margin: 0;
+    white-space: nowrap;
+    background: #fff;
+    color: var(--kb-merah);
+    font-weight: 600;
+    padding: 7px 16px;
+    border: 1px solid var(--kb-merah);
+    border-radius: 5px;
+}
+.kb-plan-wrap .kb-cetak-plan:hover {
+    background: var(--kb-merah);
+    color: #fff;
+}
 
-/* Diagnosa & Tindakan */
-.kb-diagnosa-title { color: #b81d24; font-weight: 700; font-size: 15px; margin: 0 0 12px; }
-.kb-diagnosa-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+/* ---------- Diagnosa & Tindakan ---------- */
+.kb-diagnosa-title { color: var(--kb-merah); font-weight: 700; font-size: 15px; margin: 0 0 12px; }
+.kb-diagnosa-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: flex-start;
+}
 .kb-search-field label { display: block; font-weight: 700; font-size: 13px; margin-bottom: 6px; }
 .kb-search-inline { display: flex; align-items: stretch; gap: 10px; }
 .kb-search-box { position: relative; flex: 1; }
@@ -90,18 +330,42 @@
     font-size: 13px; box-sizing: border-box;
 }
 .kb-search-icon { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: #999; font-size: 13px; }
-.kb-check-box {
+
+/* Kotak centang tambah diagnosa/tindakan */
+.kb-diagnosa-row .kb-check-box {
     flex: 0 0 auto;
-    width: 42px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
+    width: 40px;
+    height: 38px;
     display: flex;
     align-items: center;
     justify-content: center;
+    border: 1px solid #ccc;
+    border-radius: 4px;
     background: #fff;
 }
-.kb-check-icon { color: #2ecc71; font-size: 18px; font-weight: bold; }
+.kb-diagnosa-row .kb-check-box .kb-check-icon {
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #555;
+    border-radius: 4px;
+    background: #fff;
+    color: transparent;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+}
+.kb-diagnosa-row .kb-check-box .kb-check-icon.aktif {
+    background: var(--kb-hijau);
+    border-color: var(--kb-hijau);
+    color: #fff;
+}
 
+/* Dropdown hasil pencarian */
 .kb-dropdown {
     display: none;
     position: absolute;
@@ -122,9 +386,862 @@
 .kb-dropdown-empty { color: #999; cursor: default; }
 .kb-dropdown-empty:hover { background: #fff; }
 
+/* Daftar penyakit/tindakan yang sudah dipilih */
+.kb-diagnosa-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+}
+.kb-diagnosa-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: #333;
+    background: #fdecea;
+    border: 1px solid #f3c2bd;
+    border-radius: 8px;
+}
+.kb-diagnosa-aksi {
+    display: flex;
+    gap: 4px;
+    flex: 0 0 auto;
+}
+.kb-diagnosa-aksi button {
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background .15s;
+}
+.kb-aksi-hapus { color: var(--kb-merah); }
+.kb-aksi-hapus:hover { background: rgba(184, 29, 36, 0.14); }
+
+/* Badge "Diagnosa Utama" */
+.kb-badge-utama {
+    display: inline-block;
+    margin-left: 12px;
+    padding: 4px 14px;
+    background: #c0182a;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 999px;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+/* ---------- Tombol aksi utama (Rujuk & Simpan) ---------- */
 .kb-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
-.kb-btn { border: none; border-radius: 5px; padding: 9px 22px; font-weight: 600; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
-.kb-btn-simpan { background: #b81d24; color: #fff; }
-.kb-btn-simpan:hover { background: #9c161c; }
-.kb-btn-reset { background: #fff; color: #333; border: 1px solid #ccc; }
-.kb-btn-reset:hover { background: #f1f1f1; }
+.kb-btn {
+    display: flex; align-items: center; gap: 8px;
+    border: none; border-radius: 5px; padding: 9px 22px;
+    font-weight: 600; font-size: 14px; cursor: pointer;
+}
+.kb-btn-simpan { background: var(--kb-merah); color: #fff; }
+.kb-btn-simpan:hover { background: var(--kb-merah-gelap); }
+.kb-btn-simpan:disabled { opacity: .6; cursor: not-allowed; }
+.kb-btn-rujuk {
+    background: #fff;
+    color: var(--kb-merah);
+    border: 1px solid var(--kb-merah);
+}
+.kb-btn-rujuk:hover {
+    background: var(--kb-merah);
+    color: #fff;
+}
+
+/* ---------- Tab Radiologi (hanya untuk dilihat) ---------- */
+#tab-radiologi .rd-card {
+    padding: 20px 24px;
+    border: 1px solid var(--kb-garis);
+    border-radius: 10px;
+    background: #fff;
+    box-sizing: border-box;
+}
+#tab-radiologi .rd-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 14px;
+}
+#tab-radiologi .rd-note { margin: -6px 0 14px; font-size: 12px; color: var(--kb-teks-samar); }
+#tab-radiologi .rd-sub {
+    font-weight: 600;
+    margin: 18px 0 8px;
+}
+#tab-radiologi .rd-sub.rd-sub-first { margin-top: 0; }
+#tab-radiologi .rd-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 40px;
+}
+#tab-radiologi .rd-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: default;
+}
+#tab-radiologi .rd-item input[type=checkbox] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--kb-merah);
+}
+#tab-radiologi .rd-item input[type=checkbox]:disabled { opacity: 1; cursor: default; }
+#tab-radiologi .rd-lainnya input[type=text] {
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    box-sizing: border-box;
+    padding: 0 10px;
+    font: inherit;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+#tab-radiologi .rd-lainnya input[type=text]:disabled { background: #f7f7f7; color: #333; cursor: default; }
+#tab-radiologi .rd-upload {
+    padding: 24px 16px;
+    text-align: center;
+    color: #666;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    background: #fafafa;
+}
+#tab-radiologi .rd-scan-img {
+    display: block;
+    max-width: 100%;
+    max-height: 320px;
+    margin: 0 auto 10px;
+    border-radius: 6px;
+}
+#tab-radiologi .rd-scan-link { color: var(--kb-merah); font-weight: 600; text-decoration: none; }
+#tab-radiologi .rd-scan-link:hover { text-decoration: underline; }
+#tab-radiologi .rd-hasil {
+    width: 100%;
+    min-height: 110px;
+    box-sizing: border-box;
+    padding: 12px 16px;
+    font: inherit;
+    line-height: 1.5;
+    resize: vertical;
+    background: #f7f7f7;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    cursor: default;
+}
+@media (max-width: 640px) {
+    #tab-radiologi .rd-grid { grid-template-columns: 1fr; }
+}
+
+/* ---------- Tabel Clinical Pathway ---------- */
+#tab-pathway .cp-wrap { border: 1px solid var(--kb-garis); border-radius: 8px; overflow: hidden; background: #fff; }
+#tab-pathway .cp-scroll { max-height: 600px; overflow: auto; }
+#tab-pathway .cp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+#tab-pathway .cp-table thead th {
+    background: #a31515; color: #fff; padding: 8px 12px; text-align: center;
+    position: sticky; top: 0; z-index: 1;
+}
+#tab-pathway .cp-table thead th.cp-w-25 { width: 25%; }
+#tab-pathway .cp-table thead th.cp-w-40 { width: 40%; }
+#tab-pathway .cp-table thead th.cp-w-20 { width: 20%; }
+#tab-pathway .cp-table thead th.cp-w-15 { width: 15%; }
+#tab-pathway .cp-table td { border: 1px solid var(--kb-garis); padding: 8px 12px; vertical-align: top; }
+#tab-pathway .cp-table td.cp-aktivitas { width: 25%; font-weight: 700; background: #f5f5f5; }
+#tab-pathway .cp-table input[type=text],
+#tab-pathway .cp-table textarea {
+    width: 100%; box-sizing: border-box; padding: 5px 8px; margin: 2px 0;
+    border: 1px solid #ccc; border-radius: 4px; font: inherit;
+}
+#tab-pathway .cp-check { display: flex; align-items: flex-start; gap: 6px; margin: 3px 0; }
+#tab-pathway .cp-check input { margin-top: 3px; }
+#tab-pathway .cp-rp { display: flex; align-items: center; gap: 6px; color: #666; }
+
+/* Baris Diagnosa: satu baris per Dx agar label dan isian sejajar */
+#tab-pathway .cp-dx-head td { border-bottom: none; padding-bottom: 2px; }
+#tab-pathway .cp-dx-row td { border-top: none; vertical-align: middle; padding-top: 3px; padding-bottom: 3px; }
+#tab-pathway .cp-dx-mid td { border-bottom: none; }
+#tab-pathway .cp-table td.cp-dx-label { font-weight: 400; font-size: 12px; color: #444; padding-left: 28px; }
+
+/* Kolom Waktu terisi otomatis */
+#tab-pathway .cp-table input.cp-waktu { background: #f5f5f5; text-align: center; color: #333; cursor: default; font-size: 12px; padding: 5px 4px; }
+
+/* Dx Utama otomatis terisi HNP (tidak bisa diubah) */
+#tab-pathway .cp-table input.cp-dx-auto { background: #f5f5f5; font-weight: 600; color: #333; cursor: default; }
+
+/* Total tarif */
+#tab-pathway .cp-table input.cp-total-input { font-weight: 700; background: #f5f5f5; }
+
+/* Harga kecil di samping tiap pilihan Clinical Pathway (diisi lewat data-harga oleh JS) */
+#tab-pathway .cp-check[data-harga]::after {
+    content: " (" attr(data-harga) ")";
+    color: #888;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+/* Tarif terisi otomatis dari daftar harga, jadi tidak bisa diketik manual */
+#tab-pathway .cp-table input.cp-tarif[readonly] {
+    background: #f4f4f4;
+    cursor: default;
+}
+
+/* Footer Clinical Pathway: tombol Simpan & Cetak */
+#tab-pathway .cp-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--kb-garis);
+}
+#tab-pathway .cp-footer button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 22px;
+    border: none;
+    border-radius: 6px;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    transition: background .15s;
+}
+#tab-pathway .cp-footer button:disabled { opacity: .6; cursor: not-allowed; }
+
+#tab-pathway .cp-cetak { background: var(--kb-merah); }
+#tab-pathway .cp-cetak:hover { background: var(--kb-merah-gelap); }
+
+#tab-pathway .cp-simpan { background: var(--kb-merah); }
+#tab-pathway .cp-simpan:hover { background: var(--kb-merah-gelap); }
+#tab-pathway .cp-simpan.tersimpan { background: var(--kb-merah-gelap); pointer-events: none; }
+
+/* ---------- Form Rujukan ---------- */
+#view-rujukan { display: none; }
+body.mode-rujukan #view-rujukan { display: block; }
+body.mode-rujukan #kartu-pasien-utama,
+body.mode-rujukan .kb-tabs,
+body.mode-rujukan .kb-tab-content { display: none !important; }
+
+#view-rujukan .rj-box {
+    border: 1px solid var(--kb-garis);
+    border-radius: 8px;
+    background: #fff;
+    margin-bottom: 16px;
+    overflow: hidden;
+}
+#view-rujukan .rj-back {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--kb-garis);
+}
+#view-rujukan .rj-back button {
+    border: none;
+    background: none;
+    font-size: 20px;
+    cursor: pointer;
+    padding: 0;
+}
+#view-rujukan .rj-body { padding: 16px 20px; }
+#view-rujukan .rj-title {
+    color: var(--kb-merah);
+    font-weight: 700;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--kb-garis);
+}
+#view-rujukan .rj-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 40px;
+}
+#view-rujukan .rj-grid.rj-grid-mt { margin-top: 22px; }
+#view-rujukan .rj-field {
+    display: grid;
+    grid-template-columns: 130px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+}
+#view-rujukan .rj-field.rj-top { align-items: start; }
+#view-rujukan .rj-field.rj-mb { margin-bottom: 14px; }
+#view-rujukan .rj-field label { font-size: 13px; font-weight: 600; }
+#view-rujukan .rj-field input[type=text],
+#view-rujukan .rj-field input[type=date],
+#view-rujukan .rj-field select,
+#view-rujukan .rj-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+    height: 34px;
+    padding: 0 10px;
+    font: inherit;
+    font-size: 13px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #fff;
+}
+#view-rujukan .rj-field textarea { height: 110px; padding: 8px 10px; resize: vertical; }
+#view-rujukan .rj-field input[readonly] { background: #f7f7f7; }
+#view-rujukan .rj-field input:focus,
+#view-rujukan .rj-field select:focus,
+#view-rujukan .rj-field textarea:focus {
+    outline: none;
+    border-color: var(--kb-merah);
+    box-shadow: 0 0 0 3px rgba(184, 29, 36, 0.12);
+}
+#view-rujukan .rj-cek-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+#view-rujukan .rj-cek-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    margin: 6px 0;
+    cursor: pointer;
+}
+#view-rujukan .rj-cek-item input[type=checkbox] { accent-color: var(--kb-merah); margin: 0; }
+#view-rujukan .rj-cek-item input[type=text] {
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+    padding: 0 10px;
+    font: inherit;
+    font-size: 13px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+#view-rujukan .rj-actions { display: flex; justify-content: flex-end; }
+#view-rujukan .rj-kirim {
+    background: var(--kb-merah);
+    color: #fff;
+    font-weight: 700;
+    font-size: 11px;
+    border: none;
+    border-radius: 5px;
+    padding: 8px 20px;
+    cursor: pointer;
+}
+#view-rujukan .rj-kirim:disabled { opacity: .6; cursor: not-allowed; }
+@media (max-width: 900px) {
+    #view-rujukan .rj-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+    #view-rujukan .rj-field { grid-template-columns: 1fr; gap: 4px; }
+}
+
+/* Pesan "data pasien tidak ditemukan" */
+p.kb-kosong { color: #888; }
+
+/* ---------- Area cetak resep & cetak Clinical Pathway (hasil 1 lembar) ---------- */
+@page {
+    size: A4;
+    margin: 0; /* juga menghilangkan tanggal & URL bawaan browser di kertas */
+}
+@media screen {
+    .cetak-resep-only { display: none; }
+}
+@media print {
+    body.cetak-resep-mode > *:not(#cetak-resep-area),
+    body.cetak-cp-mode > *:not(#cetak-cp-area) {
+        display: none !important;
+    }
+    html, body.cetak-resep-mode, body.cetak-cp-mode {
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+        background: #fff !important;
+    }
+    body.cetak-resep-mode #cetak-resep-area,
+    body.cetak-cp-mode #cetak-cp-area {
+        display: block !important;
+        visibility: visible !important;
+        position: static !important;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 15mm 18mm;
+        font-family: Arial, sans-serif;
+        color: #000;
+    }
+    body.cetak-resep-mode #cetak-resep-area { page-break-inside: avoid; }
+    body.cetak-resep-mode #cetak-resep-area *,
+    body.cetak-cp-mode #cetak-cp-area * {
+        visibility: visible !important;
+    }
+
+    .cetak-header {
+        display: flex;
+        align-items: center;
+        border-bottom: 2px solid #000;
+        padding-bottom: 10px;
+        margin-bottom: 15px;
+    }
+    .cetak-logo {
+        width: 80px;
+        height: 80px;
+        margin-right: 20px;
+        object-fit: contain;
+    }
+    .cetak-header-text { flex-grow: 1; text-align: center; }
+    .cetak-header-text h2 { margin: 0; font-size: 18px; }
+    .cetak-header-text p { margin: 3px 0; font-size: 12px; }
+
+    .cetak-info-table { width: 100%; font-size: 12px; margin-bottom: 10px; }
+    .cetak-info-table td { padding: 3px 0; vertical-align: top; }
+    .cetak-divider { border-bottom: 2px solid #000; margin-bottom: 15px; }
+    .cetak-title { text-align: center; font-weight: bold; font-size: 16px; margin-bottom: 20px; }
+
+    .cetak-body { display: flex; gap: 15px; min-height: 250px; font-size: 14px; }
+    .resep-rp { font-weight: bold; font-size: 18px; margin: 0; }
+    .resep-isi { white-space: pre-wrap; flex-grow: 1; line-height: 1.5; min-height: 0; padding: 0; }
+
+    .cetak-footer { margin-top: 20px; text-align: right; font-size: 12px; }
+    .cetak-footer p { margin: 2px 0; }
+    .cetak-signature { margin-top: 70px; } /* jarak untuk tanda tangan manual */
+
+    /* Tabel hasil Clinical Pathway */
+    .cp-print-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .cp-print-table th,
+    .cp-print-table td { border: 1px solid #000; padding: 6px 8px; vertical-align: top; }
+    .cp-print-table th { text-align: center; font-weight: bold; }
+    .cp-print-table tr { page-break-inside: avoid; }
+    .cp-print-table td.cp-print-aktivitas { width: 24%; font-weight: bold; }
+    .cp-print-table td.cp-print-total-label { text-align: right; }
+    .cp-print-table td.cp-print-ket { white-space: pre-line; line-height: 1.5; }
+    .cp-print-table td.cp-print-waktu {
+        width: 18%;
+        text-align: center;
+        font-size: 11px;
+        white-space: pre;
+        line-height: 1.5;
+    }
+    .cp-print-table td.cp-print-tarif { width: 16%; text-align: right; white-space: nowrap; }
+}
+
+/* =====================================================================
+   TAB RESUME MEDIS + POPUP SNOMED CT
+   ===================================================================== */
+
+#tab-resume { font-size: 13px; color: #333; }
+
+/* ---------- Bagian atas (alamat / tanggal / penanggung jawab) ---------- */
+#tab-resume .rm-top {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 18px;
+}
+#tab-resume .rm-top-col { display: flex; flex-direction: column; gap: 10px; }
+
+#tab-resume .rm-row {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 10px;
+    align-items: center;
+}
+#tab-resume .rm-row.rm-top-align { align-items: start; }
+#tab-resume .rm-row > label { text-align: right; font-weight: 600; }
+
+/* Tgl./Jam Masuk & Keluar: label satu baris, font seragam (sama seperti Jiwa/Jantung) */
+#tab-resume .rm-row.rm-tgl {
+    grid-template-columns: 125px minmax(0, 1fr);
+}
+
+#tab-resume .rm-row.rm-tgl > label {
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+#tab-resume .rm-row.rm-tgl input[type="datetime-local"] {
+    height: 34px;
+    padding: 0 10px;
+    font-family: inherit;
+    font-size: 12px;
+    color: #333;
+}
+
+#tab-resume .rm-row.rm-tgl input[type="datetime-local"]::-webkit-datetime-edit,
+#tab-resume .rm-row.rm-tgl input[type="datetime-local"]::-webkit-datetime-edit-fields-wrapper,
+#tab-resume .rm-row.rm-tgl input[type="datetime-local"]::-webkit-datetime-edit-text,
+#tab-resume .rm-row.rm-tgl input[type="datetime-local"]::-webkit-datetime-edit-month-field,
+#tab-resume .rm-row.rm-tgl input[type="datetime-local"]::-webkit-datetime-edit-day-field,
+#tab-resume .rm-row.rm-tgl input[type="datetime-local"]::-webkit-datetime-edit-year-field,
+#tab-resume .rm-row.rm-tgl input[type="datetime-local"]::-webkit-datetime-edit-hour-field,
+#tab-resume .rm-row.rm-tgl input[type="datetime-local"]::-webkit-datetime-edit-minute-field {
+    font-family: inherit;
+    font-size: 12px;
+}
+
+#tab-resume .rm-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#tab-resume .rm-offset { margin-left: 120px; display: flex; flex-direction: column; gap: 8px; }
+
+#tab-resume input[type=text],
+#tab-resume input[type=date],
+#tab-resume input[type=time],
+#tab-resume select,
+#tab-resume textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font: inherit;
+    background: #fff;
+    color: #333;
+}
+#tab-resume input[type=text],
+#tab-resume input[type=date],
+#tab-resume input[type=time],
+#tab-resume select { height: 34px; }
+#tab-resume textarea { resize: vertical; min-height: 74px; }
+#tab-resume input:focus,
+#tab-resume select:focus,
+#tab-resume textarea:focus {
+    outline: none;
+    border-color: var(--kb-merah);
+    box-shadow: 0 0 0 3px rgba(184, 29, 36, 0.12);
+}
+
+/* Penanggung jawab */
+#tab-resume .rm-pj {
+    border: 1px solid #f3c2bd;
+    border-radius: 8px;
+    background: #fff;
+    overflow: hidden;
+}
+#tab-resume .rm-pj-title {
+    background: #fdecea;
+    color: var(--kb-merah);
+    font-weight: 700;
+    padding: 8px 12px;
+}
+#tab-resume .rm-pj-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 14px;
+    padding: 12px;
+}
+#tab-resume .rm-pj-item { display: flex; align-items: center; gap: 6px; }
+#tab-resume .rm-pj-item .rm-pj-label { min-width: 90px; }
+#tab-resume .rm-pj-item input { height: 30px; }
+
+/* ---------- Ringkasan klinis ---------- */
+#tab-resume .rm-ringkasan {
+    border: 1px solid var(--kb-garis);
+    border-radius: 8px;
+    overflow: hidden;
+}
+#tab-resume .rm-ringkasan-head {
+    background: var(--kb-merah);
+    color: #fff;
+    text-align: center;
+    font-weight: 700;
+    padding: 9px;
+}
+#tab-resume .rm-ringkasan-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    padding: 14px;
+}
+#tab-resume .rm-kolom { display: flex; flex-direction: column; gap: 14px; }
+#tab-resume .rm-judul { display: block; font-weight: 600; margin-bottom: 5px; }
+
+/* ---------- Kotak SNOMED CT ---------- */
+#tab-resume .rm-snomed {
+    margin-top: 8px;
+    border: 1px solid #f3c2bd;
+    border-radius: 6px;
+    background: #fff7f7;
+    padding: 6px 8px;
+}
+#tab-resume .rm-snomed-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+#tab-resume .rm-snomed-label {
+    color: var(--kb-merah);
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+#tab-resume .rm-btn-tambah {
+    background: #fdecea;
+    color: var(--kb-merah);
+    border: 1px solid #f3c2bd;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    cursor: pointer;
+}
+#tab-resume .rm-btn-tambah:hover { background: var(--kb-merah); color: #fff; }
+
+#tab-resume .rm-snomed-list { margin-top: 6px; display: flex; flex-direction: column; gap: 5px; }
+#tab-resume .rm-snomed-kosong { color: #c7a5a5; font-size: 11px; padding: 2px 0; }
+#tab-resume .rm-snomed-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #fff;
+    border: 1px solid #ecd0d0;
+    border-radius: 4px;
+    padding: 5px 8px;
+    font-size: 12px;
+}
+#tab-resume .rm-snomed-item .rm-kode { color: var(--kb-merah); font-weight: 600; min-width: 70px; }
+#tab-resume .rm-snomed-item .rm-desk { flex: 1; }
+#tab-resume .rm-snomed-item button {
+    border: 0;
+    background: none;
+    color: var(--kb-merah);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+/* ---------- Edukasi ---------- */
+#tab-resume .rm-edukasi { display: flex; flex-direction: column; gap: 4px; }
+#tab-resume .rm-edukasi label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+#tab-resume .rm-edukasi input { accent-color: var(--kb-merah); margin: 0; }
+
+/* ---------- Footer ---------- */
+#tab-resume .rm-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-end;
+    gap: 22px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--kb-garis);
+}
+#tab-resume .rm-ttd { width: 190px; }
+#tab-resume .rm-ttd-box {
+    height: 70px;
+    border: 1px solid var(--kb-garis);
+    border-radius: 6px;
+    margin-top: 4px;
+}
+#tab-resume .rm-waktu { width: 150px; display: flex; flex-direction: column; gap: 6px; }
+#tab-resume .rm-aksi { display: flex; gap: 8px; }
+#tab-resume .rm-btn,
+.rm-modal-overlay .rm-btn {
+    border: 0;
+    border-radius: 5px;
+    padding: 8px 20px;
+    font-weight: 600;
+    font-size: 14px;
+    color: #fff;
+    background: var(--kb-merah);
+    cursor: pointer;
+}
+#tab-resume .rm-btn:hover,
+.rm-modal-overlay .rm-btn:hover { background: var(--kb-merah-gelap); }
+#tab-resume .rm-btn:disabled { opacity: .6; cursor: not-allowed; }
+
+/* ---------- Popup SNOMED CT ---------- */
+.rm-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(40, 40, 60, .35);
+    backdrop-filter: blur(4px);
+    padding: 20px;
+    font-size: 13px;
+    color: #333;
+}
+.rm-modal-overlay.tampil { display: flex; }
+
+.rm-modal {
+    width: 100%;
+    max-width: 560px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .3);
+}
+.rm-modal-head {
+    background: var(--kb-merah-gelap);
+    color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    font-weight: 700;
+    font-size: 15px;
+}
+.rm-modal-tutup { background: none; border: 0; color: #fff; font-size: 18px; cursor: pointer; }
+.rm-modal-body { padding: 14px 16px; overflow-y: auto; }
+
+.rm-modal-overlay input[type=text] {
+    width: 100%;
+    box-sizing: border-box;
+    height: 34px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    padding: 0 10px;
+    font: inherit;
+}
+.rm-modal-overlay input[type=text]:focus {
+    outline: none;
+    border-color: var(--kb-merah);
+    box-shadow: 0 0 0 3px rgba(184, 29, 36, 0.12);
+}
+
+.rm-keyword { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 8px; }
+.rm-keyword label { font-weight: 700; }
+
+.rm-hasil { margin-top: 12px; display: flex; flex-direction: column; gap: 7px; max-height: 190px; overflow-y: auto; }
+.rm-hasil-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border: 1px solid var(--kb-garis);
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 12px;
+    cursor: pointer;
+}
+.rm-hasil-item:hover { background: #fff3f3; }
+.rm-hasil-item .rm-kode { color: var(--kb-merah); min-width: 75px; }
+.rm-hasil-item .rm-desk { flex: 1; }
+.rm-hasil-item .rm-plus { color: var(--kb-merah); font-weight: 700; }
+.rm-hasil-item.sudah { opacity: .55; cursor: default; }
+.rm-hasil-item.sudah:hover { background: #fff; }
+.rm-hasil-kosong { text-align: center; color: var(--kb-teks-samar); padding: 10px; font-size: 12px; }
+
+.rm-manual { margin-top: 12px; border: 1px solid #f3c2bd; border-radius: 8px; overflow: hidden; }
+.rm-manual-title { background: #fdecea; color: var(--kb-merah); font-weight: 600; padding: 8px 12px; }
+.rm-manual-body { padding: 12px; }
+.rm-manual-grid { display: grid; grid-template-columns: auto 1fr auto 1.2fr; gap: 8px 10px; align-items: center; }
+.rm-manual-grid label { font-weight: 700; }
+.rm-manual-aksi { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.rm-btn-batal {
+    background: #fff;
+    color: #333;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    padding: 7px 18px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.rm-btn-batal:hover { background: #f1f1f1; }
+
+/* ---------- Responsif ---------- */
+@media (max-width: 900px) {
+    #tab-resume .rm-top,
+    #tab-resume .rm-ringkasan-body { grid-template-columns: 1fr; }
+    #tab-resume .rm-offset { margin-left: 0; }
+    #tab-resume .rm-footer { flex-wrap: wrap; justify-content: flex-start; }
+}
+
+/* ---------- Cetak Resume Medis ---------- */
+@media print {
+    body.cetak-rm-mode * { visibility: hidden !important; }
+    body.cetak-rm-mode #tab-resume,
+    body.cetak-rm-mode #tab-resume * { visibility: visible !important; }
+    body.cetak-rm-mode #tab-resume {
+        display: block !important;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 10mm;
+        box-sizing: border-box;
+    }
+    body.cetak-rm-mode .rm-btn-tambah,
+    body.cetak-rm-mode .rm-aksi,
+    body.cetak-rm-mode .rm-snomed-item button { display: none !important; }
+}
+
+/* =====================================================================
+   SOAP: KOLOM BERTINGKAT
+   ===================================================================== */
+.kb-soap-box .kb-soap-row textarea[hidden] { display: none !important; }
+
+.kb-soap-box .kb-sub {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.kb-soap-box .kb-sub-judul {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--kb-merah);
+}
+
+.kb-soap-box .kb-sub-item {
+    padding: 8px 12px 10px;
+    border: 1px solid var(--kb-garis);
+    border-radius: 6px;
+    background: #fff;
+}
+
+.kb-soap-box .kb-sub-item label {
+    display: block;
+    margin: 0 0 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--kb-merah);
+}
+
+.kb-soap-box .kb-sub .kb-sub-item textarea {
+    display: block;
+    flex: none;
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 8px;
+    box-sizing: border-box;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1.4;
+    resize: vertical;
+}
+
+/* Tombol Cetak di bagian P: pindah ke pojok kanan atas agar tidak menutupi kolom */
+.kb-plan-wrap .kb-cetak-plan {
+    top: 0;
+    right: 0;
+    transform: none;
+}
+
+
+/* =====================================================================
+   Tombol Rujuk di samping Simpan (bawah SOAP, di bawah Resep Obat)
+   ===================================================================== */
+.kb-soap-box .kb-plan-aksi .kb-plan-kanan {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Mobile saja: tombol boleh turun baris agar tidak meluber */
+@media (max-width: 600px) {
+    .kb-soap-box .kb-plan-aksi {
+        flex-wrap: wrap;
+    }
+    .kb-soap-box .kb-plan-aksi .kb-plan-kanan {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+}
