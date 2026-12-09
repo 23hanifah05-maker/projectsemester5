@@ -15,6 +15,9 @@ use Illuminate\Support\Str;
 
 class RadiologiController extends Controller
 {
+    /** Notifikasi "diperbarui" tampil selama sekian hari. */
+    public const NOTIF_HARI = 7;
+
     private const PETA_JENIS_KELAMIN = [
         0 => 'Tidak diketahui',
         1 => 'Laki-laki',
@@ -61,11 +64,26 @@ class RadiologiController extends Controller
     }
 
     /**
-     * Daftar pasien Radiologi = semua pasien yang DIRUJUK ke Radiologi
-     * dari Poli Saraf, Obgyn, Jantung, dan Jiwa.
-     *
-     * Setiap rujukan membuat baris baru di tabel `pendaftaran` dengan poli Radiologi,
-     * dan pemeriksaan yang diminta tersimpan di tabel `radiologi`.
+     * Waktu hasil radiologi terakhir diubah (format d-m-Y H:i).
+     * null bila belum pernah diubah atau sudah lewat masa notifikasi.
+     */
+    private function waktuDiubah($diubahPada): ?string
+    {
+        if (empty($diubahPada)) {
+            return null;
+        }
+
+        $waktu = Carbon::parse($diubahPada);
+
+        if ($waktu->lt(now()->subDays(self::NOTIF_HARI))) {
+            return null;
+        }
+
+        return $waktu->format('d-m-Y H:i');
+    }
+
+    /**
+     * Daftar pasien Radiologi (rujukan dari poli maupun mandiri).
      */
     public function index(Request $request)
     {
@@ -109,7 +127,6 @@ class RadiologiController extends Controller
         $pasien = $kunjunganTerbaru->map(function ($item) use ($poliRadiologi) {
             $p = $item->pasien;
 
-            // Riwayat kunjungan RADIOLOGI pasien ini, lengkap dengan asal rujukan & hasil
             $riwayat = Pendaftaran::where('no_rm', $item->no_rm)
                 ->where('id_poli', $poliRadiologi->id_poli)
                 ->orderByDesc('tgl_registrasi')
@@ -122,16 +139,13 @@ class RadiologiController extends Controller
             $terbaru = $riwayat[0] ?? [];
 
             return (object) [
-                // Kunjungan radiologi terbaru
                 'id_pendaftaran' => $item->id_pendaftaran,
-                // Tanggal saja (Y-m-d, zona waktu aplikasi) agar tidak bergeser ke UTC di JavaScript
                 'tgl_kunjungan' => Carbon::parse($item->tgl_registrasi)->toDateString(),
                 'status_periksa' => $item->status_periksa,
                 'poli_asal' => $terbaru['asal'] ?? 'Mandiri',
                 'dokter_pengirim' => $terbaru['dokter_pengirim'] ?? '-',
                 'jenis_periksa' => implode(', ', $terbaru['ceklist'] ?? []),
 
-                // Identitas pasien
                 'no_rm' => $p->no_rm,
                 'nama_pasien' => $p->nama_pasien,
                 'nik' => Mask::nik($p->nik, 4, 'X'),
@@ -168,25 +182,18 @@ class RadiologiController extends Controller
 
     /**
      * Satu baris Riwayat Kunjungan radiologi.
-     *
-     *   - belum ada hasil + kunjungan HARI INI + belum selesai  => 'menunggu' (klik membuka Form Radiologi)
-     *   - selain itu (sudah ada hasil, atau hari sebelumnya)    => 'hasil'    (klik membuka Hasil Radiologi)
-     *
-     * Begitu hasil disimpan, baris otomatis berubah menjadi 'hasil'
-     * walaupun masih di hari yang sama.
+     * Belum ada hasil + hari ini + belum selesai => 'menunggu', selain itu => 'hasil'.
      */
     private function barisRiwayat(Pendaftaran $r, Poli $poliRadiologi): array
     {
         $waktu = Carbon::parse($r->tgl_registrasi);
 
-        // Data dari tabel radiologi (permintaan + hasil)
         $data = DB::table('radiologi')
             ->where('id_pendaftaran', $r->id_pendaftaran)
             ->orderByDesc('id_radiologi')
             ->first();
 
-        // Asal rujukan dicatat eksplisit saat rujukan dibuat (kolom id_pendaftaran_asal).
-        // Kosong => pasien datang MANDIRI: tidak ada isian otomatis, hasil hanya di menu Radiologi.
+        // Asal rujukan; kosong => pasien mandiri
         $asal = null;
         if ($data && !empty($data->id_pendaftaran_asal)) {
             $asal = Pendaftaran::with('poli')
@@ -197,7 +204,6 @@ class RadiologiController extends Controller
         $rujukan = $asal !== null;
         $namaAsal = $rujukan && $asal->poli ? 'Poli ' . $asal->poli->nama_poli : 'Mandiri';
 
-        // Sebelum ada hasil: dokter = DPJP poli perujuk. Sesudahnya: yang tersimpan.
         $sudahAdaInterpretasi = trim((string) ($data->hasil_pemeriksaan ?? '')) !== '';
         $dpjpAsal = $rujukan ? trim((string) $asal->dpjp) : '';
 
@@ -205,8 +211,6 @@ class RadiologiController extends Controller
             ? $dpjpAsal
             : (($data->dokter_pengirim ?? '') ?: ($dpjpAsal ?: '-'));
 
-        // Diagnosis & status alergi: pakai yang tersimpan; bila rujukan dan belum ada,
-        // ambil dari asesmen kunjungan poli yang merujuk (Dx utama / Riwayat alergi).
         $diagnosis = !empty($data->diagnosis_masuk) ? $data->diagnosis_masuk : null;
         $alergi = !empty($data->status_alergi) ? $data->status_alergi : null;
 
@@ -235,7 +239,6 @@ class RadiologiController extends Controller
 
         $interpretasi = trim((string) ($data->hasil_pemeriksaan ?? ''));
 
-        // Scan: tabel radiologi_scan (banyak file). File lama (blob di kolom file_scan) tetap didukung.
         $scan = [];
         if ($data) {
             $scan = DB::table('radiologi_scan')
@@ -264,12 +267,12 @@ class RadiologiController extends Controller
 
         $baris = [
             'id_pendaftaran' => $r->id_pendaftaran,
+            'id_radiologi' => $data->id_radiologi ?? null,
             'tgl' => $waktu->toDateString(),
             'asal' => $namaAsal,
             'dokter_pengirim' => $dokterPengirim,
             'ceklist' => $ceklist,
             'nomor_permintaan' => $nomor,
-            // Hanya terisi bila berasal dari rujukan poli (form terisi otomatis)
             'rujukan' => $rujukan,
             'diagnosis_masuk' => $rujukan ? $diagnosis : null,
             'status_alergi' => $rujukan ? $alergi : null,
@@ -287,6 +290,8 @@ class RadiologiController extends Controller
         $waktuMinta = !empty($data->waktu_permintaan) ? Carbon::parse($data->waktu_permintaan) : $waktu;
 
         $baris['hasil'] = [
+            'id_radiologi' => $data->id_radiologi ?? null,
+            'diubah' => $this->waktuDiubah($data->diubah_pada ?? null),
             'nomor_permintaan' => $nomor,
             'tanggal' => $waktuMinta->toDateString(),
             'jam' => $waktuMinta->format('H:i'),
@@ -303,10 +308,7 @@ class RadiologiController extends Controller
         return $baris;
     }
 
-    /**
-     * Riwayat alergi (teks bebas dari asesmen) => 'Ya' / 'Tidak'.
-     * Kosong => null (tidak diasumsikan; petugas memilih sendiri).
-     */
+    /** Riwayat alergi (teks bebas) => 'Ya' / 'Tidak'; kosong => null. */
     private function statusAlergiDariTeks($teks): ?string
     {
         $teks = trim((string) $teks);
@@ -328,20 +330,12 @@ class RadiologiController extends Controller
     }
 
     /**
-     * Simpan form radiologi (permintaan + hasil) ke database.
-     *
-     * - Baris di tabel `radiologi` sudah dibuat saat rujukan; di sini baris itu DIISI
-     *   (atau dibuat bila pasien datang mandiri).
-     * - Semua file scan disimpan di `radiologi_scan`; file pertama juga di
-     *   `radiologi.file_scan` agar tab Radiologi di Poli tetap bisa menampilkannya.
-     * - Status kunjungan radiologi menjadi 'selesai'.
-     * - Respons membawa `baris` terbaru, sehingga halaman langsung menampilkan Hasil.
-     *
-     * Bila gagal, penyebab asli selalu dicatat di storage/logs/laravel.log.
-     * Saat APP_DEBUG=true, pesan penyebab juga ditampilkan di layar supaya mudah dilacak.
+     * Simpan atau EDIT form radiologi (edit=1 dikirim dari menu Radiologi).
      */
     public function store(Request $request): JsonResponse
     {
+        $edit = $request->boolean('edit') || $request->query('edit') === '1';
+
         $data = $request->validate([
             'id_pendaftaran'   => ['nullable', 'integer', 'exists:pendaftaran,id_pendaftaran'],
             'no_rm'            => ['required', 'string', 'max:50'],
@@ -357,16 +351,14 @@ class RadiologiController extends Controller
             'prioritas'        => ['required', 'in:Cito,Non-Cito'],
             'status_alergi'    => ['required', 'in:Ya,Tidak'],
             'interpretasi'     => ['required', 'string', 'max:5000'],
-            'scan'             => ['required', 'array', 'min:1', 'max:20'],
-            'scan.*'           => ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'], // 10 MB
+            'scan'             => [$edit ? 'nullable' : 'required', 'array', 'min:1', 'max:20'],
+            'scan.*'           => ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'],
             'nama'             => ['nullable', 'array'],
             'nama.*'           => ['nullable', 'string', 'max:150'],
         ]);
 
         $poliRadiologi = Poli::where('slug', 'radiologi')->firstOrFail();
 
-        // Bila halaman tidak mengirim id kunjungan, pakai kunjungan radiologi pasien ini
-        // yang HARI INI dan belum selesai (pasien mandiri maupun rujukan).
         $idPendaftaran = $data['id_pendaftaran'] ?? null;
 
         if (!$idPendaftaran) {
@@ -405,14 +397,13 @@ class RadiologiController extends Controller
             || DB::table('radiologi_scan')->where('id_radiologi', $ada->id_radiologi)->exists()
         );
 
-        if ($sudahAdaHasil) {
+        if ($sudahAdaHasil && !$edit) {
             return response()->json([
                 'success' => false,
                 'message' => 'Hasil radiologi untuk kunjungan ini sudah tersimpan.',
             ], 422);
         }
 
-        // Ceklist "Lainnya: xxx" disimpan sebagai "xxx", sama seperti format rujukan dari poli.
         $ceklist = collect($data['ceklist'])
             ->map(fn ($v) => trim(preg_replace('/^Lainnya:\s*/i', '', $v)))
             ->filter()
@@ -421,13 +412,15 @@ class RadiologiController extends Controller
 
         $files = array_values($request->file('scan', []));
 
-        // ---------- 1. Simpan ke database ----------
+        if (!$sudahAdaHasil && !$files) {
+            return response()->json(['success' => false, 'message' => 'Scan hasil wajib diunggah.'], 422);
+        }
+
         try {
-            DB::transaction(function () use ($data, $ceklist, $files, $pendaftaran, $ada) {
+            DB::transaction(function () use ($data, $ceklist, $files, $pendaftaran, $ada, $edit) {
                 $nilai = [
                     'jenis_periksa'     => Str::limit(implode(', ', $ceklist), 255, ''),
                     'jenis_pemeriksaan' => Str::limit(implode(', ', $data['jenis']), 255, ''),
-                    'file_scan'         => file_get_contents($files[0]->getRealPath()),
                     'hasil_pemeriksaan' => $data['interpretasi'],
                     'nomor_permintaan'  => $data['nomor_permintaan'],
                     'waktu_permintaan'  => $data['tanggal'] . ' ' . $data['jam'] . ':00',
@@ -437,12 +430,24 @@ class RadiologiController extends Controller
                     'status_alergi'     => $data['status_alergi'],
                 ];
 
+                // Tanda "diperbarui" untuk notifikasi di halaman Poli
+                if ($edit && $ada) {
+                    $nilai['diubah_pada'] = now();
+                }
+
+                // Scan lama dipertahankan bila tidak ada file baru
+                if ($files) {
+                    $nilai['file_scan'] = file_get_contents($files[0]->getRealPath());
+                }
+
                 if ($ada) {
                     DB::table('radiologi')->where('id_radiologi', $ada->id_radiologi)->update($nilai);
                     $idRadiologi = $ada->id_radiologi;
-                    DB::table('radiologi_scan')->where('id_radiologi', $idRadiologi)->delete();
+
+                    if ($files) {
+                        DB::table('radiologi_scan')->where('id_radiologi', $idRadiologi)->delete();
+                    }
                 } else {
-                    // Pasien datang mandiri (tanpa rujukan): baris dibuat di sini.
                     $idRadiologi = DB::table('radiologi')->insertGetId(
                         ['id_pendaftaran' => $pendaftaran->id_pendaftaran] + $nilai
                     );
@@ -461,24 +466,17 @@ class RadiologiController extends Controller
                 $pendaftaran->save();
             });
         } catch (\Throwable $e) {
-            // Penyebab asli tercatat di storage/logs/laravel.log
             report($e);
 
-            $pesan = 'Hasil radiologi gagal disimpan. Periksa storage/logs/laravel.log.';
+            $pesan = config('app.debug')
+                ? 'Gagal menyimpan: ' . Str::limit($e->getMessage(), 300)
+                : 'Hasil radiologi gagal disimpan. Periksa storage/logs/laravel.log.';
 
-            if (config('app.debug')) {
-                $pesan = 'Gagal menyimpan: ' . Str::limit($e->getMessage(), 300);
-            }
-
-            return response()->json([
-                'success' => false,
-                'message' => $pesan,
-            ], 500);
+            return response()->json(['success' => false, 'message' => $pesan], 500);
         }
 
-        // ---------- 2. Data sudah tersimpan; langkah di bawah tidak boleh membuat "gagal" ----------
         try {
-            Audit::catat('Menyimpan hasil radiologi', 'Radiologi', $pendaftaran->no_rm);
+            Audit::catat($edit ? 'Mengubah hasil radiologi' : 'Menyimpan hasil radiologi', 'Radiologi', $pendaftaran->no_rm);
         } catch (\Throwable $e) {
             report($e);
         }
@@ -492,14 +490,12 @@ class RadiologiController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Hasil radiologi berhasil disimpan.',
+            'message' => $edit ? 'Perubahan hasil radiologi disimpan.' : 'Hasil radiologi berhasil disimpan.',
             'baris'   => $baris,
         ]);
     }
 
-    /**
-     * Menampilkan satu file scan (gambar / PDF) dari database.
-     */
+    /** Menampilkan satu file scan (gambar / PDF) dari database. */
     public function scan($id)
     {
         $baris = DB::table('radiologi_scan')->where('id_scan', $id)->first();
