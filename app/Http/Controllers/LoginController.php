@@ -17,30 +17,39 @@ class LoginController extends Controller
             'password' => 'required',
         ]);
 
+        // Cari pengguna berdasarkan username di database
         $user = User::where('username', $request->username)->first();
 
-        // Cek password dari database (yang sudah di-hash)
+        // Periksa password yang sudah di-hash
         if ($user && Hash::check($request->password, $user->password)) {
+
+            // Login pengguna
             Auth::login($user);
 
+            // Perbarui session untuk keamanan
             $request->session()->regenerate();
 
+            // Catat aktivitas login berhasil
             Audit::catat('Login ke sistem', 'Autentikasi');
 
             return redirect()->route('dashboard');
         }
 
+        // Catat aktivitas login gagal
         Audit::catatGagal(
             'Gagal login ke sistem (username atau password salah)',
             'Autentikasi',
             $request->username
         );
 
-        return back()->with('error', 'Username atau password salah.');
+        return back()
+            ->withInput($request->only('username'))
+            ->with('error', 'Username atau password salah.');
     }
 
     public function logout(Request $request)
     {
+        // Catat aktivitas logout
         Audit::catat('Logout dari sistem', 'Autentikasi');
 
         Auth::logout();

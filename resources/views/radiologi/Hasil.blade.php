@@ -14,6 +14,7 @@
     #viewHasil .hs-thumb-bawah .hs-thumb-nama { flex: 1 1 auto; min-width: 0; margin: 0; }
     #viewHasil .hs-mata { border: 1px solid #ddd; border-radius: 3px; background: #fff; color: #555; font-size: 11px; cursor: pointer; }
     #viewHasil .hs-interpretasi { background: #e6e3e3; border: 0; }
+    #viewHasil .hs-aksi { display: flex; justify-content: flex-end; margin-top: 10px; }
 
     /* ----- Pratinjau scan ----- */
     #hsPratinjau .hs-pv-box { width: 100%; max-width: 760px; overflow: hidden; background: #fff; border-radius: 12px; }
@@ -78,6 +79,12 @@
                 <div class="rf-box-title">Interpretasi</div>
                 <div class="hs-isi"><div class="hs-interpretasi" id="hsInterpretasi"></div></div>
             </div>
+
+            <div class="hs-aksi">
+                <button type="button" class="rf-btn rf-btn-primary" id="hsBtnEdit">
+                    <i class="fa-solid fa-pen"></i> Edit Hasil
+                </button>
+            </div>
         </div>
     </div>
 </div>
@@ -129,6 +136,11 @@
         $('hsIsi').style.display = h ? '' : 'none';
         if (!h) return;
 
+        // Tombol Edit hanya untuk hasil yang sudah terisi
+        const terisi = h.interpretasi || (h.scan || []).length;
+        $('hsBtnEdit').style.display = (r.id_pendaftaran && terisi) ? '' : 'none';
+        $('hsBtnEdit').onclick = function () { window.rfEdit(r); };
+
         $('hsCeklist').textContent = val((h.ceklist || []).join(', '));
         $('hsNomor').textContent = val(h.nomor_permintaan);
         $('hsWaktu').textContent = formatTanggal(h.tanggal || r.tgl) + (h.jam ? '   ' + h.jam : '');
@@ -150,7 +162,7 @@
             item.className = 'hs-thumb';
             item.innerHTML = '<div class="hs-thumb-img"></div>'
                 + '<div class="hs-thumb-bawah"><span class="hs-thumb-nama"></span>'
-                + '<button type="button" class="hs-mata" title="Lihat"><i class="fa-regular fa-eye"></i></button></div>';
+                + '<button type="button" class="hs-mata" title="Lihat"><i class="fa-solid fa-eye"></i></button></div>';
 
             const kotak = item.querySelector('.hs-thumb-img');
             if (s.url && s.tipe !== 'pdf') {
@@ -168,5 +180,95 @@
             wadah.appendChild(item);
         });
     };
+})();
+</script>
+
+<script>
+// Fitur Edit Hasil Radiologi (hanya dipakai di menu Radiologi)
+(function () {
+    const $ = (id) => document.getElementById(id);
+    const renderAsli = window.hsRender;
+    const resetAsli = window.rfReset;
+    let urlAsli = null;
+    let sesi = 0;
+
+    // Setiap form direset, kembali ke mode simpan biasa
+    window.rfReset = function () {
+        sesi++;
+        if (urlAsli !== null) window.RADIOLOGI_URL_SIMPAN = urlAsli;
+        resetAsli();
+        $('rfBtnSimpan').textContent = 'Simpan';
+    };
+
+    // Tampilkan tombol Edit setelah hasil dirender
+    window.hsRender = function (r) {
+        renderAsli(r);
+
+        let btn = $('hsBtnEdit');
+        if (!btn) {
+            const wadah = document.createElement('div');
+            wadah.style.cssText = 'display:flex;justify-content:flex-end;margin-top:10px';
+            wadah.innerHTML = '<button type="button" class="rf-btn rf-btn-primary" id="hsBtnEdit">Edit Hasil</button>';
+            $('hsIsi').appendChild(wadah);
+            btn = $('hsBtnEdit');
+        }
+
+        const h = r.hasil;
+        const terisi = h && (h.interpretasi || (h.scan || []).length);
+        btn.style.display = (r.id_pendaftaran && terisi) ? '' : 'none';
+        btn.onclick = function () { bukaEdit(r); };
+    };
+
+    async function bukaEdit(r) {
+        const h = r.hasil;
+        window.rfReset();
+        const sesiIni = sesi;
+
+        window.RADIOLOGI_ID_PENDAFTARAN = r.id_pendaftaran;
+        urlAsli = window.RADIOLOGI_URL_SIMPAN;
+        window.RADIOLOGI_URL_SIMPAN = urlAsli + '?edit=1';
+
+        // Isi form dengan data lama
+        window.rfIsi(Object.assign({}, h, { rujukan: true }));
+        const centang = function (nama, nilai) {
+            const el = document.querySelector('#rfStep1 input[name="' + nama + '"][value="' + nilai + '"]');
+            if (el) el.checked = true;
+        };
+        (h.jenis || []).forEach(function (v) { centang('jenis', v); });
+        centang('rfPrioritas', h.prioritas);
+        $('rfDokter').value = h.dokter_pengirim || '-';
+        $('rfDiagnosis').value = h.diagnosis_masuk || '';
+        $('rfTanggal').value = h.tanggal || '';
+        $('rfJam').value = h.jam || '';
+        $('rfInterpretasi').value = h.interpretasi || '';
+
+        $('viewHasil').style.display = 'none';
+        $('viewForm').style.display = '';
+        history.replaceState({ tampil: 'form' }, '', '#form');
+        window.scrollTo(0, 0);
+
+        // Muat scan lama ke daftar file (bisa dihapus atau ditambah)
+        const simpan = $('rfBtnSimpan');
+        simpan.disabled = true;
+        simpan.textContent = 'Memuat scan...';
+        try {
+            for (const s of (h.scan || [])) {
+                if (!s.url) continue;
+                const res = await fetch(s.url, { credentials: 'same-origin' });
+                if (!res.ok) throw new Error('Scan gagal dimuat');
+                const blob = await res.blob();
+                if (sesiIni !== sesi) return;
+
+                const dt = new DataTransfer();
+                dt.items.add(new File([blob], s.nama, { type: blob.type }));
+                $('rfDrop').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, cancelable: true }));
+            }
+        } catch (e) {
+            alert('Scan lama gagal dimuat. Unggah ulang semua file scan sebelum menyimpan.');
+        }
+        if (sesiIni !== sesi) return;
+        simpan.disabled = false;
+        simpan.textContent = 'Simpan Perubahan';
+    }
 })();
 </script>

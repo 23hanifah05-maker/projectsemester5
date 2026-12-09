@@ -530,7 +530,18 @@
                                 </div>
                             </div>
                             <div class="row"><label>Bahasa</label><input type="text" id="kj-bahasa" readonly></div>
-                            <div class="row top"><label>Alamat</label><textarea id="kj-alamat" readonly></textarea></div>
+                            <div class="row top"><label>Alamat Lengkap</label><textarea id="kj-alamat" readonly></textarea></div>
+
+                            {{-- RT/RW pasien (dipisah dari alamat gabungan di database) --}}
+                            <div class="row">
+                                <label>RT</label>
+                                <div class="pair-suku">
+                                    <input type="text" id="kj-rt" placeholder="RT" readonly>
+                                    <label>RW</label>
+                                    <input type="text" id="kj-rw" placeholder="RW" readonly>
+                                </div>
+                            </div>
+
                             <div class="row">
                                 <label></label>
                                 <div class="split-2">
@@ -802,7 +813,22 @@
                             </div>
                         </div>
                         <div class="row"><label>Bahasa</label><input type="text" id="editBahasa"></div>
-                        <div class="row top"><label>Alamat</label><textarea id="editAlamat"></textarea></div>
+                        <div class="row top">
+                            <label>Alamat Lengkap</label>
+                            <textarea id="editAlamat" placeholder="Nama jalan, dusun, nomor rumah"></textarea>
+                        </div>
+
+                        {{-- RT/RW pasien (dipisah dari alamat gabungan, digabung lagi saat simpan) --}}
+                        <div class="row">
+                            <label>RT</label>
+                            <div class="pair-suku">
+                                <input type="text" id="editRt" placeholder="RT" maxlength="3" inputmode="numeric"
+                                       oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 3)">
+                                <label>RW</label>
+                                <input type="text" id="editRw" placeholder="RW" maxlength="3" inputmode="numeric"
+                                       oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 3)">
+                            </div>
+                        </div>
 
                         {{-- WILAYAH: urutan Provinsi, Kabupaten, Kecamatan, Kelurahan --}}
                         <div class="row">
@@ -1340,6 +1366,36 @@ function gabungAlamatPjKj() {
     ]).filter(Boolean).join(', ');
 }
 
+// Alamat pasien di database tersimpan gabungan: "Jl. Mawar 1, RT 02, RW 05".
+// Fungsi ini memecahnya kembali menjadi alamat lengkap, RT, dan RW.
+function pisahAlamat(alamat) {
+    const teks = String(alamat || '');
+
+    const rt = teks.match(/\bRT\s*\.?\s*(\d+)/i);
+    const rw = teks.match(/\bRW\s*\.?\s*(\d+)/i);
+
+    const detail = teks
+        .replace(/,?\s*\bRT\s*\.?\s*\d+/gi, '')
+        .replace(/,?\s*\bRW\s*\.?\s*\d+/gi, '')
+        .replace(/^[\s,]+|[\s,]+$/g, '')
+        .trim();
+
+    return {
+        detail: detail,
+        rt: rt ? rt[1] : '',
+        rw: rw ? rw[1] : ''
+    };
+}
+
+// Gabungkan alamat lengkap + RT + RW pasien menjadi satu teks (format sama dengan form Input)
+function gabungAlamatPasien(detail, rt, rw) {
+    const bagian = [String(detail || '').trim()];
+    if (String(rt || '').trim()) bagian.push('RT ' + String(rt).trim());
+    if (String(rw || '').trim()) bagian.push('RW ' + String(rw).trim());
+
+    return bagian.filter(Boolean).join(', ');
+}
+
 // Wajib mengisi General Consent sebelum kunjungan disimpan
 function validasiKunjungan(form) {
     // No. BPJS wajib 13 digit kalau pembayaran = BPJS
@@ -1375,6 +1431,9 @@ function bukaKunjungan(button) {
         now.getFullYear()
     ].join('-');
 
+    // Pisahkan alamat gabungan menjadi alamat lengkap + RT + RW
+    const alamatPisah = pisahAlamat(d.alamat);
+
     const peta = {
         'kj-tgl': tgl,
         'kj-no-rm': d.no_rm,
@@ -1391,7 +1450,9 @@ function bukaKunjungan(button) {
         'kj-suku': d.suku,
         'kj-bangsa': d.bangsa,
         'kj-bahasa': d.bahasa,
-        'kj-alamat': d.alamat,
+        'kj-alamat': alamatPisah.detail,
+        'kj-rt': alamatPisah.rt,
+        'kj-rw': alamatPisah.rw,
         'kj-kelurahan': d.kelurahan,
         'kj-kecamatan': d.kecamatan,
         'kj-kabupaten': d.kabupaten,
@@ -1503,6 +1564,9 @@ function bukaEdit(button) {
     document.getElementById('editRow').value =
         Array.from(document.querySelectorAll('.row-pasien')).indexOf(hasil.row);
 
+    // Pisahkan alamat gabungan menjadi alamat lengkap + RT + RW
+    const alamatPisah = pisahAlamat(d.alamat);
+
     // Kolom wilayah (provinsi, kabupaten, kecamatan, kelurahan) diisi
     // terpisah oleh isiWilayahEdit() karena berupa dropdown berjenjang.
     const peta = {
@@ -1515,7 +1579,9 @@ function bukaEdit(button) {
         'editSuku': d.suku,
         'editBangsa': d.bangsa,
         'editBahasa': d.bahasa,
-        'editAlamat': d.alamat,
+        'editAlamat': alamatPisah.detail,
+        'editRt': alamatPisah.rt,
+        'editRw': alamatPisah.rw,
         'editKodePos': d.kode_pos
     };
 
@@ -1572,7 +1638,8 @@ async function simpanEdit() {
         suku: nilai('editSuku'),
         bangsa: nilai('editBangsa'),
         bahasa: nilai('editBahasa'),
-        alamat: nilai('editAlamat'),
+        // Alamat lengkap + RT + RW digabung jadi satu teks (sama seperti saat pendaftaran)
+        alamat: gabungAlamatPasien(nilai('editAlamat'), nilai('editRt'), nilai('editRw')),
         kelurahan: nilai('editKelurahan'),
         kecamatan: nilai('editKecamatan'),
         kabupaten: nilai('editKabupaten'),
@@ -2105,14 +2172,13 @@ document.addEventListener('keydown', function(event) {
         });
     }
 
-    // Salin alamat pasien (dari bagian Identitas Pasien di modal ini)
+    // Salin alamat pasien (alamat lengkap, RT, RW, wilayah, kode pos) ke penanggung jawab
     function salinDariPasien() {
         const nilai = id => (document.getElementById(id)?.value || '').trim();
 
-        // Alamat pasien sudah memuat RT/RW (digabung saat pendaftaran), jadi RT/RW dikosongkan
         document.getElementById('kj-pj-alamat-detail').value = nilai('kj-alamat');
-        document.getElementById('kj-pj-rt').value = '';
-        document.getElementById('kj-pj-rw').value = '';
+        document.getElementById('kj-pj-rt').value = nilai('kj-rt');
+        document.getElementById('kj-pj-rw').value = nilai('kj-rw');
         document.getElementById('kj-pj-negara').value = 'Indonesia';
 
         setNilai({
