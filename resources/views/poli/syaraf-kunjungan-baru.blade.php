@@ -1248,7 +1248,7 @@
                 'kernig_sign'    => 'Kernig Sign',
                 'dolls_eye'      => 'Doll’s Eye Phenomena',
             ];
-            // Pilihan kode ICD dan keterangan klinis tiap wilayah (ubah di sini bila perlu)
+            // Pilihan kode ICD tiap wilayah (ubah di sini bila perlu)
             $kjWilayah = [
                 'cervical' => [
                     'nama'  => 'Cervical (Leher)',
@@ -1368,7 +1368,7 @@
 
                     <div aria-live="polite">
                         <div class="kj-dx-kosong" id="kjDxKosong">
-                            Klik salah satu bagian tulang untuk menampilkan pilihan kode ICD dan keterangan klinis.
+                            Klik salah satu bagian tulang untuk menampilkan pilihan kode ICD.
                         </div>
 
                         @foreach ($kjWilayah as $kunciWilayah => $wilayah)
@@ -1380,28 +1380,14 @@
                                     <div>
                                         <div class="kj-dx-kepala">Pilihan Kode ICD 3-Digit</div>
                                         @foreach ($wilayah['kode'] as $kode => $namaIcd)
-                                            <label class="kj-dx-opsi">
-                                                <input type="checkbox" class="kj-cek" data-jenis="kode" value="{{ $kode }}"
-                                                       onchange="kjRenderRingkasan()">
+                                            <div class="kj-dx-opsi">
                                                 <span><b>{{ $kode }}</b> ({{ $namaIcd }})</span>
-                                            </label>
-                                        @endforeach
-                                    </div>
-                                    <div>
-                                        <div class="kj-dx-kepala">Keterangan Klinis</div>
-                                        @foreach ($wilayah['keterangan'] as $keterangan)
-                                            <label class="kj-dx-opsi">
-                                                <input type="checkbox" class="kj-cek" data-jenis="keterangan" value="{{ $keterangan }}"
-                                                       onchange="kjRenderRingkasan()">
-                                                <span>{{ $keterangan }}</span>
-                                            </label>
+                                            </div>
                                         @endforeach
                                     </div>
                                 </div>
                             </div>
                         @endforeach
-
-                        <div class="kj-dx-ringkasan" id="kjDxRingkasan" hidden></div>
                     </div>
                 </div>
 
@@ -3718,9 +3704,6 @@ siapkanHargaCP();
             data[el.dataset.kj] = (el.type === 'checkbox') ? el.checked : el.value.trim();
         });
 
-        // Kode ICD dan keterangan klinis yang dicentang, dikelompokkan per wilayah tulang belakang
-        data.tulang_belakang = kjDataDiagnosis();
-
         // Penanda lingkaran pada gambar anatomi: [{x, y}, ...] dalam persen
         data.penanda_anatomi = kjPenanda.slice();
 
@@ -3779,8 +3762,7 @@ siapkanHargaCP();
        TULANG BELAKANG 3D (Status Neurologis > Kajian Awal)
        - Model anatomi: BodyParts3D (public/js/syaraf-spine-data.js), dirender dengan three.js.
        - Awalnya semua tulang krem alami. Klik tulang / legenda -> hanya wilayah itu yang berwarna.
-       - Wilayah yang dipilih menampilkan pilihan kode ICD dan keterangan klinisnya.
-       - Centang tiap wilayah tetap tersimpan walau berpindah wilayah.
+       - Wilayah yang dipilih menampilkan pilihan kode ICD-nya.
        ========================================================= */
     const KJ_URL_MODEL = "{{ asset('js/syaraf-spine-data.js') }}?v={{ @filemtime(public_path('js/syaraf-spine-data.js')) }}";
 
@@ -3828,54 +3810,12 @@ siapkanHargaCP();
         kjSetWilayah(kjWilayahAktif === wilayah ? null : wilayah);
     }
 
-    // Semua centang diagnosis: { wilayah: { kode: [...], keterangan: [...] } }
-    function kjDataDiagnosis() {
-        const hasil = {};
-
-        document.querySelectorAll('.kj-dx').forEach(function (panel) {
-            const ambil = function (jenis) {
-                return Array.from(panel.querySelectorAll('input[data-jenis="' + jenis + '"]:checked'))
-                    .map(function (cb) { return cb.value; });
-            };
-            const kode = ambil('kode');
-            const keterangan = ambil('keterangan');
-
-            if (kode.length || keterangan.length) {
-                hasil[panel.dataset.dx] = { kode: kode, keterangan: keterangan };
-            }
-        });
-
-        return hasil;
-    }
-
-    // Ringkasan pilihan dari semua wilayah
-    function kjRenderRingkasan() {
-        const wadah = document.getElementById('kjDxRingkasan');
-        if (!wadah) return;
-
-        const data = kjDataDiagnosis();
-        wadah.innerHTML = '';
-        wadah.hidden = Object.keys(data).length === 0;
-
-        const judul = document.createElement('b');
-        judul.textContent = 'Ringkasan pilihan';
-        wadah.appendChild(judul);
-
-        Object.keys(data).forEach(function (wilayah) {
-            const panel = document.querySelector('.kj-dx[data-dx="' + wilayah + '"]');
-            const baris = document.createElement('div');
-            baris.textContent = panel.dataset.nama + ': '
-                + [data[wilayah].kode.join(', '), data[wilayah].keterangan.join('; ')].filter(Boolean).join(' - ');
-            wadah.appendChild(baris);
-        });
-    }
-
     // Tulang diklik di model 3D
     function kjKlikRuas(id) {
         kjPilihWilayah(KJ_RUAS.find(function (d) { return d.id === id; }).wilayah);
     }
 
-    // Kembali ke tampak belakang dan warna alami (centang diagnosis tidak dihapus)
+    // Kembali ke tampak belakang dan warna alami
     function kjResetPandangan() {
         kjSetWilayah(null);
         kjSpine?.reset();
@@ -4919,19 +4859,6 @@ siapkanHargaCP();
         if (Array.isArray(d.penanda_anatomi)) {
             d.penanda_anatomi.forEach(p => kjPenanda.push(p));
             kjRenderPenanda();
-        }
-
-        // Kode ICD dan keterangan klinis tulang belakang
-        if (d.tulang_belakang && typeof d.tulang_belakang === 'object') {
-            Object.keys(d.tulang_belakang).forEach(function (w) {
-                const panel = document.querySelector('.kj-dx[data-dx="' + w + '"]');
-                if (!panel) return;
-                const dipilih = [].concat(d.tulang_belakang[w].kode || [], d.tulang_belakang[w].keterangan || []);
-                panel.querySelectorAll('input.kj-cek').forEach(function (cb) {
-                    cb.checked = dipilih.includes(cb.value);
-                });
-            });
-            kjRenderRingkasan();
         }
     }
 

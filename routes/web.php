@@ -44,6 +44,12 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
+/*
+|--------------------------------------------------------------------------
+| LOGIN / LOGOUT
+|--------------------------------------------------------------------------
+*/
+
 Route::get('/login', function () {
     return view('auth.login');
 })->name('login');
