@@ -217,6 +217,50 @@ class SatuSehatService
  
         return $data;
     }
+
+    /**
+     * Cari Patient berdasarkan NIK, mengembalikan Bundle FHIR sebagai array.
+     * Melempar exception bila HTTP gagal, supaya masuk ke catch di controller.
+     */
+    public function searchPatientByNik(string $nik): array
+    {
+        $res = $this->send('GET', '/Patient', [
+            'query' => ['identifier' => 'https://fhir.kemkes.go.id/id/nik|' . $nik],
+        ]);
+ 
+        if (!$res->successful()) {
+            throw new RuntimeException(
+                'Pencarian Patient gagal (HTTP ' . $res->status() . '): '
+                . mb_substr($res->body(), 0, 300)
+            );
+        }
+ 
+        return $res->json() ?? [];
+    }
+ 
+    /**
+     * Ambil Patient berdasarkan IHS Number, mengembalikan resource sebagai array.
+     * Melempar exception bila HTTP gagal atau isinya bukan Patient.
+     */
+    public function getPatientByIhsNumber(string $ihsNumber): array
+    {
+        $res = $this->send('GET', '/Patient/' . trim($ihsNumber));
+ 
+        if (!$res->successful()) {
+            throw new RuntimeException(
+                'Patient tidak dapat diakses (HTTP ' . $res->status() . '): '
+                . mb_substr($res->body(), 0, 300)
+            );
+        }
+ 
+        $data = $res->json();
+ 
+        if (($data['resourceType'] ?? null) !== 'Patient' || empty($data['id'])) {
+            throw new RuntimeException('Respons SATUSEHAT bukan resource Patient yang valid.');
+        }
+ 
+        return $data;
+    }
     /* ------------------------------------------------------------------
      | 3. Daftarkan poli: POST /Organization dan POST /Location
      |------------------------------------------------------------------ */
