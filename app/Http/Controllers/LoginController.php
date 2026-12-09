@@ -13,7 +13,7 @@ class LoginController extends Controller
             'password' => 'required',
         ]);
 
-        // Username dan password sementara untuk testing
+        // Username dan password untuk login
         $username = 'admin';
         $password = 'admin123';
 
@@ -29,7 +29,9 @@ class LoginController extends Controller
             return redirect()->route('dashboard');
         }
 
-        return back()->with('error', 'Username atau password salah.');
+        return back()
+            ->withInput($request->only('username'))
+            ->with('error', 'Username atau password salah.');
     }
 
     public function logout(Request $request)
