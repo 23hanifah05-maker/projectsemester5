@@ -775,7 +775,18 @@ class PoliController extends Controller
             $fileScan = 'data:' . $mime . ';base64,' . base64_encode($baris->file_scan);
         }
 
+        // Waktu hasil diubah oleh Radiologi (null bila belum pernah / sudah lewat masa notifikasi)
+        $diubah = null;
+        if (!empty($baris->diubah_pada)) {
+            $waktu = Carbon::parse($baris->diubah_pada);
+            if ($waktu->gte(now()->subDays(RadiologiController::NOTIF_HARI))) {
+                $diubah = $waktu->format('d-m-Y H:i');
+            }
+        }
+
         return [
+            'id_radiologi' => $baris->id_radiologi ?? null,
+            'diubah' => $diubah,
             'pemeriksaan' => $jenis->filter(fn ($v) => in_array($v, $pilihan, true))->values()->all(),
             'lainnya' => $jenis->reject(fn ($v) => in_array($v, $pilihan, true))->implode(', '),
             'file_scan' => $fileScan,

@@ -70,6 +70,10 @@
 @if ($notifRad->isNotEmpty())
 <script>
 (function () {
+    // Aman bila file ini ter-include lebih dari sekali
+    if (window.__notifRadAktif) return;
+    window.__notifRadAktif = true;
+
     const data = @json($notifRad);
     const idDibuka = @json($idDibuka);
 
@@ -79,15 +83,22 @@
         const b = String(iso || '').substring(0, 10).split('-');
         if (b.length !== 3) return [];
         const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const bulanPanjang = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
         const bulanEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const bulanEnPanjang = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
         const m = parseInt(b[1], 10) - 1;
         const h = parseInt(b[2], 10);
+        const hh = b[2];
         return [
             b[2] + '-' + b[1] + '-' + b[0],
             b[2] + '/' + b[1] + '/' + b[0],
             b[0] + '-' + b[1] + '-' + b[2],
             h + ' ' + bulan[m] + ' ' + b[0],
-            h + ' ' + bulanEn[m] + ' ' + b[0]
+            hh + ' ' + bulan[m] + ' ' + b[0],
+            h + ' ' + bulanPanjang[m] + ' ' + b[0],
+            hh + ' ' + bulanPanjang[m] + ' ' + b[0],
+            h + ' ' + bulanEn[m] + ' ' + b[0],
+            h + ' ' + bulanEnPanjang[m] + ' ' + b[0]
         ];
     }
     function mengandungTanggal(teks, iso) {
@@ -158,7 +169,10 @@
 
     // ---------- Pengenalan elemen ----------
     const SELEKTOR_BARIS = 'tr, li, .riwayat-item, .rp-item, .rk-row';
-    const SELEKTOR_TAB = '[role="tab"], .tab, .tab-btn, .tab-button, .nav-link, .nav-item, .tabs button, .tabs a, button, a, li';
+    // Tab Radiologi di halaman kunjungan (kelas .kb-tab dipakai semua halaman kunjungan poli).
+    // Sengaja TIDAK memakai a / li / button umum agar menu sidebar "Radiologi" tidak ikut terdeteksi.
+    const SELEKTOR_TAB = '.kb-tab, [role="tab"], .tab, .tab-btn, .tab-button, .tabs button, .tabs a';
+    const DI_LUAR_TAB = '#notifRadPopup, #notifRadBox, table, aside, nav, .sidebar, #sidebar';
 
     function barisRadiologi(el) {
         const baris = el.closest(SELEKTOR_BARIS);
@@ -170,7 +184,7 @@
 
     function tabRadiologi(el) {
         const tab = el.closest(SELEKTOR_TAB);
-        if (!tab || tab.closest('#notifRadPopup, #notifRadBox, table')) return null;
+        if (!tab || tab.closest(DI_LUAR_TAB)) return null;
         const teks = (tab.textContent || '').replace(/\s+/g, ' ').trim();
         if (teks.length > 30 || !/radiologi/i.test(teks)) return null;
         return tab;
@@ -185,15 +199,25 @@
         const el = e.target;
         if (!(el instanceof Element) || el.closest('#notifRadPopup, #notifRadBox')) return;
 
-        let cocok = barisRadiologi(el);
-        if (!cocok.length && tabRadiologi(el)) cocok = dataKunjungan();
+        let cocok = [];
+        if (tabRadiologi(el)) cocok = dataKunjungan();
+        if (!cocok.length) cocok = barisRadiologi(el);
         if (!cocok.length) return;
 
         // Sedikit jeda supaya pop-up tampil di atas jendela hasil yang baru terbuka
         setTimeout(function () { popup(cocok); }, 150);
     });
 
-    // ---------- Kotak kuning di dalam jendela Hasil Radiologi ----------
+    // ---------- Kotak kuning ----------
+    function kotakKuning(jam) {
+        const kotak = document.createElement('div');
+        kotak.className = 'notif-rad-diubah';
+        kotak.style.cssText = 'margin-bottom:12px;padding:10px 14px;border-radius:6px;background:#fff3cd;'
+            + 'border:1px solid #f0c36d;color:#7a5200;font-size:13px';
+        kotak.textContent = 'Hasil radiologi ini diperbarui oleh Radiologi pada ' + jam + '.';
+        return kotak;
+    }
+
     function cariUntukModal(modal) {
         const id = modal.dataset.idRadiologi;
         if (id) return data.filter(function (d) { return String(d.id) === String(id); });
@@ -203,20 +227,21 @@
     }
 
     function tempelKuning() {
+        // Jendela hasil di halaman riwayat
         document.querySelectorAll('.obr-modal, .kj-modal').forEach(function (modal) {
             const isi = modal.querySelector('[class$="-modal-body"]');
             if (!isi || isi.querySelector('.notif-rad-diubah')) return;
-
             const cocok = cariUntukModal(modal);
             if (!cocok.length) return;
-
-            const kotak = document.createElement('div');
-            kotak.className = 'notif-rad-diubah';
-            kotak.style.cssText = 'margin-bottom:12px;padding:10px 14px;border-radius:6px;background:#fff3cd;'
-                + 'border:1px solid #f0c36d;color:#7a5200;font-size:13px';
-            kotak.textContent = 'Hasil radiologi ini diperbarui oleh Radiologi pada ' + cocok[0].jam + '.';
-            isi.insertBefore(kotak, isi.firstChild);
+            isi.insertBefore(kotakKuning(cocok[0].jam), isi.firstChild);
         });
+
+        // Tab Radiologi di halaman kunjungan
+        const rd = document.querySelector('#tab-radiologi .rd-card');
+        if (rd && !rd.querySelector('.notif-rad-diubah')) {
+            const cocok = dataKunjungan();
+            if (cocok.length) rd.insertBefore(kotakKuning(cocok[0].jam), rd.firstChild);
+        }
     }
 
     // ---------- Lencana "Diperbarui" ----------
@@ -233,7 +258,7 @@
     function tempelLencana() {
         // Baris Radiologi di halaman riwayat
         document.querySelectorAll(SELEKTOR_BARIS).forEach(function (baris) {
-            if (baris.dataset.notifRad || baris.closest('.obr-modal, .kj-modal')) return;
+            if (baris.dataset.notifRad || baris.closest('.obr-modal, .kj-modal, aside, nav, .sidebar, #sidebar')) return;
             const cocok = barisRadiologi(baris);
             if (!cocok.length) return;
             const sel = Array.from(baris.querySelectorAll('td, a, span')).find(function (x) {

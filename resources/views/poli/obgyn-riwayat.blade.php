@@ -56,6 +56,8 @@
                 'lainnya'     => trim((string) data_get($rad, 'lainnya', '')),
                 'file'        => data_get($rad, 'file_scan'),
                 'hasil'       => (string) data_get($rad, 'hasil', ''),
+                'id_radiologi' => data_get($rad, 'id_radiologi'),
+                'diubah'       => data_get($rad, 'diubah'),
             ];
         };
 
@@ -267,7 +269,7 @@
                 $adaIsi   = !empty($m['pemeriksaan']) || $m['lainnya'] !== '' || $adaFile || trim($m['hasil']) !== '';
             @endphp
 
-            <div class="obr-modal" id="radModal{{ $i }}" aria-hidden="true">
+            <div class="obr-modal" id="radModal{{ $i }}" aria-hidden="true" data-id-radiologi="{{ $m['id_radiologi'] ?? '' }}">
                 <div class="obr-modal-box" role="dialog" aria-modal="true" aria-label="Hasil Radiologi">
                     <div class="obr-modal-head">
                         <span>Hasil Radiologi &mdash; {{ $m['tanggal'] }}</span>
@@ -275,6 +277,12 @@
                     </div>
 
                     <div class="obr-modal-body">
+                        @if (!empty($m['diubah']))
+                            <div class="notif-rad-diubah" style="margin-bottom:12px;padding:10px 14px;border-radius:6px;background:#fff3cd;border:1px solid #f0c36d;color:#7a5200;font-size:13px">
+                                Hasil radiologi ini diperbarui oleh Radiologi pada {{ $m['diubah'] }}.
+                            </div>
+                        @endif
+
                         @unless ($adaIsi)
                             <div class="obr-rd-kosong">Hasil radiologi belum tersedia.</div>
                         @endunless
@@ -347,5 +355,7 @@
             document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutup(); });
         })();
     </script>
+
+    @include('poli.notif-radiologi')
 
 @endsection
