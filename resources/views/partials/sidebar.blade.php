@@ -218,8 +218,18 @@
 @php
     $role = auth()->user()->role;
 
-    // Poli milik dokter (saraf, obgyn, jantung, jiwa), dikirim middleware BatasiPoliDokter
-    $poliSayaSidebar = $poliDokterSaya ?? null;
+    // Slug poli milik dokter (saraf, obgyn, jantung, jiwa, radiologi).
+    // Dari middleware BatasiPoliDokter; kalau halaman tidak lewat middleware
+    // (mis. dashboard), ambil langsung dari database.
+    $poliSayaSidebar = $poliDokterSaya
+        ?? (auth()->user()->id_poli
+            ? \Illuminate\Support\Facades\DB::table('poli')
+                ->where('id_poli', auth()->user()->id_poli)
+                ->value('slug')
+            : null);
+
+    // Dokter yang poli-nya Radiologi (mis. dr. Ichwanul Aminin)
+    $isDokterRadiologi = $role === 'dokter' && $poliSayaSidebar === 'radiologi';
 
     $isSyaraf  = request()->is('poli/syaraf*') || request()->is('poli/saraf*');
     $isObgyn   = request()->is('poli/obgyn*');
@@ -266,7 +276,8 @@
 
             {{-- Poli: semua poli tampil.
                  Dokter: hanya poli miliknya yang bisa diklik.
-                 Poli lain hanya bisa dibuka dari riwayat kunjungan pasien. --}}
+                 Poli lain hanya bisa dibuka dari riwayat kunjungan pasien.
+                 Dokter radiologi: semua poli terkunci (hanya lewat riwayat kunjungan radiologi). --}}
             @if(in_array($role, ['admin', 'dokter', 'perawat', 'pmik']))
             <li class="has-dropdown">
                 <a href="#" id="btnPoli" class="{{ $poliOpen ? 'expanded' : '' }}">
@@ -296,8 +307,8 @@
             </li>
             @endif
 
-            {{-- Radiologi: admin, radiologi --}}
-            @if(in_array($role, ['admin', 'radiologi']))
+            {{-- Radiologi: admin, radiologi, dan dokter radiologi --}}
+            @if(in_array($role, ['admin', 'radiologi']) || $isDokterRadiologi)
             <li>
                 <a href="{{ route('radiologi.index') }}" class="{{ request()->routeIs('radiologi*') ? 'active' : '' }}">
                     <div class="left-content">

@@ -1,32 +1,61 @@
-/* ===== Poli Jiwa: daftar pasien (ukuran tabel sama seperti Poli Saraf/Obgyn) ===== */
+/* ===== Poli Jiwa: daftar pasien (disamakan dengan Poli Jantung) =====
+   Tabel selalu muat di dalam panel, tanpa geser, tidak keluar garis. */
 
-/* Panel dan tabel tidak boleh lebih lebar dari area konten */
 .panel {
     box-sizing: border-box;
     max-width: 100%;
-    overflow-x: auto;
+    overflow-x: auto;   /* hanya muncul kalau layar benar-benar sempit */
 }
 
+/* table-layout: fixed -> lebar kolom ditentukan persen, total 100%,
+   jadi tabel TIDAK bisa lebih lebar dari panel */
 .table-pendaftaran {
     width: 100%;
     max-width: 100%;
-    table-layout: auto;
+    table-layout: fixed;
     border-collapse: collapse;
 }
 
-.table-pendaftaran th,
-.table-pendaftaran td {
-    overflow-wrap: anywhere;
+/* Semua sel satu baris, tidak terpotong di tengah kata */
+.panel .table-pendaftaran th,
+.panel .table-pendaftaran td,
+.table-pendaftaran thead th,
+.table-pendaftaran tbody td {
+    white-space: nowrap !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+    word-wrap: normal !important;
+    hyphens: none !important;
+    vertical-align: middle;
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+    font-size: 13px !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-/* Teks panjang boleh turun ke baris berikutnya (kecuali kolom Aksi),
-   supaya tabel tidak melebar mengikuti isi data */
-.table-pendaftaran th,
-.table-pendaftaran td:not(.aksi-cell) {
-    white-space: normal;
+/* Lebar kolom (total 100%) */
+.table-pendaftaran th:nth-child(1),  .table-pendaftaran td:nth-child(1)  { width: 3.5%; }   /* No */
+.table-pendaftaran th:nth-child(2),  .table-pendaftaran td:nth-child(2)  { width: 7%; }   /* No. RM */
+.table-pendaftaran th:nth-child(3),  .table-pendaftaran td:nth-child(3)  { width: 11%; }  /* Nama Pasien */
+.table-pendaftaran th:nth-child(4),  .table-pendaftaran td:nth-child(4)  { width: 15.5%; }  /* NIK */
+.table-pendaftaran th:nth-child(5),  .table-pendaftaran td:nth-child(5)  { width: 10%; }   /* Tgl. Lahir */
+.table-pendaftaran th:nth-child(6),  .table-pendaftaran td:nth-child(6)  { width: 9.5%; }   /* Jenis Kelamin */
+.table-pendaftaran th:nth-child(7),  .table-pendaftaran td:nth-child(7)  { width: 14%; }  /* Alamat */
+.table-pendaftaran th:nth-child(8),  .table-pendaftaran td:nth-child(8)  { width: 11%; }  /* Tgl. Kunjungan */
+.table-pendaftaran th:nth-child(9),  .table-pendaftaran td:nth-child(9)  { width: 9.5%; }   /* Pembayaran */
+.table-pendaftaran th:nth-child(10), .table-pendaftaran td:nth-child(10) { width: 9%; }  /* Aksi */
+
+/* Alamat: satu-satunya kolom yang boleh turun baris */
+.panel .table-pendaftaran th:nth-child(7),
+.panel .table-pendaftaran td:nth-child(7) {
+    white-space: normal !important;
+    text-overflow: clip;
 }
 
-/* ===== Kolom Aksi: tombol mata + 2 bulatan status ===== */
+/* ===== Kolom Aksi ===== */
+.table-pendaftaran td.aksi-cell { overflow: visible; text-overflow: clip; }
+
 .aksi-wrap {
     display: flex;
     align-items: center;
@@ -46,12 +75,9 @@
     vertical-align: middle;
 }
 
-.table-pendaftaran th:last-child,
-.table-pendaftaran td.aksi-cell {
-    min-width: 150px;
-    width: 150px;
-    white-space: nowrap;
-}
-
-/* Baris bisa diklik -> riwayat pasien */
 .row-pasien { cursor: pointer; }
+
+/* Layar sempit (tablet/HP): lebar minimum + boleh digeser */
+@media (max-width: 1100px) {
+    .table-pendaftaran { table-layout: auto; min-width: 1000px; }
+}
