@@ -1,1472 +1,526 @@
-<!DOCTYPE html>
-<html lang="id">
+@extends('layouts.app')
 
-<head>
+@section('title', 'Dashboard - Klinik Utama Merah Putih')
 
-    <meta charset="UTF-8">
+@section('header-title', 'Dashboard')
 
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+@section('header-icon')
+    <svg viewBox="0 0 24 24"
+         fill="none"
+         xmlns="http://www.w3.org/2000/svg">
 
-    <title>Dashboard - Klinik Utama Merah Putih</title>
+        <path d="M3 10.5L12 3L21 10.5"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"/>
 
-    <link
-        href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-        rel="stylesheet">
+        <path d="M5 9.5V20H19V9.5"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linejoin="round"/>
 
-    <style>
+        <path d="M9 20V14H15V20"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linejoin="round"/>
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+    </svg>
+@endsection
 
-        body {
-            font-family: 'Poppins', sans-serif;
-            background: #f5f5f5;
-            color: #222;
-            font-size: 13px;
-        }
+@section('extra-css')
+    <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
+@endsection
 
+@section('content')
 
-        /* =====================================================
-           SIDEBAR
-        ===================================================== */
+    {{-- =====================================================
+        PERIODE
+    ====================================================== --}}
+    <div class="period">
 
-        .sidebar {
-            position: fixed;
-            top: 0;
-            left: 0;
+        <label>Periode</label>
 
-            width: 225px;
-            height: 100vh;
+        <input type="date">
 
-            color: white;
+        <span>s.d</span>
 
-            padding: 25px 14px;
+        <input type="date">
 
-            z-index: 1000;
+    </div>
 
-            /*
-             * FOTO KLINIK DI BELAKANG
-             * WARNA MERAH DIBUAT TRANSPARAN
-             */
 
-            background:
-                linear-gradient(
-                    to bottom,
-                    rgba(215, 25, 32, 0.94) 0%,
-                    rgba(195, 19, 26, 0.90) 50%,
-                    rgba(167, 15, 22, 0.78) 100%
-                ),
-                url('{{ asset("images/background-login.jpeg") }}');
+    {{-- =====================================================
+        STATISTIK
+    ====================================================== --}}
+    <div class="statistics">
 
-            background-size: cover;
 
-            background-position: center bottom;
+        {{-- =================================================
+            TOTAL PASIEN
+        ================================================== --}}
+        <div class="stat-card">
 
-            background-repeat: no-repeat;
-        }
+            <div class="stat-icon">
 
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     xmlns="http://www.w3.org/2000/svg">
 
-        /* =====================================================
-           LOGO
-        ===================================================== */
+                    <circle cx="9"
+                            cy="8"
+                            r="3"
+                            stroke="white"
+                            stroke-width="1.8"/>
 
-        .logo-area {
-            display: flex;
+                    <path d="M3.5 19C3.5 16.2386 5.73858 14 8.5 14H9.5C12.2614 14 14.5 16.2386 14.5 19"
+                          stroke="white"
+                          stroke-width="1.8"
+                          stroke-linecap="round"/>
 
-            align-items: center;
+                    <circle cx="16.5"
+                            cy="9"
+                            r="2.5"
+                            stroke="white"
+                            stroke-width="1.8"/>
 
-            gap: 8px;
+                    <path d="M15 14.5C15.4643 14.1753 16.0314 14 16.625 14C18.765 14 20.5 15.7349 20.5 17.875"
+                          stroke="white"
+                          stroke-width="1.8"
+                          stroke-linecap="round"/>
 
-            padding: 3px 8px 28px;
-        }
+                </svg>
 
+            </div>
 
-        .logo-area img {
-            width: 48px;
+            <div>
 
-            height: 48px;
+                <div class="stat-title">
+                    Total Pasien
+                </div>
 
-            object-fit: contain;
+                <div class="stat-number">
+                    {{ number_format($totalPasien ?? 1237, 0, ',', '.') }}
+                </div>
 
-            filter: brightness(0) invert(1);
-        }
+            </div>
 
+        </div>
 
-        .logo-text {
-            font-size: 11px;
 
-            font-weight: 600;
+        {{-- =================================================
+            TOTAL PASIEN POLI - STETOSKOP
+        ================================================== --}}
+        <div class="stat-card">
 
-            line-height: 1.25;
+            <div class="stat-icon">
 
-            color: white;
-        }
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     xmlns="http://www.w3.org/2000/svg">
 
+                    {{-- Earpiece kiri --}}
+                    <path d="M5 4V9"
+                          stroke="white"
+                          stroke-width="1.8"
+                          stroke-linecap="round"/>
 
-        .logo-text span {
-            display: block;
+                    {{-- Earpiece kanan --}}
+                    <path d="M19 4V8"
+                          stroke="white"
+                          stroke-width="1.8"
+                          stroke-linecap="round"/>
 
-            font-weight: 700;
-        }
+                    {{-- Selang utama --}}
+                    <path d="M5 9C5 12.866 8.134 16 12 16C15.866 16 19 12.866 19 9V8"
+                          stroke="white"
+                          stroke-width="1.8"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"/>
 
+                    {{-- Selang menuju chest piece --}}
+                    <path d="M12 16V18C12 19.657 13.343 21 15 21H17"
+                          stroke="white"
+                          stroke-width="1.8"
+                          stroke-linecap="round"/>
 
-        /* =====================================================
-           MENU
-        ===================================================== */
+                    {{-- Chest piece --}}
+                    <circle cx="19"
+                            cy="19"
+                            r="2.5"
+                            stroke="white"
+                            stroke-width="1.8"/>
 
-        .menu-title {
-            font-size: 14px;
+                    {{-- Ujung earpiece --}}
+                    <path d="M3.5 4H6.5"
+                          stroke="white"
+                          stroke-width="1.8"
+                          stroke-linecap="round"/>
 
-            margin: 0 7px 8px;
+                    <path d="M17.5 4H20.5"
+                          stroke="white"
+                          stroke-width="1.8"
+                          stroke-linecap="round"/>
 
-            opacity: .85;
-        }
+                </svg>
 
+            </div>
 
-        .menu {
-            list-style: none;
-        }
+            <div>
 
+                <div class="stat-title">
+                    Total Pasien Poli
+                </div>
 
-        .menu li {
-            margin-bottom: 4px;
-        }
+                <div class="stat-number">
+                    {{ number_format($totalPasienPoli ?? 1237, 0, ',', '.') }}
+                </div>
 
+            </div>
 
-        .menu a {
-            display: flex;
+        </div>
 
-            align-items: center;
 
-            gap: 10px;
+        {{-- =================================================
+            PENDAFTARAN HARI INI
+        ================================================== --}}
+        <div class="stat-card">
 
-            height: 35px;
+            <div class="stat-icon">
 
-            padding: 0 11px;
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     xmlns="http://www.w3.org/2000/svg">
 
-            border-radius: 9px;
+                    <path d="M5 4H19V20H5V4Z"
+                          stroke="white"
+                          stroke-width="1.8"
+                          stroke-linejoin="round"/>
 
-            color: white;
+                    <path d="M8 2V6"
+                          stroke="white"
+                          stroke-width="1.8"
+                          stroke-linecap="round"/>
 
-            text-decoration: none;
+                    <path d="M16 2V6"
+                          stroke="white"
+                          stroke-width="1.8"
+                          stroke-linecap="round"/>
 
-            font-size: 13px;
+                    <path d="M5 9H19"
+                          stroke="white"
+                          stroke-width="1.8"/>
 
-            font-weight: 600;
+                    <path d="M8 13H16"
+                          stroke="white"
+                          stroke-width="1.8"
+                          stroke-linecap="round"/>
 
-            transition: .2s;
-        }
+                    <path d="M8 16H13"
+                          stroke="white"
+                          stroke-width="1.8"
+                          stroke-linecap="round"/>
 
+                </svg>
 
-        .menu a:hover,
-        .menu a.active {
-            background: white;
+            </div>
 
-            color: #d71920;
-        }
+            <div>
 
+                <div class="stat-title">
+                    Pendaftaran Hari Ini
+                </div>
 
-        .menu-icon {
-            width: 20px;
+                <div class="stat-number">
+                    {{ number_format($pendaftaranHariIni ?? 1237, 0, ',', '.') }}
+                </div>
 
-            text-align: center;
+            </div>
 
-            font-size: 16px;
-        }
+        </div>
 
 
-        /* =====================================================
-           DROPDOWN POLI
-        ===================================================== */
+        {{-- =================================================
+            PASIEN SELESAI
+        ================================================== --}}
+        <div class="stat-card">
 
-        /* =====================================================
-           DROPDOWN POLI - SESUAI DESAIN
-        ===================================================== */
+            <div class="stat-icon">
 
-        .poli-menu {
-            position: relative;
-            margin-bottom: 4px !important;
-        }
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     xmlns="http://www.w3.org/2000/svg">
 
-        /* Tombol Poli */
-        .poli-toggle {
-            cursor: pointer;
-            position: relative;
-        }
+                    <path d="M4 5C4 3.89543 4.89543 3 6 3H18C19.1046 3 20 3.89543 20 5V19C20 20.1046 19.1046 21 18 21H6C4.89543 21 4 20.1046 4 19V5Z"
+                          stroke="white"
+                          stroke-width="1.8"/>
 
-        /* Saat dropdown terbuka, tombol Poli menjadi putih */
-        .poli-toggle.open {
-            background: white !important;
-            color: #d71920 !important;
-            border-radius: 9px 9px 0 0;
-        }
+                    <path d="M8 7H16"
+                          stroke="white"
+                          stroke-width="1.8"
+                          stroke-linecap="round"/>
 
-        .poli-toggle.open .menu-icon {
-            color: #d71920;
-        }
+                    <path d="M8 10.5H16"
+                          stroke="white"
+                          stroke-width="1.8"
+                          stroke-linecap="round"/>
 
-        .poli-arrow {
-            margin-left: auto;
-            font-size: 10px;
-            line-height: 1;
-            color: inherit;
-            transition: transform .2s ease;
-        }
+                    <path d="M8 14H11"
+                          stroke="white"
+                          stroke-width="1.8"
+                          stroke-linecap="round"/>
 
-        /* Kotak dropdown */
-        .poli-submenu {
-            display: none;
-            list-style: none;
-            margin: 0;
-            padding: 0;
-            background: rgba(255, 255, 255, 0.20);
-            border-radius: 0 0 9px 9px;
-            overflow: hidden;
-        }
+                    <circle cx="16.5"
+                            cy="16.5"
+                            r="3.5"
+                            fill="#D71920"
+                            stroke="white"
+                            stroke-width="1.5"/>
 
-        .poli-submenu.show {
-            display: block;
-        }
+                    <path d="M14.8 16.5L16 17.7L18.3 15.3"
+                          stroke="white"
+                          stroke-width="1.5"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"/>
 
-        /* Setiap pilihan Poli */
-        .poli-submenu li {
-            margin: 0 !important;
-            border-top: 1px solid rgba(255, 255, 255, 0.28);
-        }
+                </svg>
 
-        .poli-submenu li:first-child {
-            border-top: 0;
-        }
+            </div>
 
-        .poli-submenu li a {
-            position: relative;
-            display: flex;
-            align-items: center;
-            height: 34px;
-            box-sizing: border-box;
-            padding: 0 8px 0 42px;
-            color: white;
-            text-decoration: none;
-            font-size: 12px;
-            font-weight: 600;
-            line-height: 34px;
-            border-radius: 0;
-        }
+            <div>
 
-        /* Titik putih seperti pada desain */
-        .poli-submenu li a::before {
-            content: "";
-            position: absolute;
-            left: 27px;
-            top: 50%;
-            width: 6px;
-            height: 6px;
-            margin-top: -3px;
-            border-radius: 50%;
-            background: white;
-        }
+                <div class="stat-title">
+                    Pasien selesai
+                </div>
 
-        .poli-submenu li a:hover {
-            background: rgba(255, 255, 255, 0.12);
-        }
+                <div class="stat-number">
+                    {{ number_format($pasienSelesai ?? 1237, 0, ',', '.') }}
+                </div>
 
-
-        /* =====================================================
-           LOGOUT
-        ===================================================== */
-
-        .logout {
-            position: absolute;
-
-            left: 22px;
-
-            right: 22px;
-
-            bottom: 20px;
-
-            padding-top: 12px;
-
-            border-top: 2px solid rgba(255,255,255,.65);
-        }
-
-
-        .logout button {
-            border: 0;
-
-            background: transparent;
-
-            color: white;
-
-            font-family: inherit;
-
-            font-size: 13px;
-
-            font-weight: 600;
-
-            cursor: pointer;
-
-            padding: 3px 0;
-        }
-
-
-        /* =====================================================
-           MAIN
-        ===================================================== */
-
-        .main {
-            margin-left: 225px;
-
-            min-height: 100vh;
-
-            background: #f5f5f5;
-        }
-
-
-        /* =====================================================
-           HEADER
-        ===================================================== */
-
-        .header {
-            height: 55px;
-
-            background: white;
-
-            border-bottom: 1px solid #ddd;
-
-            display: flex;
-
-            align-items: center;
-
-            justify-content: space-between;
-
-            padding: 0 18px;
-        }
-
-
-        .header-title {
-            color: #d71920;
-
-            font-size: 16px;
-
-            font-weight: 700;
-
-            display: flex;
-
-            align-items: center;
-
-            gap: 8px;
-        }
-
-
-        .home-icon {
-            font-size: 18px;
-        }
-
-
-        .admin {
-            display: flex;
-
-            align-items: center;
-
-            gap: 9px;
-
-            font-size: 14px;
-
-            font-weight: 600;
-        }
-
-
-        .admin-icon {
-            width: 31px;
-
-            height: 31px;
-
-            border-radius: 50%;
-
-            background: #d71920;
-
-            display: flex;
-
-            align-items: center;
-
-            justify-content: center;
-
-            color: white;
-
-            font-size: 15px;
-        }
-
-
-        /* =====================================================
-           CONTENT
-        ===================================================== */
-
-        .content {
-            padding: 18px 15px;
-        }
-
-
-        /* =====================================================
-           PERIODE
-        ===================================================== */
-
-        .period {
-            height: 40px;
-
-            background: white;
-
-            border: 1px solid #ddd;
-
-            border-radius: 7px;
-
-            padding: 0 18px;
-
-            display: flex;
-
-            align-items: center;
-
-            gap: 8px;
-
-            margin-bottom: 9px;
-        }
-
-
-        .period label {
-            font-size: 10px;
-
-            font-weight: 600;
-
-            margin-right: 2px;
-        }
-
-
-        .period input {
-            width: 113px;
-
-            height: 27px;
-
-            border: 1px solid #cfcfcf;
-
-            border-radius: 4px;
-
-            padding: 3px 7px;
-
-            font-family: inherit;
-
-            font-size: 10px;
-        }
-
-
-        .period span {
-            font-size: 11px;
-        }
-
-
-        /* =====================================================
-           STATISTICS
-        ===================================================== */
-
-        .statistics {
-            display: grid;
-
-            grid-template-columns: repeat(4, 1fr);
-
-            gap: 13px;
-
-            margin-bottom: 10px;
-        }
-
-
-        .stat-card {
-            height: 65px;
-
-            background: white;
-
-            border: 1px solid #ddd;
-
-            border-radius: 7px;
-
-            padding: 8px 10px;
-
-            display: flex;
-
-            align-items: center;
-
-            gap: 9px;
-        }
-
-
-        .stat-icon {
-            width: 42px;
-
-            height: 42px;
-
-            flex-shrink: 0;
-
-            background: #d71920;
-
-            border-radius: 6px;
-
-            color: white;
-
-            display: flex;
-
-            align-items: center;
-
-            justify-content: center;
-
-            font-size: 19px;
-        }
-
-
-        .stat-title {
-            font-size: 9px;
-
-            font-weight: 600;
-
-            margin-bottom: 1px;
-        }
-
-
-        .stat-number {
-            font-size: 18px;
-
-            font-weight: 700;
-
-            line-height: 1.1;
-        }
-
-
-        /* =====================================================
-           PANEL
-        ===================================================== */
-
-        .panel {
-            background: white;
-
-            border: 1px solid #ddd;
-
-            border-radius: 7px;
-
-            padding: 12px 15px;
-
-            margin-bottom: 10px;
-        }
-
-
-        .panel-title {
-            height: 29px;
-
-            display: flex;
-
-            align-items: center;
-
-            justify-content: space-between;
-
-            border-bottom: 1px solid #ddd;
-
-            color: #b3151c;
-
-            font-size: 13px;
-
-            font-weight: 700;
-
-            margin-bottom: 7px;
-        }
-
-
-        .panel-title-left {
-            display: flex;
-
-            align-items: center;
-
-            gap: 8px;
-        }
-
-
-        .panel-title-icon {
-            width: 25px;
-
-            height: 25px;
-
-            background: #d71920;
-
-            color: white;
-
-            border-radius: 4px;
-
-            display: flex;
-
-            align-items: center;
-
-            justify-content: center;
-
-            font-size: 13px;
-        }
-
-
-        .panel-title small {
-            font-size: 9px;
-
-            font-weight: 500;
-
-            color: #d71920;
-        }
-
-
-        /* =====================================================
-           10 BESAR PENYAKIT
-        ===================================================== */
-
-        .disease-row {
-            display: grid;
-
-            grid-template-columns: 27px 88px 1fr 32px;
-
-            align-items: center;
-
-            gap: 4px;
-
-            height: 17px;
-
-            font-size: 9px;
-        }
-
-
-        .disease-number {
-            text-align: center;
-        }
-
-
-        .disease-name {
-            white-space: nowrap;
-        }
-
-
-        .bar-bg {
-            height: 11px;
-
-            background: #ddd;
-
-            border-radius: 3px;
-
-            overflow: hidden;
-        }
-
-
-        .bar {
-            height: 100%;
-
-            background: #a9151b;
-
-            border-radius: 3px;
-        }
-
-
-        .disease-value {
-            font-size: 9px;
-
-            text-align: left;
-        }
-
-
-        /* =====================================================
-           GRAFIK KUNJUNGAN
-        ===================================================== */
-
-        .chart {
-            height: 160px;
-
-            display: flex;
-
-            align-items: flex-end;
-
-            justify-content: space-around;
-
-            padding: 5px 20px 0;
-
-            position: relative;
-        }
-
-
-        .chart-item {
-            width: 7%;
-
-            height: 100%;
-
-            display: flex;
-
-            flex-direction: column;
-
-            align-items: center;
-
-            justify-content: flex-end;
-        }
-
-
-        .chart-value {
-            font-size: 9px;
-
-            font-weight: 700;
-
-            margin-bottom: 3px;
-        }
-
-
-        .chart-bar {
-            width: 100%;
-
-            min-height: 5px;
-
-            background: #a9151b;
-
-            border-radius: 2px 2px 0 0;
-        }
-
-
-        .chart-label {
-            font-size: 8px;
-
-            margin-top: 4px;
-
-            white-space: nowrap;
-        }
-
-
-        /* =====================================================
-           RESPONSIVE
-        ===================================================== */
-
-        @media (max-width: 1000px) {
-
-            .sidebar {
-                width: 210px;
-            }
-
-            .main {
-                margin-left: 210px;
-            }
-
-            .statistics {
-                gap: 8px;
-            }
-
-            .stat-card {
-                padding: 7px;
-            }
-
-        }
-
-
-        @media (max-width: 750px) {
-
-            .sidebar {
-                width: 180px;
-            }
-
-            .main {
-                margin-left: 180px;
-            }
-
-            .statistics {
-                grid-template-columns: repeat(2, 1fr);
-            }
-
-        }
-
-
-        @media (max-width: 550px) {
-
-            .sidebar {
-                display: none;
-            }
-
-            .main {
-                margin-left: 0;
-            }
-
-            .statistics {
-                grid-template-columns: 1fr;
-            }
-
-        }
-
-    </style>
-
-</head>
-
-
-<body>
-
-
-<!-- =====================================================
-     SIDEBAR
-===================================================== -->
-
-<aside class="sidebar">
-
-
-    <!-- LOGO -->
-
-    <div class="logo-area">
-
-        <img
-            src="{{ asset('images/logo.png') }}"
-            alt="Logo Klinik">
-
-
-        <div class="logo-text">
-
-            KLINIK UTAMA
-
-            <span>
-                MERAH PUTIH
-            </span>
+            </div>
 
         </div>
 
     </div>
 
 
+    {{-- =====================================================
+        10 BESAR PENYAKIT
+    ====================================================== --}}
+    <div class="panel">
 
-    <!-- MENU -->
+        <div class="panel-title">
 
-    <div class="menu-title">
+            <div class="panel-title-left">
 
-        Menu Utama
+                <div class="panel-title-icon">
+
+                    <svg viewBox="0 0 24 24"
+                         fill="none"
+                         xmlns="http://www.w3.org/2000/svg">
+
+                        <path d="M5 4H19V20H5V4Z"
+                              stroke="white"
+                              stroke-width="1.8"
+                              stroke-linejoin="round"/>
+
+                        <path d="M8 8H16"
+                              stroke="white"
+                              stroke-width="1.8"
+                              stroke-linecap="round"/>
+
+                        <path d="M8 12H16"
+                              stroke="white"
+                              stroke-width="1.8"
+                              stroke-linecap="round"/>
+
+                        <path d="M8 16H13"
+                              stroke="white"
+                              stroke-width="1.8"
+                              stroke-linecap="round"/>
+
+                    </svg>
+
+                </div>
+
+                <span>10 Besar Penyakit</span>
+
+            </div>
+
+            <small>Jumlah Kasus</small>
+
+        </div>
+
+
+        @php
+
+            $penyakit = $penyakit ?? [
+                ['nama' => 'ISPA', 'jumlah' => 186],
+                ['nama' => 'Hipertensi', 'jumlah' => 142],
+                ['nama' => 'Diabetes Mellitus', 'jumlah' => 98],
+                ['nama' => 'Gastritis', 'jumlah' => 76],
+                ['nama' => 'Dyspepsia', 'jumlah' => 64],
+                ['nama' => 'ISK', 'jumlah' => 58],
+                ['nama' => 'Nyeri Pinggang', 'jumlah' => 52],
+                ['nama' => 'Dermatitis', 'jumlah' => 43],
+                ['nama' => 'Asma', 'jumlah' => 37],
+                ['nama' => 'Osteoartritis', 'jumlah' => 32],
+            ];
+
+            $maksimal = collect($penyakit)->max('jumlah') ?: 1;
+
+        @endphp
+
+
+        @foreach ($penyakit as $index => $data)
+
+            <div class="disease-row">
+
+                <div class="disease-number">
+                    {{ $index + 1 }}
+                </div>
+
+                <div class="disease-name">
+                    {{ $data['nama'] }}
+                </div>
+
+                <div class="bar-bg">
+
+                    <div
+                        class="bar"
+                        style="width: {{ ($data['jumlah'] / $maksimal) * 100 }}%;">
+                    </div>
+
+                </div>
+
+                <div class="disease-value">
+                    {{ $data['jumlah'] }}
+                </div>
+
+            </div>
+
+        @endforeach
 
     </div>
 
 
-    <ul class="menu">
+    {{-- =====================================================
+        KUNJUNGAN PER POLI
+    ====================================================== --}}
+    <div class="panel">
 
+        <div class="panel-title">
 
-        <!-- DASHBOARD -->
+            <div class="panel-title-left">
 
-        <li>
+                <div class="panel-title-icon">
 
-            <a
-                href="{{ route('dashboard') }}"
-                class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                    <svg viewBox="0 0 24 24"
+                         fill="none"
+                         xmlns="http://www.w3.org/2000/svg">
 
-                <span class="menu-icon">
-                    🏠
-                </span>
+                        <path d="M5 20V5"
+                              stroke="white"
+                              stroke-width="1.8"
+                              stroke-linecap="round"/>
 
-                Dashboard
+                        <path d="M5 20H20"
+                              stroke="white"
+                              stroke-width="1.8"
+                              stroke-linecap="round"/>
 
-            </a>
+                        <rect x="8"
+                              y="13"
+                              width="2.5"
+                              height="5"
+                              rx="1"
+                              fill="white"/>
 
-        </li>
+                        <rect x="12"
+                              y="10"
+                              width="2.5"
+                              height="8"
+                              rx="1"
+                              fill="white"/>
 
+                        <rect x="16"
+                              y="7"
+                              width="2.5"
+                              height="11"
+                              rx="1"
+                              fill="white"/>
 
+                    </svg>
 
-        <!-- PENDAFTARAN -->
+                </div>
 
-        <li>
+                <span>Kunjungan Per Poli</span>
 
-            <a href="#">
+            </div>
 
-                <span class="menu-icon">
-                    📋
-                </span>
-
-                Pendaftaran
-
-            </a>
-
-        </li>
-
-
-
-        <!-- POLI -->
-
-        <li class="poli-menu">
-
-            <a href="javascript:void(0);"
-               class="poli-toggle"
-               onclick="togglePoli()">
-
-                <span class="menu-icon">
-                    🩺
-                </span>
-
-                <span>
-                    Poli
-                </span>
-
-                <span class="poli-arrow" id="poliArrow">
-                    ▼
-                </span>
-
-            </a>
-
-            <!-- DROPDOWN POLI -->
-            <ul class="poli-submenu" id="poliSubmenu">
-
-                <li>
-                    <a href="{{ url('/poli/jantung') }}">
-                        Poli Jantung
-                    </a>
-                </li>
-
-                <li>
-                    <a href="{{ url('/poli/jiwa') }}">
-                        Poli Jiwa
-                    </a>
-                </li>
-
-                <li>
-                    <a href="{{ url('/poli/syaraf') }}">
-                        Poli Syaraf
-                    </a>
-                </li>
-
-                <li>
-                    <a href="{{ url('/poli/obgyn') }}">
-                        Poli Obgyn
-                    </a>
-                </li>
-
-            </ul>
-
-        </li>
-
-
-
-        <!-- RADIOLOGI -->
-
-        <li>
-
-            <a href="{{ url('/radiologi') }}">
-
-                <span class="menu-icon">
-                    ☢️
-                </span>
-
-                Radiologi
-
-            </a>
-
-        </li>
-
-
-    </ul>
-
-
-
-    <!-- KELUAR -->
-
-    <div class="logout">
-
-        <form
-            method="POST"
-            action="{{ route('logout') }}">
-
-            @csrf
-
-            <button type="submit">
-
-                🚪 &nbsp; Keluar
-
-            </button>
-
-        </form>
-
-    </div>
-
-
-</aside>
-
-
-
-<!-- =====================================================
-     MAIN
-===================================================== -->
-
-<main class="main">
-
-
-    <!-- HEADER -->
-
-    <header class="header">
-
-
-        <div class="header-title">
-
-            <span class="home-icon">
-                🏠
-            </span>
-
-            Dashboard
+            <small>Jumlah Kunjungan</small>
 
         </div>
 
 
+        @php
 
-        <div class="admin">
+            $kunjungan = $kunjungan ?? [
+                186,
+                142,
+                98,
+                76,
+                64,
+                58,
+                52,
+                43,
+                37,
+                32
+            ];
 
+            $namaPoli = $namaPoli ?? [
+                'Umum',
+                'Anak',
+                'Gigi',
+                'Dalam',
+                'Mata',
+                'Bedah',
+                'THT',
+                'Kulit',
+                'Saraf',
+                'Lainnya'
+            ];
 
-            <div class="admin-icon">
+            $maxKunjungan = max($kunjungan) ?: 1;
 
-                👤
-
-            </div>
-
-
-            <span>
-
-                {{ session('username', 'Admin') }}
-
-            </span>
-
-
-        </div>
-
-
-    </header>
-
-
-
-    <!-- CONTENT -->
-
-    <section class="content">
-
-
-        <!-- =================================================
-             PERIODE
-        ================================================== -->
-
-        <div class="period">
+        @endphp
 
 
-            <label>
-                Periode
-            </label>
+        <div class="chart">
 
+            @foreach ($kunjungan as $index => $jumlah)
 
-            <input
-                type="date">
+                <div class="chart-item">
 
-
-            <span>
-                s.d
-            </span>
-
-
-            <input
-                type="date">
-
-
-        </div>
-
-
-
-        <!-- =================================================
-             KARTU STATISTIK
-        ================================================== -->
-
-        <div class="statistics">
-
-
-            <!-- TOTAL PASIEN -->
-
-            <div class="stat-card">
-
-
-                <div class="stat-icon">
-                    👥
-                </div>
-
-
-                <div>
-
-
-                    <div class="stat-title">
-                        Total Pasien
+                    <div class="chart-value">
+                        {{ $jumlah }}
                     </div>
 
-
-                    <div class="stat-number">
-                        1.237
+                    <div
+                        class="chart-bar"
+                        style="height: {{ ($jumlah / $maxKunjungan) * 110 }}px;">
                     </div>
 
+                    <div class="chart-label">
+                        {{ $namaPoli[$index] ?? '-' }}
+                    </div>
 
                 </div>
-
-
-            </div>
-
-
-
-            <!-- POLI AKTIF -->
-
-            <div class="stat-card">
-
-
-                <div class="stat-icon">
-                    🩺
-                </div>
-
-
-                <div>
-
-
-                    <div class="stat-title">
-                        Poli Aktif
-                    </div>
-
-
-                    <div class="stat-number">
-                        1.237
-                    </div>
-
-
-                </div>
-
-
-            </div>
-
-
-
-            <!-- KAMAR -->
-
-            <div class="stat-card">
-
-
-                <div class="stat-icon">
-                    🛏️
-                </div>
-
-
-                <div>
-
-
-                    <div class="stat-title">
-                        Total Kamar Tersedia
-                    </div>
-
-
-                    <div class="stat-number">
-                        1.237
-                    </div>
-
-
-                </div>
-
-
-            </div>
-
-
-
-            <!-- PENDAFTARAN -->
-
-            <div class="stat-card">
-
-
-                <div class="stat-icon">
-                    📋
-                </div>
-
-
-                <div>
-
-
-                    <div class="stat-title">
-                        Pendaftaran Hari Ini
-                    </div>
-
-
-                    <div class="stat-number">
-                        1.237
-                    </div>
-
-
-                </div>
-
-
-            </div>
-
-
-        </div>
-
-
-
-        <!-- =================================================
-             10 BESAR PENYAKIT
-        ================================================== -->
-
-        <div class="panel">
-
-
-            <div class="panel-title">
-
-
-                <div class="panel-title-left">
-
-
-                    <div class="panel-title-icon">
-                        ▥
-                    </div>
-
-
-                    <span>
-                        10 Besar Penyakit
-                    </span>
-
-
-                </div>
-
-
-                <small>
-                    Jumlah Kasus
-                </small>
-
-
-            </div>
-
-
-
-            @php
-
-                $penyakit = [
-
-                    ['nama' => 'ISPA', 'jumlah' => 186],
-
-                    ['nama' => 'Hipertensi', 'jumlah' => 142],
-
-                    ['nama' => 'Diabetes Mellitus', 'jumlah' => 98],
-
-                    ['nama' => 'Gastritis', 'jumlah' => 76],
-
-                    ['nama' => 'Dyspepsia', 'jumlah' => 64],
-
-                    ['nama' => 'ISK', 'jumlah' => 58],
-
-                    ['nama' => 'Nyeri Pinggang', 'jumlah' => 52],
-
-                    ['nama' => 'Dermatitis', 'jumlah' => 43],
-
-                    ['nama' => 'Asma', 'jumlah' => 37],
-
-                    ['nama' => 'Osteoartritis', 'jumlah' => 32],
-
-                ];
-
-                $maksimal = 186;
-
-            @endphp
-
-
-
-            @foreach ($penyakit as $index => $data)
-
-
-                <div class="disease-row">
-
-
-                    <div class="disease-number">
-
-                        {{ $index + 1 }}
-
-                    </div>
-
-
-                    <div class="disease-name">
-
-                        {{ $data['nama'] }}
-
-                    </div>
-
-
-                    <div class="bar-bg">
-
-
-                        <div
-                            class="bar"
-                            style="
-                                width:
-                                {{ ($data['jumlah'] / $maksimal) * 100 }}%;
-                            ">
-                        </div>
-
-
-                    </div>
-
-
-                    <div class="disease-value">
-
-                        {{ $data['jumlah'] }}
-
-                    </div>
-
-
-                </div>
-
 
             @endforeach
 
-
         </div>
 
+    </div>
 
-
-        <!-- =================================================
-             KUNJUNGAN PER POLI
-        ================================================== -->
-
-        <div class="panel">
-
-
-            <div class="panel-title">
-
-
-                <div class="panel-title-left">
-
-
-                    <div class="panel-title-icon">
-                        ▥
-                    </div>
-
-
-                    <span>
-                        Kunjungan Per Poli
-                    </span>
-
-
-                </div>
-
-
-                <small>
-                    Jumlah Kunjungan
-                </small>
-
-
-            </div>
-
-
-
-            @php
-
-                $kunjungan = [
-
-                    186,
-                    142,
-                    98,
-                    76,
-                    64,
-                    58,
-                    52,
-                    43,
-                    37,
-                    32
-
-                ];
-
-
-                $namaPoli = [
-
-                    'Umum',
-                    'Anak',
-                    'Gigi',
-                    'Dalam',
-                    'Mata',
-                    'Bedah',
-                    'THT',
-                    'Kulit',
-                    'Saraf',
-                    'Lainnya'
-
-                ];
-
-            @endphp
-
-
-
-            <div class="chart">
-
-
-                @foreach ($kunjungan as $index => $jumlah)
-
-
-                    <div class="chart-item">
-
-
-                        <div class="chart-value">
-
-                            {{ $jumlah }}
-
-                        </div>
-
-
-                        <div
-                            class="chart-bar"
-                            style="
-                                height:
-                                {{ ($jumlah / 186) * 110 }}px;
-                            ">
-                        </div>
-
-
-                        <div class="chart-label">
-
-                            {{ $namaPoli[$index] }}
-
-                        </div>
-
-
-                    </div>
-
-
-                @endforeach
-
-
-            </div>
-
-
-        </div>
-
-
-    </section>
-
-
-</main>
-
-
-
-    <script>
-
-        function togglePoli() {
-
-            const submenu = document.getElementById('poliSubmenu');
-            const arrow = document.getElementById('poliArrow');
-
-            if (!submenu || !arrow) {
-                return;
-            }
-
-            const toggle = document.querySelector('.poli-toggle');
-
-            if (submenu.classList.contains('show')) {
-
-                submenu.classList.remove('show');
-                toggle.classList.remove('open');
-                arrow.innerHTML = '▼';
-
-            } else {
-
-                submenu.classList.add('show');
-                toggle.classList.add('open');
-                arrow.innerHTML = '▲';
-
-            }
-        }
-
-    </script>
-
-</body>
-
-</html>
+@endsection

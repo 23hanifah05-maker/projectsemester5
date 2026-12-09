@@ -1,0 +1,624 @@
+/* =====================================================
+   public/css/pendaftaran.css
+   CSS HALAMAN PENDAFTARAN / MASTER DATA
+===================================================== */
+
+
+/* =====================================================
+   PANEL HEADER
+===================================================== */
+
+.panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.master-data-title {
+    color: #d71920;
+    font-weight: 700;
+    font-size: 15px;
+    text-decoration: underline;
+}
+
+.btn-input {
+    background: #c8161d;
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 6px;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+}
+
+.btn-input:hover {
+    background: #a9121a;
+}
+
+
+/* =====================================================
+   FILTER
+===================================================== */
+
+.filter-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+}
+
+.filter-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.filter-item label {
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.filter-item input[type="date"] {
+    height: 30px;
+    border: 1px solid #cfcfcf;
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-family: inherit;
+    font-size: 11px;
+}
+
+.filter-keyword input[type="text"] {
+    height: 30px;
+    width: 220px;
+    border: 1px solid #cfcfcf;
+    border-radius: 4px;
+    padding: 3px 10px;
+    font-family: inherit;
+    font-size: 11px;
+}
+
+
+/* =====================================================
+   TABEL MASTER DATA
+===================================================== */
+
+.table-pendaftaran {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.table-pendaftaran thead th {
+    background: #c8161d;
+    color: white;
+    font-weight: 700;
+    text-align: left;
+    padding: 10px 12px;
+    border: 1px solid #c8161d;
+}
+
+.table-pendaftaran tbody td {
+    padding: 10px 12px;
+    border: 1px solid #e5e5e5;
+    vertical-align: middle;
+}
+
+.table-pendaftaran tbody tr:nth-child(even) {
+    background: #fafafa;
+}
+
+.table-pendaftaran tbody tr.row-pasien {
+    cursor: pointer;
+}
+
+.table-pendaftaran tbody tr.row-pasien:hover {
+    background: #fff5f5;
+}
+
+
+/* =====================================================
+   KOLOM AKSI
+===================================================== */
+
+.aksi-cell {
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.btn-aksi {
+    width: 36px;
+    height: 36px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 6px;
+
+    background: #c8161d;
+    color: white;
+
+    font-size: 16px;
+    font-weight: 600;
+
+    text-decoration: none;
+    border: none;
+
+    cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        transform 0.15s ease;
+}
+
+.btn-aksi:hover {
+    background: #a9121a;
+    transform: translateY(-1px);
+}
+
+.btn-aksi:active {
+    transform: scale(0.94);
+}
+
+
+/* =====================================================
+   MODAL DETAIL PASIEN
+   DENGAN BLUR HALAMAN BELAKANG
+===================================================== */
+
+.modal-overlay {
+    display: none;
+
+    position: fixed;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    /* LAPISAN TRANSPARAN */
+    background: rgba(255, 255, 255, 0.25);
+
+    /* TINGKAT BLUR BACKGROUND */
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+
+    z-index: 9998;
+
+    align-items: center;
+    justify-content: center;
+
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.modal-overlay.show {
+    display: flex;
+}
+
+
+/* =====================================================
+   BOX MODAL DETAIL
+===================================================== */
+
+.modal-box {
+    width: 100%;
+    max-width: 900px;
+    max-height: 90vh;
+
+    overflow-y: auto;
+
+    background: #ffffff;
+
+    border-radius: 10px;
+
+    box-shadow:
+        0 10px 40px rgba(0, 0, 0, 0.25);
+}
+
+
+/* =====================================================
+   HEADER MODAL DATA PASIEN
+===================================================== */
+
+.modal-header {
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    padding: 16px 20px;
+
+    /* BACKGROUND MERAH */
+    background: #c8161d;
+
+    /* BORDER MERAH */
+    border-bottom: 1px solid #c8161d;
+
+    /* Supaya sudut atas mengikuti modal */
+    border-radius: 10px 10px 0 0;
+}
+
+.modal-header h3 {
+    margin: 0;
+
+    /* TULISAN PUTIH */
+    color: #ffffff;
+
+    font-size: 19px;
+
+    font-weight: 700;
+}
+
+.modal-close {
+    width: 34px;
+    height: 34px;
+
+    border: none;
+
+    border-radius: 5px;
+
+    background: transparent;
+
+    /* TOMBOL X PUTIH */
+    color: #ffffff;
+
+    font-size: 27px;
+
+    font-weight: 700;
+
+    cursor: pointer;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    transition:
+        background 0.2s ease,
+        color 0.2s ease;
+}
+
+.modal-close:hover {
+    color: #ffffff;
+
+    background: rgba(255, 255, 255, 0.15);
+}
+
+
+/* =====================================================
+   JUDUL SECTION MODAL
+===================================================== */
+
+.modal-section-title {
+    padding: 12px 20px;
+
+    background: #fff5f5;
+
+    color: #d71920;
+
+    font-weight: 700;
+
+    border-bottom: 1px solid #eee;
+}
+
+
+/* =====================================================
+   GRID DATA PASIEN
+===================================================== */
+
+.modal-grid {
+    display: grid;
+
+    grid-template-columns: 1fr 1fr;
+
+    column-gap: 30px;
+}
+
+
+/* =====================================================
+   BARIS DATA PASIEN
+===================================================== */
+
+.modal-row {
+    display: grid;
+
+    grid-template-columns: 150px 15px 1fr;
+
+    padding: 9px 20px;
+
+    border-bottom: 1px solid #f0f0f0;
+
+    font-size: 13px;
+}
+
+.modal-label {
+    font-weight: 600;
+}
+
+
+/* =====================================================
+   MODAL TAMBAH KUNJUNGAN & EDIT
+===================================================== */
+
+.custom-modal-overlay {
+    display: none;
+
+    position: fixed;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    background: rgba(255, 255, 255, 0.25);
+
+    /* BLUR BACKGROUND */
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+
+    z-index: 9999;
+
+    align-items: center;
+    justify-content: center;
+
+    padding: 20px;
+
+    box-sizing: border-box;
+}
+
+.custom-modal-overlay.show {
+    display: flex;
+}
+
+.custom-modal-box {
+    width: 100%;
+    max-width: 650px;
+
+    max-height: 90vh;
+
+    overflow-y: auto;
+
+    background: #ffffff;
+
+    border-radius: 10px;
+
+    box-shadow:
+        0 10px 40px rgba(0, 0, 0, 0.25);
+}
+
+
+/* =====================================================
+   HEADER MODAL CUSTOM
+===================================================== */
+
+.custom-modal-header {
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    padding: 18px 22px;
+
+    border-bottom: 1px solid #ddd;
+}
+
+.custom-modal-header h3 {
+    margin: 0;
+
+    color: #d71920;
+
+    font-size: 19px;
+}
+
+.custom-modal-close {
+    border: none;
+
+    background: transparent;
+
+    color: #555;
+
+    font-size: 28px;
+
+    cursor: pointer;
+}
+
+.custom-modal-close:hover {
+    color: #d71920;
+}
+
+
+/* =====================================================
+   BODY MODAL CUSTOM
+===================================================== */
+
+.custom-modal-body {
+    padding: 22px;
+}
+
+
+/* =====================================================
+   FOOTER MODAL CUSTOM
+===================================================== */
+
+.custom-modal-footer {
+    display: flex;
+
+    justify-content: flex-end;
+
+    gap: 10px;
+
+    padding: 15px 22px;
+
+    border-top: 1px solid #ddd;
+}
+
+
+/* =====================================================
+   FORM MODAL
+===================================================== */
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-group label {
+    display: block;
+
+    margin-bottom: 6px;
+
+    font-size: 13px;
+
+    font-weight: 600;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+    width: 100%;
+
+    padding: 10px 12px;
+
+    border: 1px solid #ccc;
+
+    border-radius: 6px;
+
+    box-sizing: border-box;
+
+    font-family: inherit;
+
+    font-size: 13px;
+
+    outline: none;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    border-color: #d71920;
+
+    box-shadow:
+        0 0 0 2px rgba(215, 25, 32, 0.08);
+}
+
+.form-group input[readonly] {
+    background: #f5f5f5;
+}
+
+.form-group textarea {
+    min-height: 90px;
+
+    resize: vertical;
+}
+
+
+/* =====================================================
+   BUTTON MODAL
+===================================================== */
+
+.btn-modal {
+    border: none;
+
+    padding: 10px 18px;
+
+    border-radius: 6px;
+
+    cursor: pointer;
+
+    font-size: 13px;
+
+    font-weight: 600;
+}
+
+.btn-modal-primary {
+    background: #d71920;
+
+    color: white;
+}
+
+.btn-modal-primary:hover {
+    background: #a9121a;
+}
+
+.btn-modal-secondary {
+    background: #eee;
+
+    color: #333;
+}
+
+.btn-modal-secondary:hover {
+    background: #ddd;
+}
+
+
+/* =====================================================
+   RESPONSIVE
+===================================================== */
+
+@media (max-width: 750px) {
+
+    .table-pendaftaran {
+        display: block;
+
+        overflow-x: auto;
+
+        white-space: nowrap;
+    }
+
+    .filter-row {
+        align-items: flex-start;
+    }
+
+    .filter-item {
+        width: 100%;
+    }
+
+    .filter-keyword input[type="text"] {
+        width: 100%;
+    }
+
+    .modal-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .modal-box {
+        max-height: 95vh;
+    }
+
+    .modal-row {
+        grid-template-columns: 130px 15px 1fr;
+    }
+
+    .custom-modal-overlay {
+        padding: 10px;
+    }
+
+    .custom-modal-box {
+        max-height: 95vh;
+    }
+
+    .custom-modal-header {
+        padding: 15px;
+    }
+
+    .custom-modal-body {
+        padding: 15px;
+    }
+
+    .custom-modal-footer {
+        padding: 12px 15px;
+    }
+
+    .btn-aksi {
+        width: 32px;
+        height: 32px;
+
+        font-size: 14px;
+    }
+}
