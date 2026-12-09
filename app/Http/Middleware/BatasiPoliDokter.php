@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 
 class BatasiPoliDokter
@@ -19,6 +20,13 @@ class BatasiPoliDokter
         'jiwa'      => 'poli.jiwa',
         'radiologi' => 'radiologi.index',
     ];
+
+    /**
+     * Tabel riwayat radiologi (selain tabel pendaftaran).
+     * Ganti nama tabel jika berbeda, mis. 'order_radiologi' / 'hasil_radiologi'.
+     * Tabel harus punya kolom no_rm; kalau tidak ada, pengecekan ini dilewati.
+     */
+    private const TABEL_RIWAYAT_RADIOLOGI = 'radiologi';
 
     public function handle(Request $request, Closure $next)
     {
@@ -62,7 +70,7 @@ class BatasiPoliDokter
         if ($poliLain && $request->isMethodSafe()) {
             $noRm = $request->route('no_rm');
 
-            if (!$noRm || !$this->punyaRiwayat($noRm, $idPoliSaya, $slugUrl)) {
+            if (!$noRm || !$this->punyaRiwayat($noRm, $idPoliSaya, $poliSaya, $slugUrl)) {
                 return redirect()
                     ->route(self::RUTE_POLI[$poliSaya] ?? 'dashboard')
                     ->with('error', 'Poli ' . ucfirst($slugUrl) . ' hanya dapat dilihat dari riwayat kunjungan pasien di poli Anda.');
@@ -152,8 +160,8 @@ JS;
         return $response;
     }
 
-    // Pasien punya kunjungan di poli dokter ini DAN di poli yang sedang dibuka
-    private function punyaRiwayat($noRm, $idPoliSaya, string $slugLain): bool
+    // Pasien punya riwayat di poli dokter ini DAN di poli yang sedang dibuka
+    private function punyaRiwayat($noRm, $idPoliSaya, ?string $slugSaya, string $slugLain): bool
     {
         if (!$idPoliSaya) {
             return false;
@@ -167,6 +175,17 @@ JS;
 
         $adaDiPoliSaya = DB::table('pendaftaran')
             ->where('no_rm', $noRm)->where('id_poli', $idPoliSaya)->exists();
+
+        // Khusus dokter radiologi: riwayat radiologi bisa tersimpan di tabel lain,
+        // bukan sebagai baris pendaftaran dengan id_poli radiologi.
+        if (!$adaDiPoliSaya
+            && $slugSaya === 'radiologi'
+            && Schema::hasTable(self::TABEL_RIWAYAT_RADIOLOGI)
+            && Schema::hasColumn(self::TABEL_RIWAYAT_RADIOLOGI, 'no_rm')
+        ) {
+            $adaDiPoliSaya = DB::table(self::TABEL_RIWAYAT_RADIOLOGI)
+                ->where('no_rm', $noRm)->exists();
+        }
 
         $adaDiPoliLain = DB::table('pendaftaran')
             ->where('no_rm', $noRm)->where('id_poli', $idPoliLain)->exists();

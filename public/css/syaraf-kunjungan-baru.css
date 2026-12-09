@@ -63,12 +63,17 @@
 #tab-resume .rm-row.rm-tgl { grid-template-columns: 1fr; }
 
 /* ---------- Tabs ---------- */
-.kb-tabs { display: flex; gap: 8px; margin-bottom: 0; }
+.kb-tabs { display: flex; gap: 6px; margin-bottom: 0; }
 .kb-tab {
-    display: flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 6px 6px 0 0;
-    font-weight: 600; font-size: 14px; cursor: pointer; border: 1px solid #d9d9d9; border-bottom: none;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    flex: 1 1 auto; min-width: 0;
+    padding: 8px 10px; border-radius: 6px 6px 0 0;
+    font-weight: 600; font-size: 13px; cursor: pointer;
+    border: 1px solid #d9d9d9; border-bottom: none;
     background: #f1f1f1; color: #555;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.kb-tab .notif-rad-lencana { margin-left: 2px !important; }
 .kb-tab.active { background: var(--kb-merah); color: #fff; border-color: var(--kb-merah); }
 .kb-tab.terkunci { opacity: .5; cursor: not-allowed; } /* CP terkunci bila diagnosa bukan HNP */
 .kb-tab-content {
