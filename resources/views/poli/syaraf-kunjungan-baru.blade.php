@@ -12,8 +12,7 @@
     <link rel="stylesheet" href="{{ asset('css/syaraf-kunjungan-baru.css') }}?v={{ @filemtime(public_path('css/syaraf-kunjungan-baru.css')) }}">
 
     <style>
-        /* ===== Tab terkunci (Resume Medis sebelum General Consent diisi, Clinical Pathway bila Dx Utama bukan HNP,
-                  dan semua tab selain Assessment untuk PMIK) ===== */
+        /* ===== Tab terkunci (Resume Medis sebelum General Consent diisi, Clinical Pathway bila Dx Utama bukan HNP) ===== */
         .kb-tab.terkunci { opacity: .5; cursor: not-allowed; }
 
         /* ===== Resume Medis: kolom simetris seperti Obgyn ===== */
@@ -654,11 +653,11 @@
         $bolehCp           = in_array($role, ['admin', 'dokter', 'perawat']);          // clinical pathway
         $bolehResume       = in_array($role, ['admin', 'dokter']);                     // edit resume
         $bolehSimpan       = in_array($role, ['admin', 'dokter', 'perawat', 'pmik']);
-        $bolehSimpanResume = in_array($role, ['admin', 'dokter', 'pmik']);
+        $bolehSimpanResume = in_array($role, ['admin', 'dokter']);                     // PMIK hanya lihat resume
 
-        // PMIK hanya boleh membuka tab Assessment.
-        // Tab lain tetap tampil (disamarkan, tidak bisa diklik), tetapi isi formulirnya tidak dirender.
-        $hanyaAssesmen = ($role === 'pmik');
+        // PMIK boleh membuka SEMUA tab, tetapi hanya lihat (kecuali kode ICD di tab Assessment).
+        // Penguncian isian dilakukan di JavaScript paling bawah dan di route.
+        $hanyaAssesmen = false;
 
         // Kotak kode SNOMED CT (hanya ada di Resume Medis)
         $bolehSnomed = false; // tampilan SNOMED CT disembunyikan (semula: in_array($role, ['admin', 'pmik']))
@@ -703,9 +702,9 @@
         @endif
     </div>
 
-    {{-- Semua tab selalu tampil. Untuk PMIK, tab selain Assessment disamarkan dan tidak bisa diklik. --}}
+    {{-- Semua tab bisa dibuka oleh semua role. PMIK hanya lihat (dikunci lewat JavaScript). --}}
     <div class="kb-tabs">
-        {{-- Kajian Awal: tab pertama (PMIK langsung ke Assessment) --}}
+        {{-- Kajian Awal: tab pertama --}}
         <div class="kb-tab {{ $hanyaAssesmen ? 'terkunci' : 'active' }}" onclick="gantiTab('kajian', event)"
              @if ($hanyaAssesmen) aria-disabled="true" title="Tidak dapat diakses oleh PMIK" @endif>
             <i class="fa-solid fa-notes-medical"></i> Kajian Awal
@@ -1023,9 +1022,8 @@
     </div>
 
 {{-- =====================================================================
-     SEMUA FORMULIR DI BAWAH INI TIDAK DIRENDER UNTUK PMIK
-     (Kajian Awal, Radiologi, Clinical Pathway, General Consent, Resume Medis, popup, Rujukan)
-     Tabnya tetap tampil di atas, tetapi disamarkan dan tidak bisa diklik.
+     SEMUA FORMULIR DI BAWAH INI DIRENDER UNTUK SEMUA ROLE.
+     Untuk PMIK, isiannya dikunci (hanya lihat) lewat JavaScript di bagian paling bawah.
      ===================================================================== --}}
 @unless ($hanyaAssesmen)
 
@@ -2209,9 +2207,8 @@
     // Nama terang dokter DPJP Poli Syaraf
     const NAMA_DPJP = @json($namaDokterSyaraf);
 
-    // true bila user hanya boleh membuka tab Assessment (PMIK).
-    // Tab lain tetap tampil tetapi disamarkan; formulirnya tidak dirender oleh server,
-    // jadi kode di bawah harus aman tanpa elemennya.
+    // Sekarang selalu false: semua tab bisa dibuka semua role.
+    // PMIK hanya dikunci (hanya lihat) lewat blok "PMIK" di paling bawah skrip ini.
     const HANYA_ASSESMEN = @json($hanyaAssesmen);
 
     // Status General Consent kunjungan ini. Resume Medis terkunci sampai true.
@@ -2423,7 +2420,7 @@
     }
 
     function gantiTab(tab, event) {
-        // PMIK hanya boleh berada di tab Assessment (tab lain tampil tetapi tidak bisa diklik)
+        // (HANYA_ASSESMEN selalu false sekarang; PMIK boleh membuka semua tab)
         if (HANYA_ASSESMEN && tab !== 'assesment') return;
 
         const panel = document.getElementById('tab-' + tab);
@@ -2459,10 +2456,10 @@
         const tabCP = document.querySelector('.kb-tab[onclick*="pathway"]');
 
         if (tabCP) {
-            // PMIK: tab selalu samar. Role lain: samar bila Dx Utama bukan HNP.
+            // Samar bila Dx Utama bukan HNP / saraf terjepit.
             tabCP.classList.toggle('terkunci', HANYA_ASSESMEN || !boleh);
             tabCP.title = HANYA_ASSESMEN
-                ? 'Tidak dapat diakses oleh PMIK'
+                ? 'Tidak dapat diakses'
                 : (boleh ? '' : 'Hanya tersedia bila Diagnosa Utama (SOAP A) berisi HNP / Hernia Nukleus Pulposus / saraf kejepit / saraf terjepit');
         }
 
@@ -4869,6 +4866,36 @@ siapkanHargaCP();
     }
 
     kjMuatData(KJ_DATA_TERSIMPAN);
+
+    // =========================================================
+    // PMIK: semua tab bisa dibuka, tetapi hanya lihat.
+    // Yang bisa diedit PMIK hanya Kode ICD-10 dan ICD-9 CM di tab Assessment.
+    // Blok ini sengaja di paling bawah (setelah kjMuatData) supaya tidak ditimpa.
+    // =========================================================
+    (function () {
+        if (ROLE_USER !== 'pmik') return;
+
+        const panel = ['#tab-kajian', '#tab-radiologi', '#tab-pathway',
+                       '#tab-consent', '#tab-resume', '#view-rujukan'];
+
+        document.querySelectorAll(panel.join(',')).forEach(function (p) {
+            // Semua isian dikunci
+            p.querySelectorAll('input, textarea, select').forEach(function (el) {
+                el.disabled = true;
+            });
+
+            // Tombol simpan / hapus disembunyikan
+            p.querySelectorAll(
+                '#btnSimpanKajian, #btnSimpanCP, #btnSimpanRM, #kjHapusPenanda, ' +
+                '.rm-ttd-hapus, .rj-kirim, ' +
+                '#gc-btn-simpan, #gc-tambah-keluarga, .gc-keluarga-hapus, .gc-link'
+            ).forEach(function (el) { el.style.display = 'none'; });
+
+            // Area tanda tangan dan penanda anatomi tidak bisa diklik
+            p.querySelectorAll('.rm-ttd-area, .gc-ttd-box, .gc-canvas, #kjAnatomiWrap')
+                .forEach(function (el) { el.style.pointerEvents = 'none'; });
+        });
+    })();
 </script>
 
 @include('poli.notif-radiologi')

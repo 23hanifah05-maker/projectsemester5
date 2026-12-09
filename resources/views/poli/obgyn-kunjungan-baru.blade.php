@@ -198,7 +198,7 @@
         }
 
         /* Tab terkunci: Informed Consent bila Tindakan Medis tidak berisi tindakan IUD,
-           Resume Medis sebelum General Consent, dan semua tab selain Assessment untuk PMIK */
+           dan Resume Medis sebelum General Consent tersimpan */
         .ob-tab-terkunci {
             opacity: .5;
             cursor: not-allowed;
@@ -1033,24 +1033,20 @@
         }
 
         // ---------- HAK AKSES PER ROLE ----------
+        // PMIK: hanya LIHAT semua tab (Radiologi, Informed Consent, General Consent,
+        // Resume Medis), SOAP, dan TTV. Yang bisa diisi PMIK hanya kode ICD.
         $role = auth()->user()->role ?? null;
         $bolehTtv          = in_array($role, ['admin', 'perawat']);
         $bolehSubjOb       = in_array($role, ['admin', 'dokter', 'perawat']); // S dan O
         $bolehAssPlan      = in_array($role, ['admin', 'dokter']);            // A dan P
-        $bolehDiagnosa     = in_array($role, ['admin', 'pmik']);                // kode ICD
+        $bolehDiagnosa     = in_array($role, ['admin', 'pmik']);              // kode ICD
         $bolehRujuk        = $bolehAssPlan;
         $bolehConsent      = $bolehAssPlan;
         $bolehResume       = $bolehAssPlan;                                   // edit resume
         $bolehSimpan       = in_array($role, ['admin', 'dokter', 'perawat', 'pmik']);
-        $bolehSimpanResume = in_array($role, ['admin', 'dokter', 'pmik']);
+        $bolehSimpanResume = in_array($role, ['admin', 'dokter']);
 
-                // Mode lihat: dokter membuka poli lain
-        if (!empty($hanyaLihat)) {
-            $bolehTtv = $bolehSubjOb = $bolehAssPlan = $bolehDiagnosa = false;
-            $bolehRujuk = $bolehConsent = $bolehResume = $bolehSimpan = $bolehSimpanResume = false;
-        }
-
-        // DIUBAH: dokter yang membuka poli bukan miliknya = hanya lihat (semua hak edit dimatikan).
+        // Dokter yang membuka poli bukan miliknya = hanya lihat (semua hak edit dimatikan).
         // $hanyaLihat dikirim oleh middleware BatasiPoliDokter.
         $hanyaLihat = $hanyaLihat ?? false;
 
@@ -1060,9 +1056,9 @@
             $bolehSimpan = $bolehSimpanResume = false;
         }
 
-        // PMIK hanya boleh membuka tab Assessment.
-        // Tab lain tetap tampil (disamarkan, tidak bisa diklik), tetapi isi formulirnya tidak dirender.
-        $hanyaAssesmen = ($role === 'pmik');
+        // Semua tab terbuka untuk semua role. Isi formulir terkunci sesuai hak akses di atas.
+        // (Dulu PMIK hanya boleh membuka tab Assessment; sekarang tidak lagi.)
+        $hanyaAssesmen = false;
 
         $soapReadonly = fn ($n) => in_array($n, ['subjective', 'objective'])
             ? ($bolehSubjOb ? '' : 'readonly')
@@ -1249,36 +1245,34 @@
     </div>
 
     {{-- TAB
-         Semua tab selalu tampil. Untuk PMIK, tab selain Assessment disamarkan dan tidak bisa diklik. --}}
+         Semua tab selalu tampil dan bisa dibuka semua role.
+         Informed Consent terkunci bila Tindakan Medis tidak berisi tindakan IUD;
+         Resume Medis terkunci sebelum General Consent tersimpan. --}}
     <div class="ob-tabs">
         <div class="ob-tab active" id="ob-tab-btn-assessment"
              onclick="gantiTab('assessment', event)">
             <i class="fa-solid fa-clipboard-list"></i> Assessment
         </div>
 
-        <div class="ob-tab {{ $hanyaAssesmen ? 'ob-tab-terkunci' : '' }}" id="ob-tab-btn-radiologi"
-             onclick="gantiTab('radiologi', event)"
-             @if ($hanyaAssesmen) aria-disabled="true" title="Tidak dapat diakses oleh PMIK" @endif>
+        <div class="ob-tab" id="ob-tab-btn-radiologi"
+             onclick="gantiTab('radiologi', event)">
             <i class="fa-solid fa-x-ray"></i> Radiologi
         </div>
 
-        <div class="ob-tab {{ $hanyaAssesmen ? 'ob-tab-terkunci' : '' }}" id="ob-tab-btn-informed"
-             onclick="gantiTab('informed', event)"
-             @if ($hanyaAssesmen) aria-disabled="true" title="Tidak dapat diakses oleh PMIK" @endif>
+        <div class="ob-tab" id="ob-tab-btn-informed"
+             onclick="gantiTab('informed', event)">
             <i class="fa-solid fa-file-signature"></i> Informed Consent
         </div>
 
-        <div class="ob-tab {{ $hanyaAssesmen ? 'ob-tab-terkunci' : ($sudahConsent ? '' : 'belum-consent') }}"
+        <div class="ob-tab {{ $sudahConsent ? '' : 'belum-consent' }}"
              id="ob-tab-btn-consent"
-             onclick="gantiTab('consent', event)"
-             @if ($hanyaAssesmen) aria-disabled="true" title="Tidak dapat diakses oleh PMIK" @endif>
+             onclick="gantiTab('consent', event)">
             <i class="fa-solid fa-file-signature"></i>
             <span id="tabConsentLabel">{{ $sudahConsent ? '✔ ' : '' }}General Consent</span>
         </div>
 
-        <div class="ob-tab {{ ($hanyaAssesmen || !$sudahConsent) ? 'ob-tab-terkunci' : '' }}" id="ob-tab-btn-resume"
-             onclick="gantiTab('resume', event)"
-             @if ($hanyaAssesmen) aria-disabled="true" title="Tidak dapat diakses oleh PMIK" @endif>
+        <div class="ob-tab {{ !$sudahConsent ? 'ob-tab-terkunci' : '' }}" id="ob-tab-btn-resume"
+             onclick="gantiTab('resume', event)">
             <i class="fa-solid fa-file-medical"></i> Resume Medis
         </div>
     </div>
@@ -1333,7 +1327,7 @@
         </div>
     </div>
 
-    {{-- AREA CETAK INFORMED CONSENT (tersembunyi, hanya muncul saat print; tidak dirender untuk PMIK) --}}
+    {{-- AREA CETAK INFORMED CONSENT (tersembunyi, hanya muncul saat print) --}}
     @unless ($hanyaAssesmen)
     <div id="cetak-ic-area" class="ic-cetak-only">
         <div class="icp-header">
@@ -1629,11 +1623,7 @@
                 @endforeach
             </div>
         </div>
-        @include('partials.info-koding', [
-            'poli' => 'obgyn',
-            'idPendaftaran' => $id_pendaftaran ?? ($pendaftaran->id_pendaftaran ?? null),
-        ])
-        
+
         <div class="ob-actions">
             @if($bolehSimpan)
             <button
@@ -1649,9 +1639,9 @@
     </div>
 
 {{-- =====================================================================
-     SEMUA FORMULIR DI BAWAH INI TIDAK DIRENDER UNTUK PMIK
-     (Radiologi, Informed Consent, General Consent, Resume Medis, Rujukan, modal)
-     Tabnya tetap tampil di atas, tetapi disamarkan dan tidak bisa diklik.
+     FORMULIR LAIN (Radiologi, Informed Consent, General Consent, Resume Medis,
+     Rujukan, modal). Semua role bisa membukanya; yang tidak berhak mengubah
+     melihatnya dalam keadaan terkunci (lihat bagian PEMBATASAN TAMPILAN PER ROLE).
      ===================================================================== --}}
 @unless ($hanyaAssesmen)
 
@@ -1951,7 +1941,8 @@
         </div>
     </div>
 
-    {{-- TAB GENERAL CONSENT: formulir inline, disamakan dengan Poli Saraf --}}
+    {{-- TAB GENERAL CONSENT: formulir inline, disamakan dengan Poli Saraf.
+         Dokter dan PMIK hanya melihat (diatur di partial lewat $gcBolehIsi). --}}
     <div id="tab-consent" class="ob-tab-content">
         @include('pendaftaran.partials.general-consent', ['inline' => true])
     </div>
@@ -2226,15 +2217,16 @@
                 </div>
 
                 <div class="rm-top-col">
-                    <div class="rm-line rm-tgl">
+                    <div class="rm-line">
                         <label for="rmTglKunjungan">Tgl. / Jam Masuk</label>
                         <input type="datetime-local" id="rmTglKunjungan" class="rm-input" title="Waktu pasien mendaftar" value="{{ $nilaiMasuk }}">
                     </div>
 
-                    <div class="rm-line rm-tgl">
+                    <div class="rm-line">
                         <label for="rmTglKeluar">Tgl. / Jam Keluar</label>
                         <input type="datetime-local" id="rmTglKeluar" class="rm-input" title="Waktu pasien selesai dilayani" value="{{ $nilaiKeluar }}">
                     </div>
+
                     <div class="rm-pj">
                         <div class="rm-pj-judul">Penanggung Jawab</div>
 
@@ -2605,8 +2597,8 @@
     const BOLEH_SIMPAN = @json($bolehSimpan);
     const URL_KIRIM_RUJUKAN = @json(route('poli.obgyn.rujukan'));
 
-    // true bila user hanya boleh membuka tab Assessment (PMIK).
-    // Formulir lain tidak dirender server, jadi kode harus aman tanpa elemennya.
+    // true bila user hanya boleh membuka tab Assessment.
+    // Sekarang selalu false: semua role bisa membuka semua tab (isinya terkunci sesuai hak akses).
     const HANYA_ASSESMEN = @json($hanyaAssesmen);
 
     // Simpan informed consent dan data yang sudah tersimpan
@@ -2689,7 +2681,7 @@
     // TAB
     // ===========================================================
     function gantiTab(tab, event) {
-        // PMIK hanya boleh berada di tab Assessment (tab lain tampil tetapi tidak bisa diklik)
+        // (HANYA_ASSESMEN selalu false sekarang; dipertahankan agar aman bila nanti dipakai lagi.)
         if (HANYA_ASSESMEN && tab !== 'assessment') return;
 
         // Tab Informed Consent terkunci bila Tindakan Medis tidak berisi tindakan IUD
@@ -2739,10 +2731,10 @@
         const tab = document.getElementById('ob-tab-btn-informed');
 
         if (tab) {
-            // PMIK: tab selalu samar. Role lain: samar bila Tindakan Medis tidak berisi IUD.
+            // Samar bila Tindakan Medis tidak berisi tindakan IUD.
             tab.classList.toggle('ob-tab-terkunci', HANYA_ASSESMEN || !buka);
             tab.title = HANYA_ASSESMEN
-                ? 'Tidak dapat diakses oleh PMIK'
+                ? 'Tidak dapat diakses'
                 : (buka ? '' : 'Hanya tersedia bila Tindakan Medis berisi tindakan IUD');
         }
 
@@ -3570,7 +3562,7 @@
 
         const tgl = document.getElementById('rjTanggal');
 
-        // Form rujukan tidak dirender untuk PMIK
+        // Form rujukan tidak ada bila elemennya tidak dirender
         if (!tgl) return;
 
         if (!tgl.value) {
@@ -3971,7 +3963,7 @@
 
     // ===========================================================
     // INFORMED CONSENT - TAMPILAN FRONT-END
-    // (elemennya tidak ada untuk PMIK; semua kode di sini aman terhadap null)
+    // (semua kode di sini aman terhadap elemen yang tidak ada)
     // ===========================================================
     (function () {
         const d = new Date();
@@ -5013,11 +5005,12 @@
             document.head.appendChild(css);
         }
 
-        // PMIK: formulir lain tidak dirender, tidak ada yang perlu dibatasi lagi
+        // Formulir lain tidak dirender: tidak ada yang perlu dibatasi lagi
         if (HANYA_ASSESMEN) return;
 
-        // DIUBAH: General Consent hanya lihat untuk dokter (tidak bisa mengisi atau menyimpan)
-        if (ROLE_USER === 'dokter') {
+        // General Consent hanya lihat untuk dokter dan PMIK (tidak bisa mengisi atau menyimpan).
+        // Yang boleh mengisi: admin dan perawat.
+        if (ROLE_USER === 'dokter' || ROLE_USER === 'pmik') {
             const gc = document.getElementById('consentModal');
 
             if (gc) {

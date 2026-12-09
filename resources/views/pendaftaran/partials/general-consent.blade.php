@@ -1,11 +1,13 @@
 @php
     // true  = formulir tampil langsung di dalam halaman/tab (Poli Saraf, Obgyn, dst.)
     // false = formulir tampil sebagai popup (halaman Pendaftaran)
-    $inline = $inline ?? false;    
-        // Dokter hanya melihat General Consent. Yang boleh mengisi: admin, perawat, pmik.
-    $gcBolehIsi = in_array(auth()->user()->role ?? null, ['admin', 'perawat', 'pmik'])
+    $inline = $inline ?? false;
+
+    // Di halaman poli, General Consent hanya bisa DIISI oleh admin dan perawat.
+    // Dokter dan PMIK hanya melihat. Di poli lain (mode lihat) semua role hanya melihat.
+    // Tidak berlaku untuk popup di halaman Pendaftaran ($inline = false).
+    $gcBolehIsi = in_array(auth()->user()->role ?? null, ['admin', 'perawat'])
         && empty($hanyaLihat);
-    
 
     $butir = [
         [
@@ -347,6 +349,14 @@
     border-width: 0 2px 2px 0;
     transform: rotate(45deg);
 }
+
+/* Mode hanya lihat: kotak yang sudah dicentang tetap terbaca jelas */
+.gc-kotak:disabled {
+    cursor: default;
+    opacity: 1;
+}
+
+.gc-kotak:disabled:hover { background: #fff; }
 
 .gc-ttd-wrap {
     display: flex;
@@ -850,7 +860,7 @@
 
                     <div class="gc-nama-terang">
                         (
-                        {{-- DIUBAH: di halaman Pendaftaran, nama terang terisi otomatis dari akun yang login --}}
+                        {{-- Di halaman Pendaftaran, nama terang terisi otomatis dari akun yang login --}}
                         <input type="text"
                                id="gc-nama-pemberi"
                                placeholder="Nama terang"
@@ -996,11 +1006,13 @@
 
     // true = formulir tampil langsung di dalam tab (tanpa popup utama)
     const GC_INLINE = @json($inline);
-        const GC_BOLEH_ISI = @json($gcBolehIsi);
+
+    // false = hanya lihat (dokter, PMIK, atau poli lain). Berlaku di mode inline.
+    const GC_BOLEH_ISI = @json($gcBolehIsi);
 
     const GC_MAKS_KELUARGA = 4;
 
-    // DIUBAH: nama terang Pemberi Informasi = akun yang login (hanya di halaman Pendaftaran)
+    // Nama terang Pemberi Informasi = akun yang login (hanya di halaman Pendaftaran)
     const GC_NAMA_PEMBERI = @json($inline ? '' : (auth()->user()->username ?? ''));
     // Data General Consent dari kunjungan yang sedang dibuka.
     const GC_DATA_TERSIMPAN = @json($generalConsent ?? null);
@@ -1207,6 +1219,11 @@
     /* MEMBUKA POPUP TANDA TANGAN */
     window.gcBukaPopupTtd = function (id) {
 
+        // Mode hanya lihat: tanda tangan tidak bisa diubah
+        if (GC_INLINE && !GC_BOLEH_ISI) {
+            return;
+        }
+
         if (id !== 'gcTtdPemberi' && id !== 'gcTtd') {
             return;
         }
@@ -1337,7 +1354,7 @@
 
         }
 
-        // DIUBAH: nama terang Pemberi Informasi kembali ke akun yang login
+        // Nama terang Pemberi Informasi kembali ke akun yang login
         document.getElementById('gc-nama-pemberi').value = GC_NAMA_PEMBERI;
         document.getElementById('gc-nama-pasien').value = '';
 
@@ -1656,6 +1673,11 @@
     /* SIMPAN GENERAL CONSENT */
     window.simpanConsent = async function () {
 
+        // Mode hanya lihat: tidak boleh menyimpan
+        if (GC_INLINE && !GC_BOLEH_ISI) {
+            return;
+        }
+
         if (!gcValidasi()) {
             return;
         }
@@ -1814,6 +1836,30 @@
 
     };
 
+    /* KUNCI FORMULIR (mode hanya lihat) */
+    function gcKunciFormulir() {
+
+        const paper = document.getElementById('consentPaper');
+
+        if (!paper) {
+            return;
+        }
+
+        paper.querySelectorAll('input, textarea, select').forEach(function (el) {
+            el.disabled = true;
+        });
+
+        paper.querySelectorAll('.gc-link, #gc-btn-simpan, .gc-keluarga-hapus').forEach(function (el) {
+            el.style.display = 'none';
+        });
+
+        paper.querySelectorAll('.gc-ttd-box').forEach(function (el) {
+            el.style.pointerEvents = 'none';
+            el.style.cursor = 'default';
+        });
+
+    }
+
     /* DOM CONTENT LOADED */
     document.addEventListener('DOMContentLoaded', function () {
 
@@ -1852,29 +1898,16 @@
 
         }
 
-                if (GC_INLINE) {
+        // Mode inline: langsung isi data pasien saat halaman dibuka.
+        if (GC_INLINE) {
             window.bukaConsent(window.GC_DATA_PASIEN || {});
 
             // Setelah canvas dan data pasien siap, isi formulir dari database.
             gcIsiConsentTersimpan(GC_DATA_TERSIMPAN);
 
-            // Dokter / mode lihat: formulir hanya dilihat, tidak bisa diubah.
-            if (@json(!$gcBolehIsi)) {
-                const paper = document.getElementById('consentPaper');
-
-                if (paper) {
-                    paper.querySelectorAll('input, textarea, select').forEach(function (el) {
-                        el.disabled = true;
-                    });
-
-                    paper.querySelectorAll('.gc-link, #gc-btn-simpan, .gc-keluarga-hapus').forEach(function (el) {
-                        el.style.display = 'none';
-                    });
-
-                    paper.querySelectorAll('.gc-ttd-box').forEach(function (el) {
-                        el.style.pointerEvents = 'none';
-                    });
-                }
+            // Dokter, PMIK, atau poli lain: formulir hanya dilihat, tidak bisa diubah.
+            if (!GC_BOLEH_ISI) {
+                gcKunciFormulir();
             }
         }
 
