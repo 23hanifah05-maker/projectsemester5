@@ -296,8 +296,8 @@
             </li>
             @endif
 
-            {{-- Radiologi: admin, radiologi --}}
-            @if(in_array($role, ['admin', 'radiologi']))
+            {{-- Radiologi: admin, radiologi, dokter --}}
+            @if(in_array($role, ['admin', 'radiologi', 'dokter']))
             <li>
                 <a href="{{ route('radiologi.index') }}" class="{{ request()->routeIs('radiologi*') ? 'active' : '' }}">
                     <div class="left-content">

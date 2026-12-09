@@ -295,9 +295,7 @@
         </h3>
 
         <p style="font-size: 12px; color: #777; line-height: 1.7; margin: 0 0 18px;">
-            Menampilkan status pemetaan akun dokter lokal terhadap
-            resource Practitioner SATUSEHAT. Pemetaan dilakukan setelah
-            IHS Number resmi masing-masing dokter berhasil diverifikasi.
+            Menampilkan status pemetaan akun dokter lokal terhadap resource Practitioner SATUSEHAT. Pada environment Sandbox, pemetaan memakai data uji Practitioner dari dokumentasi SATUSEHAT.
         </p>
 
         <div class="table-wrap">
@@ -391,8 +389,7 @@
         </div>
 
         <small style="display: block; margin-top: 12px; color: #888; font-size: 11px; line-height: 1.6;">
-            IHS Number dokter lokal tidak diisi menggunakan nomor data uji
-            Sandbox. Pemetaan menunggu verifikasi identitas masing-masing dokter.
+            Catatan: NIK dan IHS Number dokter pada environment Sandbox memakai data uji Practitioner dari SATUSEHAT, bukan identitas asli dokter. Pemetaan identitas asli dilakukan pada environment Production setelah verifikasi masing-masing dokter.
         </small>
 
     </div>
