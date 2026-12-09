@@ -149,6 +149,22 @@ class PendaftaranController extends Controller
     }
 
     /**
+     * Mengecek apakah NIK sudah terdaftar (dipakai notifikasi di form).
+     */
+    public function cekNik(Request $request)
+    {
+        $request->validate(['nik' => 'required|digits:16']);
+
+        $pasien = Pasien::where('nik', $request->input('nik'))->first();
+
+        return response()->json([
+            'terdaftar' => $pasien !== null,
+            'no_rm' => $pasien?->no_rm,
+            'nama_pasien' => $pasien?->nama_pasien,
+        ]);
+    }
+
+    /**
      * Menyimpan data pasien, pendaftaran, dan General Consent.
      */
     public function store(Request $request)
@@ -161,7 +177,7 @@ class PendaftaranController extends Controller
             ],
 
             'nama_pasien' => 'required|string|max:100',
-            'nik' => 'required|string|size:16',
+            'nik' => 'required|digits:16|unique:pasien,nik',
             'tempat_lahir' => 'required|string|max:50',
             'tgl_lahir' => 'required|date',
 
@@ -225,6 +241,7 @@ class PendaftaranController extends Controller
             'gc_jam' => 'nullable|string|max:20',
 
         ], [
+            'nik.unique' => 'NIK sudah terdaftar. Gunakan menu tambah kunjungan di data pasien.',
             'general_consent.in' => 'General Consent belum disetujui.',
             'gc_konfirmasi.in' => 'Konfirmasi General Consent belum dicentang.',
         ]);
@@ -804,6 +821,8 @@ class PendaftaranController extends Controller
             'kabupaten' => 'required|string',
             'provinsi' => 'required|string|max:100',
             'kode_pos' => 'required|digits_between:1,10',
+        ], [
+            'nik.unique' => 'NIK sudah dipakai pasien lain.',
         ]);
 
         $noHp = $this->normalisasiNomorHp(

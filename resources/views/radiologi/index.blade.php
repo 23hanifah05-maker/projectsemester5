@@ -54,6 +54,24 @@
         .notif-banner strong { display: block; margin-bottom: 2px; font-size: 14px; }
         .notif-banner small { display: block; margin-top: 4px; opacity: .85; }
         @keyframes masukBanner { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+        /* Rapikan tabel: selalu pas selebar layar, teks panjang turun baris */
+        .table-pendaftaran { width: 100% !important; min-width: 0 !important; table-layout: fixed !important; border-collapse: collapse; }
+        .table-pendaftaran th,
+        .table-pendaftaran td {
+            padding: 10px 6px !important; vertical-align: middle; font-size: 13px;
+            white-space: normal !important; overflow-wrap: anywhere;
+            height: auto !important; min-width: 0 !important; max-width: none !important;
+        }
+        .table-pendaftaran th:nth-child(1) { width: 4% !important; }
+        .table-pendaftaran th:nth-child(2) { width: 8% !important; }
+        .table-pendaftaran th:nth-child(3) { width: 13% !important; }
+        .table-pendaftaran th:nth-child(4) { width: 16% !important; }
+        .table-pendaftaran th:nth-child(5) { width: 10% !important; }
+        .table-pendaftaran th:nth-child(6) { width: 10% !important; }
+        .table-pendaftaran th:nth-child(7) { width: 18% !important; }
+        .table-pendaftaran th:nth-child(8) { width: 10% !important; }
+        .table-pendaftaran th:nth-child(9) { width: 11% !important; }
+        .aksi-wrap { flex-wrap: wrap; gap: 6px; }
     </style>
 @endsection
 
